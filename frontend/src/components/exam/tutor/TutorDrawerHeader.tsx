@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, MoreVertical, RotateCcw, BatteryCharging, GripVertical, Move, PanelRight, LocateFixed } from "lucide-react";
-import type { TutorQuestionGroup, TutorQuota } from "@/services/ai-tutor";
+import { X, MoreVertical, RotateCcw, BatteryCharging, GripVertical, Move, PanelRight, LocateFixed, Sparkles, Pin, SlidersHorizontal } from "lucide-react";
+import type { TutorQuestionGroup, TutorQuota, TutorResolvedScope } from "@/services/ai-tutor";
 import { RobotMascotLottie } from "./RobotMascotLottie";
 
 interface TutorDrawerHeaderProps {
@@ -19,6 +19,11 @@ interface TutorDrawerHeaderProps {
     onPointerMove: (e: React.PointerEvent<HTMLElement>) => void;
     onPointerUp: (e: React.PointerEvent<HTMLElement>) => void;
   };
+  scopeMode: "auto" | "manual";
+  lastResolvedScope: TutorResolvedScope | null;
+  focusedQuestionNo: number | null;
+  activeSectionNo: number;
+  groupsInSection: TutorQuestionGroup[];
   questionGroups: TutorQuestionGroup[];
   selectedGroupId: string;
   selectedQuestionNo: number | null;
@@ -26,6 +31,7 @@ interface TutorDrawerHeaderProps {
   onLanguageChange: (lang: "vi" | "en") => void;
   onGroupChange: (groupId: string) => void;
   onQuestionChange: (qNo: number | null) => void;
+  onSwitchToAuto: () => void;
   onToggleDock: () => void;
   onResetPos: () => void;
   onReset: () => void;
@@ -42,6 +48,11 @@ export function TutorDrawerHeader({
   docked,
   dragging,
   dragHandlers,
+  scopeMode,
+  lastResolvedScope,
+  focusedQuestionNo,
+  activeSectionNo,
+  groupsInSection,
   questionGroups,
   selectedGroupId,
   selectedQuestionNo,
@@ -49,16 +60,45 @@ export function TutorDrawerHeader({
   onLanguageChange,
   onGroupChange,
   onQuestionChange,
+  onSwitchToAuto,
   onToggleDock,
   onResetPos,
   onReset,
   onClose,
 }: TutorDrawerHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const quotaColor =
     quota.remaining <= 5
       ? "bg-rose-50 text-rose-700 border-rose-200"
       : "bg-emerald-50 text-emerald-700 border-emerald-200";
+
+  const secNums = groupsInSection.flatMap((g) => g.question_numbers);
+  const secRangeVi = secNums.length > 1 ? `Câu ${secNums[0]}–${secNums[secNums.length - 1]}` : secNums.length === 1 ? `Câu ${secNums[0]}` : "";
+  const secRangeEn = secNums.length > 1 ? `Q${secNums[0]}–${secNums[secNums.length - 1]}` : secNums.length === 1 ? `Q${secNums[0]}` : "";
+  const activeGrpObj = questionGroups.find((g) => g.id === selectedGroupId);
+
+  let pillText = "";
+  if (scopeMode === "manual") {
+    const qSuffix = selectedQuestionNo ? ` · Q${selectedQuestionNo}` : "";
+    pillText = language === "en"
+      ? `Pinned · Part ${activeGrpObj?.section_no ?? activeSectionNo} · ${activeGrpObj?.label || ""}${qSuffix}`
+      : `Ghim tay · Part ${activeGrpObj?.section_no ?? activeSectionNo} · ${activeGrpObj?.label || ""}${qSuffix}`;
+  } else if (lastResolvedScope) {
+    const nos = lastResolvedScope.target_question_nos || [];
+    const targetLabel = nos.length > 1
+      ? (language === "en" ? `Q${nos[0]}–${nos[nos.length - 1]}` : `Câu ${nos[0]}–${nos[nos.length - 1]}`)
+      : lastResolvedScope.target_question_no
+        ? (language === "en" ? `Q${lastResolvedScope.target_question_no} · ${lastResolvedScope.group_label}` : `Câu ${lastResolvedScope.target_question_no} · ${lastResolvedScope.group_label}`)
+        : lastResolvedScope.group_label;
+    pillText = `${language === "en" ? "Auto" : "Tự động"} · ${targetLabel}`;
+  } else if (focusedQuestionNo) {
+    pillText = language === "en" ? `Auto · Focused Q${focusedQuestionNo}` : `Tự động · Đang xem Câu ${focusedQuestionNo}`;
+  } else {
+    pillText = language === "en"
+      ? `Auto · Part ${activeSectionNo}${secRangeEn ? ` (${secRangeEn})` : ""}`
+      : `Tự động · Part ${activeSectionNo}${secRangeVi ? ` (${secRangeVi})` : ""}`;
+  }
 
   return (
     <>
@@ -158,32 +198,92 @@ export function TutorDrawerHeader({
         </div>
       </div>
 
-      <div className="bg-white/95 border-b border-zinc-200 px-3 py-2 shrink-0">
-        <div className="flex items-center gap-1.5">
-          <select
-            value={selectedGroupId}
-            onChange={(e) => onGroupChange(e.target.value)}
-            className="flex-1 min-w-0 text-xs font-bold text-zinc-800 bg-zinc-50 border border-zinc-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-[#932120]"
+      <div className="bg-white/95 border-b border-zinc-200 px-3 py-2 shrink-0 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div
+            data-testid="ai-tutor-context-pill"
+            title={pillText}
+            className={`flex-1 min-w-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors duration-150 ${
+              scopeMode === "manual"
+                ? "bg-amber-50 border-amber-200 text-amber-900"
+                : "bg-sky-50/90 border-sky-200 text-sky-900"
+            }`}
           >
-            {questionGroups.map((g) => (
-              <option key={g.id} value={g.id}>
-                Part {g.section_no} · {g.label}
-              </option>
-            ))}
-          </select>
-          <select
-            value={selectedQuestionNo ?? ""}
-            onChange={(e) => onQuestionChange(e.target.value ? Number(e.target.value) : null)}
-            className="w-24 text-xs font-bold text-zinc-700 bg-zinc-50 border border-zinc-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-[#932120]"
+            {scopeMode === "manual" ? (
+              <Pin className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+            )}
+            <span className="truncate">{pillText}</span>
+          </div>
+          {scopeMode === "manual" && !manualOpen && (
+            <button
+              type="button"
+              onClick={() => { onSwitchToAuto(); setManualOpen(false); }}
+              className="px-2 py-1.5 rounded-lg border border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors duration-150 shrink-0"
+            >
+              {language === "en" ? "Auto" : "Tự động"}
+            </button>
+          )}
+          <button
+            type="button"
+            data-testid="ai-tutor-manual-toggle"
+            aria-expanded={manualOpen}
+            onClick={() => setManualOpen((v) => !v)}
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors duration-150 shrink-0 ${
+              manualOpen
+                ? "bg-zinc-900 text-white border-zinc-900"
+                : "bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-100"
+            }`}
           >
-            <option value="">{language === "en" ? "All Qs" : "Cả nhóm"}</option>
-            {currentQuestionNumbers.map((qn) => (
-              <option key={qn} value={qn}>
-                Q{qn}
-              </option>
-            ))}
-          </select>
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>{language === "en" ? "Select" : "Chọn tay"}</span>
+          </button>
         </div>
+
+        {manualOpen && (
+          <div className="space-y-1.5 pt-0.5">
+            <div className="flex items-center gap-1.5">
+              <select
+                data-testid="ai-tutor-group-select"
+                value={selectedGroupId}
+                onChange={(e) => onGroupChange(e.target.value)}
+                className="flex-1 min-w-0 text-xs font-bold text-zinc-800 bg-zinc-50 border border-zinc-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-[#932120]"
+              >
+                {questionGroups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    Part {g.section_no} · {g.label}
+                  </option>
+                ))}
+              </select>
+              <select
+                data-testid="ai-tutor-question-select"
+                value={selectedQuestionNo ?? ""}
+                onChange={(e) => onQuestionChange(e.target.value ? Number(e.target.value) : null)}
+                className="w-24 text-xs font-bold text-zinc-700 bg-zinc-50 border border-zinc-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-[#932120]"
+              >
+                <option value="">{language === "en" ? "All Qs" : "Cả nhóm"}</option>
+                {currentQuestionNumbers.map((qn) => (
+                  <option key={qn} value={qn}>
+                    Q{qn}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {scopeMode === "manual" && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => { onSwitchToAuto(); setManualOpen(false); }}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:text-sky-900 cursor-pointer"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  {language === "en" ? "Switch back to Auto-detect" : "Về chế độ Tự động"}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </>
   );

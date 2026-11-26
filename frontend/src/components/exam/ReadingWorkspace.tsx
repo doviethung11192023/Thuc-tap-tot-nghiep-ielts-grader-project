@@ -53,6 +53,7 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
   useEffect(() => { onAnswersChange?.(userAnswers); }, [userAnswers, onAnswersChange]);
   const [flaggedQuestions, setFlaggedQuestions] = useState<Record<number, boolean>>({});
   const [highlightedEvidence, setHighlightedEvidence] = useState<{ paragraph: string; quote: string } | null>(null);
+  const [focusedQuestionNo, setFocusedQuestionNo] = useState<number | null>(null);
   const [isExitModalOpen, setIsExitModalOpen] = useState<boolean>(false);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState<boolean>(false);
   const [isGrading, setIsGrading] = useState<boolean>(false);
@@ -97,6 +98,7 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
   };
 
   const handleQuestionPaletteClick = (qNumber: number) => {
+    setFocusedQuestionNo(qNumber);
     const targetIdx = availablePassages.findIndex(p =>
       p.question_groups.some((g: any) => g.questions.some((item: any) => item.question_number === qNumber))
     );
@@ -172,7 +174,7 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
           answeredCount={answeredCount}
           userAnswers={userAnswers}
           flaggedQuestions={flaggedQuestions}
-          onAnswerChange={(qNum, val) => setUserAnswers(prev => ({ ...prev, [qNum]: val }))}
+          onAnswerChange={(qNum, val) => { setFocusedQuestionNo(qNum); setUserAnswers(prev => ({ ...prev, [qNum]: val })); }}
           onSelectEvidence={handleSelectEvidence}
           onQuestionClick={handleQuestionPaletteClick}
           onToggleFlag={handleToggleFlag}
@@ -185,6 +187,8 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
             skill="reading"
             mode={mode}
             activeSectionNo={currentPassage?.passageNumber || activePassage + 1}
+            allowedSectionNos={availablePassages.map((p) => p.passageNumber)}
+            focusedQuestionNo={focusedQuestionNo}
             userAnswers={userAnswers}
             onHighlightParagraph={(para) => handleSelectEvidence(para, '')}
           />
