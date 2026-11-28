@@ -72,3 +72,8 @@ def test_other_paths_unaffected_by_cloudflare_header():
     headers = {"CF-Connecting-IP": "203.0.113.9"}
     assert client.get("/api/v1/public", headers=headers).status_code == 200
     assert client.get("/api/v1/internalish", headers=headers).status_code == 200
+
+
+def test_lab_co_y_hong():
+    """Bài 5 lab Jenkins: cố ý sai để thấy pipeline dừng ở stage Test. Sẽ xoá ngay sau."""
+    assert 1 == 2
