@@ -80,7 +80,8 @@ Muốn cấu hình Jenkins khác (executor, biến chung, credential): sửa `ca
 ### Bài 4. Job DEV `ielts-dev`
 1. Jenkins -> New Item -> tên `ielts-dev` -> **Pipeline**.
 2. Pipeline -> Definition: **Pipeline script from SCM** -> SCM: Git.
-   - Repository URL: `file:///repo` (repo trên laptop, mount chỉ đọc; chỉ thấy commit đã có trong repo) hoặc URL GitHub (phải push branch `feat/deploy-cicd` trước; repo private thì thêm credential `github-pat` tay trong UI: Credentials -> Add -> Username with password -> PAT).
+   - Repository URL: `https://github.com/doviethung11192023/Thuc-tap-tot-nghiep-ielts-grader-project.git` (repo public, không cần credential; giống `GIT_URL_REPO` của công ty). Jenkins chỉ thấy commit **đã push** lên GitHub. Repo private thì thêm credential `github-pat` (Username with password, password = PAT) và chọn nó ở ô Credentials.
+     - ⚠️ Không dùng `file:///repo`: plugin Git chặn checkout thư mục local (`...references a local directory, which may be insecure`) vì job có thể đọc file tuỳ ý trên máy Jenkins. Có thể mở bằng `-Dhudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT=true` nhưng lab không làm vậy.
    - Branch Specifier: `*/feat/deploy-cicd`. Script Path: `Jenkinsfile`.
 3. Save -> **Build Now** (build đầu bắt buộc bấm tay; `pollSCM` chỉ chạy sau đó). Lần đầu mất lâu vì tải torch CPU, base image, DB Trivy; lần sau nhanh hơn nhờ cache.
 4. Xem Stage View (hoặc Console Output): Checkout, Test (2 nhánh song song), Build, Smoke image, Trivy, Push Docker Hub, Deploy Portainer, Post-deploy smoke.
@@ -117,13 +118,14 @@ Muốn cấu hình Jenkins khác (executor, biến chung, credential): sửa `ca
 |---|---|
 | `permission denied ... /var/run/docker.sock` | User jenkins không đọc được socket. Docker Desktop: compose dùng `group_add: 0` (socket thuộc root). Linux thuần: đặt `DOCKER_GID=$(getent group docker \| cut -d: -f3)` trong `.env`. |
 | Build chết bất ngờ, `Killed`, exit 137 | Hết RAM Docker Desktop. Tăng >= 6 GB hoặc dừng stack khác; build ai-engine và stack ứng dụng nặng nhất. |
-| Push code mới nhưng Jenkins không chạy | `pollSCM` cần build đầu bấm tay; đợi tới 5 phút (`H/5`); với `file:///repo` chỉ thấy commit đã có trong repo laptop. |
+| Push code mới nhưng Jenkins không chạy | `pollSCM` cần build đầu bấm tay; đợi tới 5 phút (`H/5`); Jenkins chỉ thấy commit đã **push** lên GitHub. |
 | `Could not find credentials entry with ID 'docker-hub-creds'` | ID phải khớp **chính xác** giữa Jenkinsfile và Jenkins (`docker-hub-creds`, `portainer-api-key`, `discord-webhook-token`). |
 | Credential còn `changeme` | Sửa `jenkins/.env` rồi `up -d` (JCasC nạp lại lúc khởi động). Sửa trong UI sẽ bị ghi đè khi khởi động lại vì credential này do `casc.yaml` quản lý; credential bạn tự thêm bằng UI (ví dụ GitHub PAT) thì giữ. |
 | Portainer báo khoá/timeout khi tạo admin | Quá 5 phút chưa tạo admin: `docker compose -f jenkins/compose.yml restart portainer`. |
 | `PORTAINER_URL phải là https://` | Script chỉ cho http với `portainer`/`localhost`/`127.0.0.1`. Đúng chủ ý: không `curl -k`, không gửi API key qua HTTP thường ra ngoài. |
 | `Chưa đặt DOCKERHUB_USER` | Điền `.env`, chạy lại `up -d`. |
 | Stage Test: pip/uv tải lại mọi lần | Cache nằm ở `$JENKINS_HOME/.cache`; mất khi `down -v`. |
+| `Checkout of Git remote 'file:///repo' aborted` | Plugin Git chặn checkout thư mục local (bản vá bảo mật). Dùng URL GitHub như bài 4. |
 | `fatal: detected dubious ownership` | Đã xử lý bằng `GIT_CONFIG_*` trong compose; nếu dùng Jenkins khác phải tự đặt `safe.directory`. |
 | `down -v` | Xoá cả `jenkins_home` (job, lịch sử, cache) và dữ liệu Portainer. Chỉ dùng khi muốn làm lại từ đầu. Stack `ielts-lab` do Portainer tạo nằm ngoài compose này: xoá trong Portainer UI. |
 
