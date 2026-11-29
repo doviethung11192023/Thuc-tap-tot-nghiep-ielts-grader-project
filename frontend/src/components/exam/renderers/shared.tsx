@@ -1,6 +1,6 @@
 import React from 'react';
 import { QuestionGroupData, QuestionMode } from '@/types/exam';
-import { renderSafeInlineMarkdown } from '@/utils/safe-markdown-inline';
+import { renderSafeInlineMarkdown } from '@/lib/safe-markdown-inline';
 
 export interface BaseRendererProps {
   group: QuestionGroupData;

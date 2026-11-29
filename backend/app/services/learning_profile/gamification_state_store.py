@@ -7,7 +7,7 @@ from uuid import UUID
 
 from app.core.domain_errors import ForbiddenError, InvalidRequestError
 from app.db.supabase import db
-from app.services.notification_service import create_notification
+from app.services.notifications.notification_service import create_notification
 
 from .common import get_from_cache, invalidate_user_profile_cache, set_to_cache
 

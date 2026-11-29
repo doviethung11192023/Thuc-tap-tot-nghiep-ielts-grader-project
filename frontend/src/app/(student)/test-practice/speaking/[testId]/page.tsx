@@ -3,13 +3,14 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
-import { SpeakingWorkspace } from '@/components/exam/SpeakingWorkspace';
-import { ExamWorkspaceSkeleton } from '@/components/exam/ExamWorkspaceSkeleton';
+import { SpeakingWorkspace } from '@/components/exam/speaking/SpeakingWorkspace';
+import { ExamWorkspaceSkeleton } from '@/components/exam/shared/ExamWorkspaceSkeleton';
 import { useExamWorkspaceContent } from '@/hooks/useExamWorkspaceContent';
 import { discardAttempt, submitSpeakingAttempt } from '@/services/student-test-practice';
-import { ExamPageNotice } from '@/components/exam/ExamPageNotice';
-import { closedAttemptMessage } from '@/utils/attempt-submission';
+import { ExamPageNotice } from '@/components/exam/shared/ExamPageNotice';
+import { closedAttemptMessage } from '@/lib/attempt-submission';
 import { notifyAttemptSubmitted } from '@/stores/notification-store';
+import { safeInternalPath } from '@/lib/safe-redirect';
 
 export default function SpeakingWorkspacePage() {
   const router = useRouter();
@@ -18,7 +19,7 @@ export default function SpeakingWorkspacePage() {
 
   const searchParams = useSearchParams();
   const requestedMode = (searchParams.get('mode') as 'exam' | 'practice') || 'practice';
-  const returnUrl = searchParams.get('returnUrl') || '';
+  const returnUrl = safeInternalPath(searchParams.get('returnUrl'), '');
 
   const { loading, attemptId, attemptMode, attemptError, deadlineMs, speakingData, closedAttempt } =
     useExamWorkspaceContent(testId, 'speaking', requestedMode);

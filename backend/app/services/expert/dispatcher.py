@@ -16,7 +16,7 @@ from app.services.expert.sla_service import (
     get_sla_hours,
     is_within_decline_window,
 )
-from app.services.notification_service import notify_expert_assigned
+from app.services.notifications.notification_service import notify_expert_assigned
 
 logger = logging.getLogger(__name__)
 

@@ -1,6 +1,12 @@
 from fastapi import APIRouter
-from app.api.endpoints import essays, users, admin, auth, expert, notifications, admin_tutor
-from app.api.endpoints.admin_content import (
+from app.api.endpoints import essays, users, auth, expert, notifications, admin_tutor
+from app.api.endpoints.admin import (
+    ai_monitoring as admin_ai_monitoring,
+    ai_services as admin_ai_services,
+    users_reviews_statistics as admin,
+)
+from app.api.endpoints.internal import ai_engine as internal_ai_engine
+from app.api.endpoints.admin.content import (
     tests as admin_tests,
     sections as admin_sections,
     questions as admin_questions,
@@ -25,6 +31,9 @@ api_router.include_router(admin_ingest.router, prefix="/admin", tags=["Admin Ing
 api_router.include_router(admin_test_sets.router, prefix="/admin", tags=["Admin Test Sets"])
 api_router.include_router(admin_tutor.router, prefix="/admin", tags=["Admin AI Tutor"])
 api_router.include_router(admin_writing_materials.router, prefix="/admin", tags=["Admin Writing Materials"])
+api_router.include_router(admin_ai_services.router, prefix="/admin", tags=["Admin AI Services"])
+api_router.include_router(admin_ai_monitoring.router, prefix="/admin", tags=["Admin AI Monitoring"])
+api_router.include_router(internal_ai_engine.router, prefix="/internal", tags=["Internal AI Engine"])
 api_router.include_router(auth.router, prefix="/auth", tags=["Auth"])
 api_router.include_router(expert.router, prefix="/expert", tags=["Expert"])
 api_router.include_router(notifications.router, prefix="/notifications", tags=["Notifications"])

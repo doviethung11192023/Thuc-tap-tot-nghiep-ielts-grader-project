@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Dict
 
 from app.db.supabase import db
-from app.services.notification_service import create_notification
+from app.services.notifications.notification_service import create_notification
 
 from .adaptive_streak_service import compute_adaptive_streak
 from .common import TZ_VN, compute_daily_active_minutes, get_learner_goal, get_user_attempts

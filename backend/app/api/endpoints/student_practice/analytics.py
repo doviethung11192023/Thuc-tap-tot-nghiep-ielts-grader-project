@@ -10,7 +10,7 @@ from app.services.learning_profile.common import _cache
 from app.services.learning_profile.common import invalidate_user_profile_cache
 from app.services.learning_profile.gamification_state_store import update_study_plan
 from app.services.learning_profile.streak_summary_service import claim_streak_repair, get_streak_summary
-from app.services.learning_profile_aggregator import (
+from app.services.learning_profile.learning_profile_aggregator import (
     compute_learning_profile_overview,
     compute_learning_profile_test_practice,
 )

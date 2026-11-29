@@ -16,9 +16,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { extractApiErrorMessage } from "@/lib/api-error";
 import { toast } from "sonner";
 import { User } from "@/types";
-import { UserTable } from "@/components/admin/UserTable";
-import { UserPagination } from "@/components/admin/UserPagination";
-import { UserCreateModal } from "@/components/admin/UserCreateModal";
+import { UserTable } from "@/components/admin/users/UserTable";
+import { UserPagination } from "@/components/admin/users/UserPagination";
+import { UserCreateModal } from "@/components/admin/users/UserCreateModal";
 import { LearnerAnalyticsMatrix } from "@/components/admin/LearnerAnalyticsMatrix";
 import { LearnerWhiteBoxAuditModal } from "@/components/admin/LearnerWhiteBoxAuditModal";
 

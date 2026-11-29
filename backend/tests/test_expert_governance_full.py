@@ -42,7 +42,7 @@ def _patch_all(monkeypatch, fake: FakeSupabase):
     ):
         if hasattr(mod, "db"):
             monkeypatch.setattr(mod, "db", lambda: fake)
-    monkeypatch.setattr("app.services.notification_service.db", lambda: fake)
+    monkeypatch.setattr("app.services.notifications.notification_service.db", lambda: fake)
     monkeypatch.setattr("app.services.admin.staff_accounts.db", lambda: fake)
     monkeypatch.setattr("app.services.practice.practice_attempt_lifecycle.db", lambda: fake)
 
@@ -300,20 +300,21 @@ def test_b3_b6_new_expert_tier_probation_recovery_snapshots_and_rating(monkeypat
 
     # Learner rating API saves once and rejects duplicate with 409
     learner = User(id="u1", email="u1@test.com", role="learner")
-    saved = asyncio.run(expert_requests.submit_expert_helpfulness_rating(
+    # Handler là hàm thường (chạy trong threadpool), gọi trực tiếp
+    saved = expert_requests.submit_expert_helpfulness_rating(
         "att1", ExpertHelpfulnessRatingRequest(is_helpful=True, tags=["clear_actionable"]), current_user=learner
-    ))
+    )
     assert saved["status"] == "saved"
     with pytest.raises(HTTPException) as exc_dup:
-        asyncio.run(expert_requests.submit_expert_helpfulness_rating(
+        expert_requests.submit_expert_helpfulness_rating(
             "att1", ExpertHelpfulnessRatingRequest(is_helpful=False, tags=["too_brief"]), current_user=learner
-        ))
+        )
     assert exc_dup.value.status_code == 409
 
 
 def test_admin_settings_expert_governance_validation(monkeypatch):
     from types import SimpleNamespace
-    from app.api.endpoints.admin_content import core as admin_core
+    from app.api.endpoints.admin.content import core as admin_core
     from app.schemas.system_settings import SystemSettingUpdate
 
     assert {"expert_completeness_rules", "expert_cooldown_min_active_pool"} <= admin_core.ALLOWED_UPSERT_SETTINGS

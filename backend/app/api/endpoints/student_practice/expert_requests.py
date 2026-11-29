@@ -12,7 +12,7 @@ from app.services.expert.quota_manager import (
     release_mock_expert_slot
 )
 from app.services.expert.dispatcher import auto_dispatch_pending_requests
-from app.services.notification_service import notify_expert_requested
+from app.services.notifications.notification_service import notify_expert_requested
 from app.services.practice.practice_attempt_lifecycle import get_owned_attempt
 from app.db.supabase import db
 
@@ -162,7 +162,7 @@ async def request_practice_expert_review(
 
 
 @router.get("/attempts/{attempt_id}/expert-rating")
-async def get_expert_helpfulness_rating(
+def get_expert_helpfulness_rating(
     attempt_id: str,
     current_user: User = Depends(require_learner),
 ):
@@ -175,7 +175,7 @@ async def get_expert_helpfulness_rating(
 
 
 @router.post("/attempts/{attempt_id}/expert-rating")
-async def submit_expert_helpfulness_rating(
+def submit_expert_helpfulness_rating(
     attempt_id: str,
     payload: ExpertHelpfulnessRatingRequest,
     current_user: User = Depends(require_learner),

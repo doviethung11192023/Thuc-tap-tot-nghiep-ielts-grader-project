@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import { RefreshCw, Home, AlertTriangle } from "lucide-react";
-import { isChunkLoadError, tryAutoRecoverChunkError } from "@/utils/chunk-error-recovery";
+import { isChunkLoadError, tryAutoRecoverChunkError } from "@/lib/chunk-error-recovery";
 
 export default function AppErrorBoundary({
   error,

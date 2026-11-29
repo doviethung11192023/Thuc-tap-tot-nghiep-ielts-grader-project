@@ -7,7 +7,7 @@ from app.db.supabase import db
 from app.services.admin.staff_accounts import write_audit
 from app.services.expert.expert_policy_config import TIER_MAX_CAP, TIER_PRIORITY_RANK
 from app.services.expert.sla_service import TZ_VN, remaining_business_hours
-from app.services.notification_service import create_notification
+from app.services.notifications.notification_service import create_notification
 
 _VALID_PERIOD_LEN = 7
 

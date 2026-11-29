@@ -21,7 +21,7 @@ from app.services.tutor.tutor_telemetry_store import (
     record_llm_turn_telemetry,
 )
 
-AI_DIR = Path(__file__).resolve().parents[1] / "app" / "ai"
+AI_DIR = Path(__file__).resolve().parents[2] / "ai-engine"  # AI engine dời khỏi backend/app/ai (2026-11-23)
 if str(AI_DIR) not in sys.path:
     sys.path.insert(0, str(AI_DIR))
 if "openai" not in sys.modules:

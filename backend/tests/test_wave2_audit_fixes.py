@@ -54,7 +54,7 @@ def test_sys05_remaining_hours_and_cron_expiry_and_gates(monkeypatch):
     monkeypatch.setattr(dispatcher, "db", lambda: fake)
     monkeypatch.setattr("app.services.expert.review_submit_service.db", lambda: fake)
     monkeypatch.setattr("app.services.expert.penalty_circuit_breaker.db", lambda: fake)
-    monkeypatch.setattr("app.services.notification_service.db", lambda: fake)
+    monkeypatch.setattr("app.services.notifications.notification_service.db", lambda: fake)
     monkeypatch.setattr("app.services.admin.staff_accounts.db", lambda: fake)
 
     # Submit overdue must raise 409 AND immediately expire asgn1 + log penalty (B5)
@@ -143,12 +143,15 @@ def test_sys06_br08_dual_eval_and_speaking_summary_sanitize(monkeypatch):
 
     # Speaking AI prose sanitizer (stubbing optional openai/ai deps inside backend test runner)
     from types import ModuleType
-    ai_root = Path(__file__).resolve().parents[1] / "app" / "ai"
-    for mod_name in ("openai", "services", "services.llm_client", "services.prompt_builder", "settings", "settings.config"):
+    ai_root = Path(__file__).resolve().parents[2] / "ai-engine"  # AI engine dời khỏi backend/app/ai (2026-11-23)
+    for mod_name in ("openai", "services", "services.llm_client", "services.prompt_builder", "settings", "settings.config",
+                     "services.langfuse", "services.langfuse.usage_meter"):
         stub = ModuleType(mod_name)
         if mod_name == "services":
             stub.__path__ = [str(ai_root / "services")]
         stub.AsyncOpenAI = stub.OpenAI = stub.get_async_llm_client = stub.llm_extra_body = stub.strip_markdown_fence = lambda *a, **k: None
+        stub.trace_options = lambda *a, **k: {}  # llm_client có thêm trace_options (spec 008)
+        stub.record_usage = lambda *a, **k: None  # usage_meter cần thư viện langfuse, backend không cài
         stub.CompiledPrompt = stub.get_prompt_manager = stub.get_settings = lambda *a, **k: None
         monkeypatch.setitem(sys.modules, mod_name, stub)
     monkeypatch.syspath_prepend(str(ai_root))

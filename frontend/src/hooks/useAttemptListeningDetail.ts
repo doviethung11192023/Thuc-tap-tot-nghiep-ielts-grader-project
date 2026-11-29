@@ -6,12 +6,12 @@ import type {
   CleanListeningExerciseGroup,
   CleanListeningQuestion,
   CleanListeningUtterance,
-} from "@/types/clean-detail";
+} from "@/types/listening-result-detail";
 import {
   extractKeywordsFromExplanation,
   extractQuestionContextFromExplanation,
   extractSentenceForBlank,
-} from "@/utils/explanation-parser";
+} from "@/lib/explanation-parser";
 
 function resolveListeningPrompt(rawPrompt: string | undefined, template: string, q: any): string {
   const clean = (rawPrompt || "").trim();

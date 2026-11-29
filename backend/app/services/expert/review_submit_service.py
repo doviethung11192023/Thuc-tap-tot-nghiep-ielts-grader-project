@@ -10,7 +10,8 @@ from app.services.expert.penalty_circuit_breaker import record_expert_penalty
 from app.services.expert.review_completeness_validator import validate_and_analyze_submission
 from app.services.expert.sla_service import TZ_VN, remaining_business_hours
 from app.services.learning_profile.common import invalidate_user_profile_cache
-from app.services.notification_service import notify_expert_completed
+from app.services.ai_monitoring.ai_expert_gap_scores import schedule_expert_gap_scores
+from app.services.notifications.notification_service import notify_expert_completed
 
 logger = logging.getLogger(__name__)
 
@@ -187,4 +188,5 @@ async def submit_final_review_impl(
             logger.warning("Invalidate cache failed: %s", exc)
 
     notify_expert_completed(attempt_id, payload.get("overall_band"))
+    schedule_expert_gap_scores(attempt_id)     # gửi Expert − AI lên trace Langfuse, chạy nền, lỗi bỏ qua (FR-057)
     return {"status": "completed", "assignment_id": assignment_id, "evaluation_id": eval_id, "overall_band": payload.get("overall_band"), "is_official": True}

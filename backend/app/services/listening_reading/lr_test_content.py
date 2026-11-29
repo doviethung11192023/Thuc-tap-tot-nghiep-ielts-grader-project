@@ -11,7 +11,7 @@ from typing import Any, Optional
 
 from app.db.supabase import db
 from app.services.listening_reading.lr_answer_matching import is_correct
-from app.services.r2_storage import r2_storage
+from app.services.storage.r2_storage import r2_storage
 
 
 def _media_url(key: Optional[str]) -> Optional[str]:

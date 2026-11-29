@@ -13,12 +13,12 @@ import {
   updateSystemSetting,
 } from "@/services/admin-content";
 import type { BandConversion, SystemSetting } from "@/types/exam";
-import { BandConversionsTable } from "@/components/admin/BandConversionsTable";
-import { SystemSettingsCards } from "@/components/admin/SystemSettingsCards";
+import { BandConversionsTable } from "@/components/admin/settings/BandConversionsTable";
+import { SystemSettingsCards } from "@/components/admin/settings/SystemSettingsCards";
 import { AdminExpertGovernanceConfigCard } from "@/components/admin/AdminExpertGovernanceConfigCard";
 import { AdminRoadmapConfigTab } from "@/components/admin/AdminRoadmapConfigTab";
 import { AdminAiTutorConfigTab } from "@/components/admin/AdminAiTutorConfigTab";
-import { apiErrorDetail } from "@/utils/attempt-submission";
+import { apiErrorDetail } from "@/lib/attempt-submission";
 
 export default function AdminSettingsPage() {
   const [activeTab, setActiveTab] = useState<"band" | "settings" | "roadmap" | "ai_tutor">("band");

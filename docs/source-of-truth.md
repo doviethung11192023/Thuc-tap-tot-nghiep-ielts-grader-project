@@ -104,9 +104,9 @@ Expert **nhận sẵn** đề, bài làm, điểm và nhận xét của AI, rồ
 | FR-25 | Expert | (Won't) Lên lịch và tổ chức buổi Speaking trực tiếp |
 | FR-26 | CMS | Soạn đề 5 dạng câu hỏi MVP: editor theo từng dạng, bài đọc, audio, ảnh, xem trước như Learner. Writing: tài liệu theo đề (đáp án số liệu Task 1, dàn ý, bài mẫu) AI soạn nháp, Admin sửa và duyệt, làm được cả với đề đã publish; dàn ý hiện khi làm Practice (2026-11-11, ADR-30) |
 | FR-27 | CMS | Soạn, duyệt, kiểm tra trước khi publish, quản lý phiên bản, nguồn và giấy phép; archive đề không dùng |
-| FR-28 | Admin | Dữ liệu tham chiếu: bảng quy đổi band, tiêu chí và band descriptor, prompt AI, quota Expert. Prompt sửa ngay trong app: tạo phiên bản mới và đổi label `production` (kể cả quay về bản cũ); prompt vẫn chỉ lưu trên Langfuse (chốt 2026-11-11, UC-22) |
-| FR-29 | Admin | Dashboard hệ thống: người dùng, attempt, phân bố band, hoạt động Expert, chênh lệch AI–Expert (mặc định 30 ngày gần nhất; trước hết hiện chênh lệch overall, bấm vào xem chênh lệch từng tiêu chí TA/TR, CC, LR, GRA, FC, P để biết AI lệch ở phần nào; chênh lệch = trung bình trị tuyệt đối và trung bình có dấu của band Expert − band AI trên các bài có cả hai điểm, chốt 2026-11-11); (Should) theo từng Expert: số bài, thời gian chấm trung bình, tỉ lệ quá hạn, mức sửa so với AI |
-| FR-30 | Admin | Giám sát chấm AI: danh sách lượt chấm có lọc, lượt lỗi và treo, độ trễ, token, chi phí, link trace Langfuse; badge cảnh báo trên dashboard Admin; chạy lại chấm AI cho một bài hoặc hàng loạt, kể cả bài đã chấm thành công (chốt 2026-11-11, UC-24) |
+| FR-28 | Admin | Dữ liệu tham chiếu: bảng quy đổi band, tiêu chí và band descriptor, prompt AI, quota Expert. Prompt sửa ngay trong app: tạo phiên bản mới và đổi label `production` (kể cả quay về bản cũ); prompt vẫn chỉ lưu trên Langfuse (chốt 2026-11-11, UC-22). Cấu hình service AI (spec 008, chốt 2026-11-22): đổi model, temperature, max_tokens của từng bước LLM (8 bước cố định), timeout và thinking chung, model và timeout Jev; thay API key DashScope và TypeSafe (mã hoá trong DB) hoặc quay về key `.env`; mọi thay đổi phải gọi thử nhà cung cấp thành công mới lưu, có hiệu lực ≤ 60 s, có audit |
+| FR-29 | Admin | Dashboard hệ thống: người dùng, attempt, phân bố band, hoạt động Expert, chênh lệch AI–Expert (mặc định 30 ngày gần nhất; trước hết hiện chênh lệch overall, bấm vào xem chênh lệch từng tiêu chí TA/TR, CC, LR, GRA, FC, P để biết AI lệch ở phần nào; chênh lệch = trung bình trị tuyệt đối và trung bình có dấu của band Expert − band AI trên các bài có cả hai điểm, chốt 2026-11-11); (Should) theo từng Expert: số bài, thời gian chấm trung bình, tỉ lệ quá hạn, mức sửa so với AI. Phân tích ca lệch (spec 008 US12, 2026-11-22): chênh lệch chia theo phiên bản prompt, model, dạng đề, khoảng band; danh sách bài lệch nhiều nhất; trang so sánh AI và Expert trên cùng bài (band, nhận xét, lỗi đánh dấu, lý do Expert, link trace); độ lệch gửi lên trace Langfuse dạng score khi Expert nộp |
+| FR-30 | Admin | Giám sát chấm AI: danh sách lượt chấm có lọc, lượt lỗi và treo, độ trễ, token, chi phí, link trace Langfuse; badge cảnh báo trên dashboard Admin; chạy lại chấm AI cho một bài hoặc hàng loạt, kể cả bài đã chấm thành công (chốt 2026-11-11, UC-24); tình trạng các service AI (engine, LLM, Jev, Langfuse, Whisper, wav2vec2, LanguageTool, đồng bộ cấu hình) kiểm khi mở trang và bằng nút, không nạp model cục bộ, không lưu (2026-11-22) |
 | FR-31 | CMS | Import đề hàng loạt từ mẫu Excel/JSON, báo lỗi theo từng dòng |
 | FR-32 | CMS | Sinh audio câu hỏi Speaking bằng TTS lúc soạn đề; nghe lại, sinh lại, hoặc thay bằng bản ghi âm |
 | FR-33 | Expert | Bài Mock có W/S tự tạo yêu cầu cho Expert; điểm Expert là chính thức (BR-08, BR-15) |
@@ -253,6 +253,8 @@ Upload media lên R2, rồi TTS chạy nền, rồi xem trước, rồi Publish.
 - Langfuse lỗi: báo lỗi, không ghi gì, không ghi audit.
 - Hai Admin sửa cùng lúc: mỗi người tạo một phiên bản riêng; label theo lần đổi sau cùng; audit có cả hai.
 
+**UC-22 Cấu hình service AI (chốt 2026-11-22, spec 008 US9–US11).** Admin mở mục "Service AI": (1) Tổng quan: trạng thái từng service, độ trễ, lỗi; (2) Cấu hình model: mỗi bước hiện giá trị đang có hiệu lực và nguồn (app > biến môi trường > config prompt Langfuse > mặc định); đặt hoặc bỏ ghi đè; model phải thuộc bảng giá (`ai_model_prices`, giá được để trống); (3) API key: chỉ hiện 4 ký tự cuối và nguồn. Lưu cấu hình hoặc key: kiểm khoảng (temperature 0–2, max_tokens 1–16 000, timeout 10–600 s, Jev 1–30 s) → Core gọi engine `POST /admin/services/test` bằng đúng cấu hình mới → lỗi thì 422, không lưu, không audit → đạt thì lưu (`system_settings.ai_runtime_config` hoặc `ai_provider_secrets`), ghi audit (key chỉ ghi last4 và nguồn), báo engine nạp lại. Engine lấy cấu hình từ `GET /internal/ai-engine/runtime-config` (secret nội bộ, cache 60 s, Core sập thì dùng bản tốt gần nhất, chưa có thì `.env`) và chụp snapshot đầu mỗi request chấm nên lượt đang chạy không đổi cấu hình giữa chừng. Ngoại lệ: engine tắt → trang hiện cảnh báo, vẫn xem được ghi đè; thiếu `AI_SECRETS_ENCRYPTION_KEY` → không lưu được key, chấm vẫn dùng `.env`.
+
 **UC-24 Giám sát và chạy lại chấm AI (chốt 2026-11-11).** Danh sách `grading_runs` mới nhất, lọc theo trạng thái, kỹ năng, khoảng ngày, model, phiên bản prompt. Mỗi dòng có attempt, task, model, phiên bản prompt, token, chi phí, độ trễ, lỗi và link trace Langfuse (ẩn link khi trace đã quá hạn xem của gói Langfuse hoặc đã xoá sau 90 ngày); trang chi tiết thêm `output` và lỗi đầy đủ. Lượt **treo** là lượt còn `grading` quá lease 25 phút. **Badge trên dashboard Admin** (không gửi email) đếm: attempt `grading_failed`, lượt treo, chi phí tháng đạt 80% hoặc 100% ngân sách (FR-44); bấm vào mở danh sách đã lọc sẵn. Trang chi phí: token và chi phí theo ngày, tháng, model, kỹ năng so với ngân sách. Chạy lại:
 - Một bài, hoặc hàng loạt (chọn nhiều dòng hoặc theo bộ lọc, tối đa 50 attempt mỗi lần). Được chạy lại cả bài đã chấm thành công, ví dụ sau khi đổi prompt.
 - Trước khi xác nhận hiện số bài và chi phí ước tính (chi phí trung bình mỗi lượt của kỹ năng đó trong 30 ngày gần nhất).
@@ -269,6 +271,8 @@ Upload media lên R2, rồi TTS chạy nền, rồi xem trước, rồi Publish.
 ## 6. Luồng nghiệp vụ và máy trạng thái
 
 **Nguyên tắc:** chấm AI là **bất đồng bộ**. Core API nhận bài và trả về ngay; worker chấm; trình duyệt nhận kết quả qua Supabase Realtime, có polling dự phòng (ADR-02).
+
+📌 Sơ đồ tương ứng: [`attempt-state-machine`](diagrams/attempt-state-machine.drawio.png), [`expert-review-flow`](diagrams/expert-review-flow.drawio.png), [`speaking-flow`](diagrams/speaking-flow.drawio.png).
 
 | Sơ đồ | Nội dung chính |
 |---|---|
@@ -307,9 +311,9 @@ Upload media lên R2, rồi TTS chạy nền, rồi xem trước, rồi Publish.
 
 ---
 
-## 7. Thiết kế cơ sở dữ liệu (đích: 33 bảng, 2 view, 46 FK; bỏ `mock_sessions` ngày 2026-11-09, thêm `writing_task_materials` ngày 2026-11-11)
+## 7. Thiết kế cơ sở dữ liệu (đích: 34 bảng, 2 view, 47 FK; bỏ `mock_sessions` ngày 2026-11-09, thêm `writing_task_materials` ngày 2026-11-11, thêm `ai_provider_secrets` ngày 2026-11-22)
 
-ERD vẽ theo ký hiệu Chen. Có 4 phép chuyên biệt hoá (specialisation):
+ERD vẽ theo ký hiệu Chen. Bản tổng quan các bảng chính trong repo: [`erd-overview`](diagrams/erd-overview.drawio.png). Có 4 phép chuyên biệt hoá (specialisation):
 
 | Thực thể cha | Kiểu con | Cách ánh xạ |
 |---|---|---|
@@ -394,10 +398,13 @@ Ràng buộc `tests UNIQUE(test_set_id, skill)` nghĩa là mỗi bộ đề Mock
 - RLS `expert_eval_read` cho Expert xem bản AI của bài đang được giao (ràng buộc 13).
 - Realtime publication thêm `review_assignments` để báo bài mới cho Expert trong app.
 
-**Thay đổi cho giám sát AI (chốt 2026-11-11, chưa có migration):**
-- `grading_runs.cost_usd numeric(10,6)`: chi phí tính lúc chạy theo bảng giá hiện hành, nên đổi giá không làm sai số cũ.
-- `system_settings`: thêm `ai_model_prices` (JSON `{model: {input_per_1m, output_per_1m}}`, USD) và `ai_monthly_budget_usd` (mặc định 20, Admin sửa được). Ngưỡng cảnh báo cố định 80% và 100%.
-- Cron ARQ hằng ngày: đặt `output`, `error` = null cho lượt `failed` quá 180 ngày. Trace Langfuse quá 90 ngày: cron ARQ hằng ngày lấy `trace_id` của các `grading_runs` có `started_at` cách đây 90–97 ngày rồi gọi `DELETE /api/public/traces` (xoá theo lô, lặp lại không sao). Không dùng cài đặt retention của Langfuse vì chỉ gói Pro và Enterprise có (kiểm tra 2026-11-11: project `IELTS Tuitor` trên Langfuse Cloud, `retentionDays` = null). Nếu nâng lên Pro thì đặt Data Retention = 90 ngày và bỏ cron.
+**Thay đổi cho giám sát và quản lý service AI (migration `20261122100000_admin_ai_services.sql`, đã chạy lên Supabase 2026-11-22):**
+- `ai_provider_secrets(provider PK CHECK IN ('dashscope','typesafe'), ciphertext, last4, updated_at, updated_by FK, admin_role FK)`: key nhà cung cấp mã hoá Fernet (khoá `AI_SECRETS_ENCRYPTION_KEY` chỉ ở env Core). RLS bật, không policy, thu quyền `anon`/`authenticated`. Không dùng `system_settings` vì trình sửa JSON chung đọc và audit nguyên giá trị. Không có dòng = dùng key `.env` của engine.
+- `system_settings`: thêm `ai_runtime_config` (`{steps: {<bước>: {model, temperature, max_tokens}}, llm: {timeout_seconds, enable_thinking}, jev: {model, timeout_seconds}}`, trường vắng = không ghi đè) và `trace_view_days` (30). Năm khoá `ai_model_prices`, `ai_model_price_sync`, `ai_monthly_budget_usd`, `ai_runtime_config`, `trace_view_days` bị ẩn và chặn ở `/admin/core/settings` (đúng danh sách; `ai_tutor_config` vẫn sửa ở đó).
+- Function `start_ai_regrade(p_attempt_id, p_admin_id, p_batch_id)`: khoá attempt, bỏ qua (`not_found`, `not_submitted`, `grading` — kể cả attempt `scored` đang có lượt chạy, `no_speech`, `audio_deleted`, `not_ai_graded`), `grading_failed` → `grading`, gọi `create_ai_grading_job` (Writing chỉ task có bài), ghi audit `regrade_ai`. Chỉ `service_role` gọi được.
+- `grading_runs.cost_usd numeric(12,6)`: chi phí tính lúc chạy theo bảng giá hiện hành, nên đổi giá không làm sai số cũ.
+- `system_settings`: thêm `ai_model_prices` (JSON `{model: {input_per_1m, output_per_1m}}`, USD) và `ai_monthly_budget_usd` (mặc định 20, Admin sửa được). Ngưỡng cảnh báo cố định 80% và 100%. Khoá của `ai_model_prices` là danh sách model được phép; giá `null` = chưa rõ, chi phí lượt dùng model đó ghi `null`. Giá tự đồng bộ (2026-11-22): worker kiểm 2 lần/ngày, Admin bấm "Kiểm giá ngay"; nguồn là trang giá chính thức Alibaba Model Studio (`model-pricing.md`, tab Singapore = endpoint `dashscope-intl`, bậc giá đầu, giá niêm yết, giảm giá có thời hạn chỉ ghi chú), dự phòng bảng giá LiteLLM. Chỉ cập nhật model đã có trong bảng; giá đổi thì lưu và audit `sync_ai_model_prices`; đọc nguồn lỗi thì giữ giá cũ. Giá sửa tay của model có trên trang giá bị thay ở lần kiểm sau. Kết quả lần kiểm gần nhất ở khoá `ai_model_price_sync`.
+- Cron ARQ hằng ngày: đặt `output`, `error` = null cho lượt `failed` quá 180 ngày. Trace Langfuse quá 90 ngày: cron ARQ 03:30 lấy `trace_id` của các `grading_runs` có `started_at` cách đây 90–97 ngày, gọi engine `POST /admin/traces/delete` (SDK `api.trace.delete_multiple`), xoá xong thì đặt `trace_id` = null để ngày sau không gửi lại. Không dùng cài đặt retention của Langfuse vì chỉ gói Pro và Enterprise có (kiểm tra 2026-11-11: project `IELTS Tuitor` trên Langfuse Cloud, `retentionDays` = null). Nếu nâng lên Pro thì đặt Data Retention = 90 ngày và bỏ cron.
 
 **View (2):** `attempt_results` (band của attempt, luôn lấy từ kết quả chính thức), `review_request_details` (completed_at; nguồn lấy từ `attempts.mode`).
 
@@ -468,6 +475,8 @@ Quy tắc cần nhiều dòng dữ liệu hoặc cần đọc cấu hình (chu�
 
 ## 8. Kiến trúc
 
+📌 Sơ đồ: [`system-architecture`](diagrams/system-architecture.drawio.png), [`writing-grading-flow`](diagrams/writing-grading-flow.drawio.png), [`speaking-flow`](diagrams/speaking-flow.drawio.png). Bản chữ ở [`diagrams/README.md`](diagrams/README.md).
+
 ```
 Browser (Next.js 16: Learner / Expert / Admin portal)
   ├─ sign up / log in ──────────────► Supabase Auth (JWT)
@@ -481,13 +490,13 @@ Browser (Next.js 16: Learner / Expert / Admin portal)
                                                                        ├─► Qwen API (DashScope)   ├─► Langfuse (prompt, trace)   └─► R2 (đọc audio)
 ```
 
-Phần tự host (Core API, worker, AI engine, Redis) chạy bằng Docker Compose trên VPS. Supabase là dịch vụ managed. Ngoài ra có R2, Qwen và Langfuse.
+Phần tự host (Core API, worker, AI engine, Redis) chạy bằng Docker Compose trên VPS. Việc phải làm khi deploy (biến môi trường, cấu hình Supabase Auth, cổng không được publish, kiểm sau deploy): `docs/deployment-guide.md`. Supabase là dịch vụ managed. Ngoài ra có R2, Qwen và Langfuse.
 
 | Khối | Vị trí trong repo | Trách nhiệm |
 |---|---|---|
 | Core API | `backend/app` (`main.py`, `api/`, `core/`, `db/`) | Toàn bộ nghiệp vụ: tài khoản, đề, attempt, chấm L/R, Expert, dashboard, Admin |
 | Worker | `backend/app/worker` (ARQ) | Gọi AI engine, ghi evaluation, tính band; sinh TTS; chạy cron |
-| AI engine | `backend/app/ai` | Chấm Writing Task 1/2 và Speaking; TTS; không truy cập DB |
+| AI engine | `ai-engine/` | Chấm Writing Task 1/2 và Speaking; TTS; không truy cập DB |
 | Frontend | `frontend` (Next.js 16 App Router, React 19, TS 5, Tailwind, TanStack Query, Recharts) | Dùng supabase-js **chỉ** cho auth, đọc dữ liệu được phép, Realtime. **Frontend không ghi trực tiếp** vào DB |
 
 ### Công nghệ
@@ -603,8 +612,11 @@ Luật quyết định **làm gì** (kỹ năng ưu tiên, ngày thi, bài chẩ
 | POST, PATCH | `/admin/experts`, `/admin/users/{id}/status` | Tạo Expert và gửi lời mời; khoá/mở khoá | Admin | 19 |
 | CRUD, POST | `/admin/tests`, `/admin/test-sets`, `/admin/tests/{id}/publish`, `/archive`, `/new-version` | Soạn đề và bộ đề; publish; archive; tạo phiên bản mới | Admin | 21, 34, 36 |
 | POST | `/admin/media-uploads`, `/admin/speaking-questions/{id}/tts`, `/admin/tests/import` | Upload media; sinh lại audio câu hỏi; import đề | Admin | 39, 31, 30 |
-| GET, POST | `/admin/grading-runs`, `/admin/grading-runs/{id}`, `/admin/ai-usage`, `/admin/alerts`, `/admin/attempts/{id}/regrade`, `/admin/regrade-batches` | Lượt chấm có lọc và chi tiết kèm link trace; token, chi phí, ngân sách; số đếm cho badge; chạy lại một bài hoặc hàng loạt | Admin | 24 |
-| GET, POST, PUT | `/admin/prompts`, `/admin/prompts/{name}/versions`, `/admin/prompts/{name}/production` | Danh sách prompt và phiên bản; tạo phiên bản mới; đổi label `production` | Admin | 22 |
+| GET, POST, PUT | `/admin/grading-runs`, `/admin/grading-runs/{id}`, `/admin/ai-usage`, `/admin/ai-pricing`, `/admin/alerts`, `/admin/regrade/preview`, `/admin/regrade` | Lượt chấm có lọc và chi tiết kèm link trace; token, chi phí, ngân sách; số đếm cho badge; chạy lại một bài hoặc hàng loạt | Admin | 24 |
+| GET, POST, PUT | `/admin/prompts`, `/admin/prompts/detail`, `/admin/prompts/versions`, `/admin/prompts/production` (tên prompt trong query/body vì có `/`) | Danh sách prompt và phiên bản; tạo phiên bản mới; đổi label `production` | Admin | 22 |
+| GET, PUT, DELETE | `/admin/ai-services/health`, `/admin/ai-services/runtime-config`, `.../runtime-config/steps/{step}`, `.../runtime-config/llm`, `.../runtime-config/jev`, `/admin/ai-services/keys`, `/admin/ai-services/keys/{provider}` | Sức khoẻ service; cấu hình chạy và ghi đè (gọi thử trước khi lưu); API key (thay, quay về `.env`) | Admin | 22 |
+| GET | `/admin/ai-expert-gap`, `/admin/ai-expert-gap/cases`, `/admin/ai-expert-gap/cases/{attempt_id}`, `/admin/audit-logs`, `/admin/audit-logs/{id}` | Chênh lệch AI–Expert (chia nhóm), ca lệch, so sánh một bài; audit log | Admin | 23, 38 |
+| GET | `/internal/ai-engine/runtime-config` | Cấu hình chạy kèm key đã giải mã cho AI engine; chỉ header `X-AI-Engine-Secret`, không token người dùng | AI engine | 22 |
 | POST | `/admin/review-requests/{id}/reassign` | Giao lại cho Expert khác | Admin | 25 |
 | GET, PUT | `/admin/settings`, `/admin/band-conversions`, `/admin/criteria`, `/admin/statistics`, `/admin/audit-logs` | Cấu hình, dữ liệu tham chiếu, dashboard, audit log | Admin | 22, 23, 38 |
 
@@ -641,6 +653,7 @@ AI engine (nội bộ, chỉ worker được gọi): `POST /grade` (Writing), `P
 | ADR-30 | Tài liệu theo đề Writing, lấy Prep làm chuẩn (chủ dự án chốt 2026-11-11): đáp án số liệu Task 1, dàn ý, bài mẫu do AI soạn nháp, Admin sửa và duyệt, lưu ở `writing_task_materials`. Task 1 có đáp án đã duyệt thì chấm theo đáp án thay cho đọc ảnh, có danh sách ý chính mà độ đúng số liệu do code quyết định; mức chỉ số con kẹp theo band; bài nộp trùng y nguyên ở lần chấm đầu dùng lại kết quả (`grading_runs.input_hash` + dấu vân tay prompt và model từ `GET /grading-fingerprint`). Đo 2026-11-11 trên đề "Consumption of Spreads" với đáp án nhập tay: bài đúng số TA 9.0, 8/8 ý đúng; bài cố tình sai số TA 5.0, 7/8 ý có nhắc, 3 ý đúng, cả 4 ý sai số bị chỉ ra kèm số đúng; mỗi bài khoảng 70 s. Cùng bài sai số, Prep cho 18/21 ý "đạt" | Đọc ảnh mỗi lần chấm: mô tả sai thì TA sai mà không ai biết, và chậm. Thêm cột vào `writing_tasks`: lộ đáp án cho Learner (RLS `published_read`) và không điền được cho đề đã publish. Để LLM tự chấm độ đúng số liệu: dễ xuôi theo bài, giống danh sách của Prep chỉ kiểm tra có nhắc tới. Cache Redis có TTL: mất khi khởi động lại, không truy vết được |
 | ADR-31 | Kết quả Speaking chi tiết theo chuẩn Prep (2026-11-11): lỗi và điểm mạnh do chính lần chấm GRA/LR trả về dạng trích nguyên văn, vị trí do code tìm và kiểm; lưu trong `grading_runs.output` theo khuôn của `annotations`, chép sang `annotations` khi luồng Expert (spec 003) thêm cột cho Speaking; GRA/LR dùng qwen3.7-plus. Đo trên audio demo Prep (Part 2, 73 s): 11 lỗi, 0 lệch vị trí, khớp 7/9 lỗi Prep còn trong transcript của mình; GRA 7.0 → 6.5, LR 7.0 → 6.5 (Prep 6 và 5); FC vẫn 8 (Prep 6), chưa xử lý; tổng 90 s | Model sửa lỗi (GEC) riêng như Prep: thêm model và GPU, và có thể khen một cụm rồi lại đánh lỗi chính cụm đó (bài demo Prep có "working on" vừa là collocation vừa là lỗi). Để LLM tự cho vị trí ký tự: không tin được. qwen-flash: trích cả câu, có mục "không lỗi", GRA chỉ ra 4 lỗi. Viết migration `annotations` ngay: đổi DB dùng chung khi chưa có luồng Expert dùng tới |
 | ADR-32 | Core API kiểm access token Supabase ngay tại chỗ bằng khoá công khai (JWKS, ES256) thay vì gọi GoTrue mỗi request; cache hồ sơ (`role`, `is_active`) 60 s trong mỗi tiến trình, xoá ngay khi Admin khoá tài khoản hoặc đổi role ở tiến trình đó. Không nhận HS256. Chưa tải được JWKS thì hỏi GoTrue. Bỏ xác thực ở các API danh mục công khai (`/test-practice/tests`, `/exercises`, `/tests/{id}/content`); cache Redis miss đọc DB trong threadpool. Chốt 2026-11-13, đã code (`app/core/supabase_access_token_verifier.py`). Đo 2026-11-13 ở local: xác thực từ ~400 ms xuống ~0 ms mỗi request; lọc kỹ năng (cache hit) 410 ms → 3 ms; 4 request song song 1 624 ms → 8 ms; tải trang Luyện đề 6,9 s → 1,1 s | Gọi GoTrue và `profiles` đồng bộ trong `async def` chặn event loop nên các request xếp hàng. Project ký token bằng JWT Signing Keys (ES256), nên HS256 với secret dùng chung không kiểm được token thật, và lộ secret là ký được token admin. Đánh đổi: tài khoản bị khoá còn dùng được tối đa 60 s ở tiến trình khác (chủ dự án chấp nhận), token đã cấp không thu hồi được trước khi hết hạn (60 phút) nhưng `is_active` vẫn chặn sau 60 s |
+| ADR-33 | Cấu hình service AI và API key do Admin đổi trong app (chốt 2026-11-22, spec 008): ghi đè theo bước nằm ở DB (`ai_runtime_config`), áp ở một điểm duy nhất là `PromptManager` (app > env > config prompt Langfuse > mặc định); ghi đè bước là cấu hình chạy, không phải bản sao prompt (constitution VII giữ nguyên). Key mã hoá Fernet trong bảng riêng, khoá giải mã chỉ ở Core; engine vẫn không vào DB, kéo cấu hình qua endpoint nội bộ có secret, cache 60 s, snapshot theo request. Mọi lần lưu gọi thử nhà cung cấp trước. Route quản trị của engine luôn đòi secret, kể cả khi `ALLOW_NO_SECRET`. Danh sách 8 bước có ở 3 nơi (engine `ai_step_registry.py`, Core `ai_step_catalog.py`, frontend trang Prompt): đổi bước phải sửa cả ba. Đo 2026-11-22 trên máy local: kiểm sức khoẻ 7 service 1,5 s; gọi thử 0,8 s; route nhẹ vẫn 1–4 ms khi route Admin chậm nhất (4,9 s) đang chạy | Sửa `.env` và khởi động lại engine mỗi lần đổi model hoặc key. Key trong `system_settings`: lộ ra trình sửa JSON chung và audit. Supabase Vault: cần quyền và function SQL riêng, khó test. Core đẩy cấu hình kèm mỗi request chấm: key đi trong mọi request, script gọi engine trực tiếp không có cấu hình. Lưu không gọi thử: một lần nhập sai key làm hỏng mọi lượt chấm sau đó |
 
 ---
 
@@ -667,6 +680,11 @@ AI engine (nội bộ, chỉ worker được gọi): `POST /grade` (Writing), `P
 - Tự đổi role thành admin bằng anon key: không có policy ghi; trigger chỉ đọc `app_metadata`; FK `(id, role)`.
 - Đọc attempt của người khác: RLS chỉ cho đọc dòng của mình; endpoint của người không sở hữu trả **404** (không trả 403).
 - Đọc đáp án qua DevTools hoặc REST: bảng `question_keys` riêng; DTO trả trước khi nộp không chứa đáp án.
+- XSS qua nội dung đề (2026-11-24): hai lớp. (1) HTML template đề (Admin soạn hoặc nạp từ dataset) đi qua DOMPurify với danh sách cho phép (`frontend/src/lib/sanitize-html.ts`: thẻ định dạng và bảng, thuộc tính `style/colspan/rowspan/class/align`, `style` có `url()`/`expression()` bị bỏ) trước `dangerouslySetInnerHTML`; nơi khác React tự escape. (2) CSP có nonce sinh mỗi request (`frontend/src/proxy.ts`): `script-src 'nonce-…' 'strict-dynamic'` chặn script chèn vào, handler nội tuyến, URL `javascript:`; `connect-src` chỉ Core API, Supabase (https, wss), R2, nên mã lọt vào cũng không `fetch` token ra ngoài được. Nonce buộc mọi trang render động (`await connection()` trong root layout). Chấp nhận: `style-src 'unsafe-inline'` (React, recharts, toast cần), `img-src/media-src https:` (ảnh, audio đề đến từ nhiều host). Access token vẫn ở localStorage; hạn 15 phút đặt trong Supabase Dashboard.
+- Trang khác gọi API bằng phiên người dùng (CSRF, CORS): API xác thực bằng Bearer token trong header, không dùng cookie; CORS chỉ nhận origin trong `CORS_ORIGINS` của Core.
+- Clickjacking, open redirect: frontend gửi `X-Frame-Options: DENY` và CSP `frame-ancestors 'none'` (cùng CSP ở `proxy.ts`); tham số `next`/`returnUrl` và `action_url` của thông báo chỉ nhận đường dẫn nội bộ (`safeInternalPath`, trả bản đã chuẩn hoá, từ chối pathname bắt đầu `//`). Kiểm 2026-11-24: iframe từ origin khác bị Chrome chặn ở mọi trang, kể cả 404 và request prefetch; 21 payload open redirect đều đúng.
+- Lộ chi tiết lỗi: lỗi chưa xử lý trả 500 gọn (traceback chỉ ghi log), id sai định dạng trả 400; `/docs` tắt bằng `ENABLE_API_DOCS=false` khi deploy.
+- ⚠️ Chưa chặn: Learner đọc được nội dung đề **Mock** (không kèm đáp án) qua REST vì policy `published_read` không loại `allowed_mode = 'mock'`; Core chưa rate limit `/auth/login`. Chi tiết: `docs/quality-security-evaluation.md`.
 - Gọi thẳng AI engine `/grade` để đốt quota Qwen: chỉ mạng Docker nội bộ, có secret header, không mở CORS. Secret là bắt buộc (2026-11-13): `/grade`, `/grade-speaking`, `/draft-material` trả 503 khi chưa đặt `AI_ENGINE_SECRET`, chỉ mở khi bật rõ `ALLOW_NO_SECRET=true` trên máy local. Bỏ ngrok, engine không mở cổng ra ngoài.
 - Lộ service role key, key Qwen hay Langfuse: chỉ dùng ở server; **không commit `.env`**; bật secret scanning.
 - Spam nộp bài để tốn chi phí AI: rate limit theo user trong Redis; bắt buộc xác minh email; mỗi đề chỉ 1 attempt đang mở.
@@ -677,7 +695,18 @@ AI engine (nội bộ, chỉ worker được gọi): `POST /grade` (Writing), `P
 
 ## 10. Danh mục sơ đồ
 
-Gốc: `~/Downloads/Tat-ca-so-do-drawio/`. Mỗi sơ đồ có `.drawio` (để sửa) và `.png` (để xem).
+**Trong repo (`docs/diagrams/`, cập nhật 2026-11-23):** 6 sơ đồ lõi vẽ theo code hiện tại, mỗi sơ đồ có `.drawio` (sửa bằng extension Draw.io Integration), `.drawio.png` (xem) và bản chữ cho agent trong [`diagrams/README.md`](diagrams/README.md). Sửa sơ đồ thì sửa cả bản chữ.
+
+| File | Nội dung | Mục SoT |
+|---|---|---|
+| `system-architecture` | Các khối, hướng gọi, dịch vụ ngoài | §8 |
+| `writing-grading-flow` | Pipeline chấm Writing Task 1 và Task 2 | §8 |
+| `speaking-flow` | Từ ghi âm đến điểm Speaking | §8 |
+| `expert-review-flow` | Tạo, giao, kết thúc yêu cầu Expert | §6 |
+| `attempt-state-machine` | Trạng thái `attempts.status` | §6 |
+| `erd-overview` | Quan hệ giữa các bảng chính | §7 |
+
+**Bộ 37 sơ đồ cho báo cáo (ngoài repo, có thể lệch code):** gốc `~/Downloads/Tat-ca-so-do-drawio/`. Mỗi sơ đồ có `.drawio` (để sửa) và `.png` (để xem).
 
 | Thư mục | File | Hình trong báo cáo |
 |---|---|---|
@@ -697,7 +726,7 @@ Gốc: `~/Downloads/Tat-ca-so-do-drawio/`. Mỗi sơ đồ có `.drawio` (để 
 | # | Mâu thuẫn | Quyết định |
 |---|---|---|
 | 1 | Sơ đồ SD-00, 02, 03, 05, 08, 09 vẽ "Job Queue (**Supabase pgmq**)"; chữ trong báo cáo (mục 3.4 và quyết định kiến trúc "ba khối Core API, worker, AI engine") và ARCH_system ghi **Redis + ARQ** | Theo **Redis + ARQ**. Sơ đồ SD cần sửa nhãn |
-| 2 | Quyết định "prompt quản lý trên Langfuse" ghi "prompts must be backed up in the repository"; người dùng chỉ thị "Quản lý prompt tập trung trên Langfuse, không lưu backup gì ở local" | Theo **chỉ thị người dùng**: prompt chỉ có trên Langfuse; sửa prompt bằng cách tạo version mới trên Langfuse; danh sách tên prompt nằm trong `backend/app/ai/services/langfuse/prompt_registry.py`. Từ 2026-11-11 Admin tạo phiên bản và đổi label ngay trong app (UC-22); app gọi API Langfuse, vẫn không lưu bản sao nào khác. Báo cáo cần sửa quyết định đó |
+| 2 | Quyết định "prompt quản lý trên Langfuse" ghi "prompts must be backed up in the repository"; người dùng chỉ thị "Quản lý prompt tập trung trên Langfuse, không lưu backup gì ở local" | Theo **chỉ thị người dùng**: prompt chỉ có trên Langfuse; sửa prompt bằng cách tạo version mới trên Langfuse; danh sách tên prompt nằm trong `ai-engine/services/langfuse/prompt_registry.py`. Từ 2026-11-11 Admin tạo phiên bản và đổi label ngay trong app (UC-22); app gọi API Langfuse, vẫn không lưu bản sao nào khác. Báo cáo cần sửa quyết định đó |
 | 3 | Báo cáo ghi Qwen-VL đọc biểu đồ Task 1 | Code dùng `qwen3.7-plus` (`vision_llm_model`) vì đếm chính xác hơn `qwen3-vl-plus` trong lúc demo. Về bản chất vẫn là "model vision của Qwen" |
 | 4 | `ARCHITECTURE.md` nói LangGraph, Arize Phoenix | Lỗi thời. Pipeline thật là asyncio + OpenAI SDK + Langfuse |
 | 6 | Báo cáo ghi "P suy ra từ độ chính xác phát âm"; Langfuse có `speaking/common/pr` để LLM cho band | Code tính band P, prompt `pr` v3 chỉ giải thích. Band dựa trên độ tin cậy nhận dạng, không còn dựa trên độ chính xác âm vị, nên báo cáo cần sửa theo ADR-21 |
@@ -707,7 +736,7 @@ Gốc: `~/Downloads/Tat-ca-so-do-drawio/`. Mỗi sơ đồ có `.drawio` (để 
 
 ---
 
-## 12. Trạng thái code thực tế (cập nhật 2026-11-11)
+## 12. Trạng thái code thực tế (cập nhật 2026-11-22)
 
 **Đã thống nhất một schema duy nhất `public` (từ 2026-11-09: 32 bảng + 2 view) theo §7. Không còn khái niệm v1/v2.** Cutover chạy 2026-11-03: các object `public` cũ chuyển sang schema `legacy` (29 bảng, 19 enum, 5 hàm; chỉ để sao lưu, **chưa xoá**), schema mới đổi tên thành `public`, trigger đăng ký `on_auth_user_created` → `public.handle_new_user` (không nuốt lỗi), Realtime publication gồm `attempts`, `review_requests`, `free_essays`.
 
@@ -751,7 +780,7 @@ Gốc: `~/Downloads/Tat-ca-so-do-drawio/`. Mỗi sơ đồ có `.drawio` (để 
 - Chấm Writing và Speaking chạy qua ARQ (`app/services/grading/`), nên cần Redis và worker. Không có Redis thì API vẫn chạy bằng `NullRedisCache`, bài được lưu nhưng chờ chấm tới khi Redis và worker hoạt động.
 - Mock Writing/Speaking tự tạo yêu cầu Expert khi nộp, cả khi Learner tự nộp lẫn khi cron tự nộp lúc hết giờ (`mock_expert_review_request`); bài không có nội dung (Writing không lưu chữ nào, Speaking không có câu trả lời) không tạo (xem dòng Expert workflow bên dưới).
 - Tự lưu và tự nộp (spec 004, làm 2026-11-09): L/R và Writing tự lưu lên server (`PUT /test-practice/attempts/{id}/work`, hook `useServerAutosave`, nhãn trạng thái lưu); `POST /attempts/start` trả `saved_work` để làm tiếp trên máy khác. Cron `auto_submit_mocks_task` (worker, mỗi phút) nộp Mock quá hạn + 30 s bằng bài đã lưu; nộp tay sau hạn cũng chấm bài đã lưu thay vì 409. Writing Mock không có chữ nào thì thành `abandoned`, `auto_submitted = true`. **Chưa làm:** thông báo "bài Mock đang dở, còn X phút" khi quay lại (US2), Speaking hỏi lại câu dở (US4), lựa chọn gửi Expert cho bài tự nộp (FR-013, chờ luồng Expert), hiện nhãn "nộp tự động" ở trang kết quả (FR-014), load test 5.000 người.
-- Core API chạy 1 tiến trình uvicorn; endpoint `async` gọi client Supabase đồng bộ nên mỗi lượt gọi DB chặn event loop. Phải sửa trước khi chịu tải lớn (mục tiêu load test 5.000 người ở spec 004; phương án ở `docs/defense-highlights.md` §8).
+- Core API chạy 1 tiến trình uvicorn. Đã sửa 2026-11-24: 61 endpoint `async def` không có `await` (gọi client Supabase đồng bộ, chặn event loop) đổi thành `def` để chạy trong threadpool; test `backend/tests/test_api_hardening.py` chặn tái phát. Đo: 6 request song song từ xếp hàng 0,4 → 2,0 s còn 0,4 → 0,6 s; reload 4 trang Learner trung bình 1 728 → 665 ms. Còn lại: handler `async` có `await` nhưng vẫn gọi hàm đồng bộ xen giữa (nộp Writing/Speaking, xin chấm Expert, workspace Expert, thống kê Admin), và giới hạn 1 tiến trình (ADR-24; mục tiêu load test 5.000 người ở spec 004; phương án ở `docs/defense-highlights.md` §8).
 - AI engine chưa trả model/prompt version/trace id → các cột truy vết mỗi lần chấm (model, phiên bản prompt, mã trace) trong `grading_runs` còn trống.
 - Transcript Listening dữ liệu cũ nằm trong `passage_text`, hiện trước khi nộp (trái yêu cầu "transcript Listening chỉ hiện sau khi nộp"). Cột `lr_sections.transcript` đã bị thu quyền đọc với `authenticated` (2026-11-09); dữ liệu cần chuyển sang cột đó.
 - Frontend polling 5 s cho Writing (`useWritingAttemptSummary.ts`), chưa dùng Realtime.
@@ -772,7 +801,7 @@ Gốc: `~/Downloads/Tat-ca-so-do-drawio/`. Mỗi sơ đồ có `.drawio` (để 
 
 **Expert (thiết kế chốt 2026-11-08, chưa code):** đã có `GET /expert/me`, `PATCH /expert/me/availability` và trang `expert/profile`. Chưa có giữ chỗ quota, suất chung, job giao bài, trả lại bài, màn chấm, nhãn "preliminary", thời điểm dự kiến cho Learner. Đặc tả ở `specs/003-expert-review/spec.md`. Kỳ nghỉ lễ do Admin đặt trong app (BR-22, chốt 2026-11-08); Learner biết qua lý do từ chối và thông báo trước khi thi Mock, app không có chức năng thông báo chung.
 
-**Admin giám sát AI (thiết kế chốt 2026-11-11, chưa code):** hiện có `GET /admin/evaluations/logs` (sẽ đổi thành `/admin/grading-runs`); `trace_id` còn trống (đã có `get_trace_id()` trong `app/ai/services/langfuse/tracing.py` nhưng chưa nối); chưa có API chạy lại (Speaking dùng `backend/scripts/regrade_speaking_attempt.py`), API audit log, sửa prompt trong app, chi phí và badge; `app/schemas/admin.py` còn trường cũ `phoenix_trace_id`.
+**Quản lý Service AI (spec 008, code xong 2026-11-22):** migration đã chạy lên Supabase, test SQL 30/30 PASS; AI engine 314 test, Core 390 test, frontend `tsc` sạch, `next build` thành công (10 trang mới dưới `/admin/ai-services`, `/admin/ai-gap`, `/admin/audit-logs`). Đã kiểm với dịch vụ thật: chấm một bài Task 2 có trace riêng (session = attempt id, mỗi lần gọi LLM mang tên prompt và nối phiên bản prompt), tổng token trong trace khớp số engine trả cho Core; gửi score, xoá trace, danh sách 23 prompt, gọi thử (model sai, key sai bị từ chối), sức khoẻ 7 service; 38 lời gọi API Admin với Supabase thật (bộ lọc PostgREST, so sánh ca lệch: 63/63 vị trí lỗi khớp văn bản). Đã bỏ `GET /admin/evaluations/logs`. Nghiệm thu giao diện với tài khoản Admin 2026-11-22/23: đạt kịch bản 1–4, 6–9, 11–16d, 19, 20 của `quickstart.md` (chạy lại thật một bài Speaking: attempt về `scored`, chi phí $0.0101 khớp tính tay theo 2 model; trace 8 lần gọi, mỗi lần mang tên và phiên bản prompt); còn 5, 17, 18 (cần key DashScope thật) và 16e (cần Expert nộp điểm). Giá model đã tự đồng bộ từ trang giá Alibaba (qwen-flash 0.05/0.4, qwen3.7-plus 0.4/1.6, qwen3.8-flash 0.15/0.47 USD/1M token). Langfuse Cloud đã gỡ API đọc trace v1 (`GET /api/public/traces`, 410 từ 2026-11-16); app không đọc trace qua API nên không bị ảnh hưởng, muốn đọc dữ liệu trace bằng script thì dùng `GET /api/public/v2/observations`.
 
 **Bảo mật đã sửa:** access token kiểm bằng JWKS (ES256) + `aud=authenticated` + `role=authenticated`, không nhận HS256 (ADR-32); không còn mượn user đầu tiên khi chưa đăng nhập; xoá lịch sử kiểm tra chủ sở hữu.
 
@@ -793,7 +822,7 @@ Gốc: `~/Downloads/Tat-ca-so-do-drawio/`. Mỗi sơ đồ có `.drawio` (để 
 - Task 2 chưa đạt NFR-02 (p90 74,4 s) và cổng độ phân tán (0,46 so với 0,70): giữ luồng Reference và nới cổng, hay tối ưu tiếp (ADR-22)?
 - Khi nào xoá schema `legacy` (cần nhóm xác nhận đã pull code mới)?
 - Import 91 đề Writing còn lại từ R2 vào `public`.
-- Chuyển `backend/app/ai` ra `ai-engine/` ở gốc repo để tách khỏi package Core API (`pytest` trần trong `backend/` đang lỗi vì quét vào đó). Làm sau khi spec 002 xong; cần kiểm tra thư mục gốc trong cấu hình deploy.
+- ✅ Đã chuyển `backend/app/ai` ra `ai-engine/` ở gốc repo (2026-11-23, nhánh `refactor/source-structure`); `docker-compose.yml` build từ `./ai-engine`. Cấu hình deploy trên VPS phải đổi theo đường dẫn mới.
 - Chương IV (triển khai, giao diện, kiểm thử, đánh giá AI) chưa viết. Vì Expert sửa từ bản AI nên không đo MAE như hai người chấm độc lập; dùng tỉ lệ và mức Expert sửa (§1).
 - Host AI engine ở đâu: Cloudflare Workers không chạy được torch, Cloudflare Containers chưa có GPU. Lựa chọn: máy có GPU nối qua Cloudflare Tunnel, VPS chỉ CPU (chưa đo tốc độ), hoặc thuê GPU. Core API, worker và Redis cần chỗ chạy liên tục.
 - Quyết định "prompt quản lý trên Langfuse" trong báo cáo cần sửa cho khớp quyết định "chỉ Langfuse".

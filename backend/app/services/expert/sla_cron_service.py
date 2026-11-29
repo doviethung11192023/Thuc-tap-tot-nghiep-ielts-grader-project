@@ -8,7 +8,7 @@ from app.db.supabase import db
 from app.services.admin.staff_accounts import write_audit
 from app.services.expert.penalty_circuit_breaker import record_expert_penalty
 from app.services.expert.sla_service import TZ_VN, remaining_business_hours
-from app.services.notification_service import create_notification
+from app.services.notifications.notification_service import create_notification
 
 logger = logging.getLogger(__name__)
 MOCK_CRON_GRACE_MINUTES = 5

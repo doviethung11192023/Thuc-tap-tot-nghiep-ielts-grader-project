@@ -22,7 +22,7 @@ import {
   type AdminReviewItem,
   type AdminReviewsSummary,
 } from "@/services/admin-reviews";
-import { AdminAssignExpertModal } from "@/components/admin/AdminAssignExpertModal";
+import { AdminAssignExpertModal } from "@/components/admin/reviews/AdminAssignExpertModal";
 import { AdminExpertKpiTable } from "@/components/admin/AdminExpertKpiTable";
 import { extractApiErrorMessage } from "@/lib/api-error";
 

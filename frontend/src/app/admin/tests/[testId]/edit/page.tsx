@@ -12,9 +12,9 @@ import {
   cloneTestToDraft,
   createSection,
 } from "@/services/admin-content";
-import { SectionEditor } from "@/components/admin/SectionEditor";
+import { SectionEditor } from "@/components/admin/test-editor/SectionEditor";
 import type { TestItem, ContentStatus, AllowedMode, TestDifficulty } from "@/types/exam";
-import { apiErrorDetail } from "@/utils/attempt-submission";
+import { apiErrorDetail } from "@/lib/attempt-submission";
 
 export default function ExamBuilderPage() {
   const params = useParams();

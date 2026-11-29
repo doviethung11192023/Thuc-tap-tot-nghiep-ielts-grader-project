@@ -6,7 +6,7 @@ from app.db.supabase import db
 from app.services.admin.staff_accounts import write_audit
 from app.services.expert.expert_policy_config import get_penalty_config
 from app.services.expert.sla_service import TZ_VN
-from app.services.notification_service import create_notification
+from app.services.notifications.notification_service import create_notification
 
 
 def _dt_vn(raw: Any) -> datetime | None:

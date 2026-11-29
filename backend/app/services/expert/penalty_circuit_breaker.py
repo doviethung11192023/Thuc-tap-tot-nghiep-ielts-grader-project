@@ -11,7 +11,7 @@ from app.services.expert.expert_policy_config import (
 )
 from app.services.expert.expert_tier_evaluation_service import refresh_single_expert_tier
 from app.services.expert.sla_service import TZ_VN
-from app.services.notification_service import create_notification
+from app.services.notifications.notification_service import create_notification
 
 
 def _parse_dt(raw: Any) -> datetime | None:

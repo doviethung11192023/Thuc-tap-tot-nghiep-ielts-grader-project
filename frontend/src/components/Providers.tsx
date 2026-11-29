@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { LazyMotion } from "motion/react";
 import { Toaster } from "sonner";
 import { GlobalCommandPalette } from "@/components/ui/command-palette";
-import { isChunkLoadError, tryAutoRecoverChunkError } from "@/utils/chunk-error-recovery";
+import { isChunkLoadError, tryAutoRecoverChunkError } from "@/lib/chunk-error-recovery";
 
 const loadMotionFeatures = () => import("motion/react").then((mod) => mod.domMax);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { isChunkLoadError, tryAutoRecoverChunkError } from "@/utils/chunk-error-recovery";
+import { isChunkLoadError, tryAutoRecoverChunkError } from "@/lib/chunk-error-recovery";
 
 export default function GlobalError({
   error,

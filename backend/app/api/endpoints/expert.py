@@ -22,14 +22,14 @@ from app.services.expert.dispatcher import (
 from app.services.expert.expert_draft_service import save_expert_grading_draft
 from app.services.expert.expert_policy_config import TIER_MAX_CAP, get_completeness_rules
 from app.services.expert.expert_tier_evaluation_service import compute_expert_performance_metrics
-from app.services.r2_storage import r2_storage
+from app.services.storage.r2_storage import r2_storage
 from app.services.speaking.speaking_test_content import speaking_part_number
 from app.services.writing.writing_test_content import chart_image_url
 
 router = APIRouter()
 
 @router.get("/me", response_model=ExpertProfileResponse)
-async def get_expert_profile(current_user: User = Depends(require_expert)):
+def get_expert_profile(current_user: User = Depends(require_expert)):
     """
     Lấy thông tin hồ sơ của Expert, trạng thái khả dụng nhận bài, 
     và số lượng bài đang được phân công (UC-14, FR-21).
@@ -70,7 +70,7 @@ async def get_expert_profile(current_user: User = Depends(require_expert)):
     )
 
 @router.get("/me/performance")
-async def get_expert_performance_me(current_user: User = Depends(require_expert)):
+def get_expert_performance_me(current_user: User = Depends(require_expert)):
     """Lấy 6 chỉ số hiệu suất 30 ngày, tiến độ lên hạng, cảnh báo vi phạm & lịch sử tháng."""
     metrics = compute_expert_performance_metrics([current_user.id], period="30d").get(current_user.id) or {}
     snapshots = (
@@ -86,7 +86,7 @@ async def get_expert_performance_me(current_user: User = Depends(require_expert)
     return {**metrics, "snapshots": snapshots, "tier_max_cap": TIER_MAX_CAP}
 
 @router.patch("/me/availability", response_model=ExpertProfileResponse)
-async def update_expert_availability(
+def update_expert_availability(
     update_data: ExpertAvailabilityUpdate,
     current_user: User = Depends(require_expert)
 ):
@@ -138,10 +138,10 @@ async def update_expert_availability(
     if not res.data:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to update expert profile")
 
-    return await get_expert_profile(current_user=current_user)
+    return get_expert_profile(current_user=current_user)
 
 @router.get("/assignments", response_model=List[ExpertAssignmentItem])
-async def list_expert_assignments(
+def list_expert_assignments(
     status_filter: Optional[str] = "active", # 'active', 'completed', 'all'
     current_user: User = Depends(require_expert)
 ):

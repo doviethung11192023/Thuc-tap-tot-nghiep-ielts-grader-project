@@ -110,7 +110,7 @@ def test_wave5_expert_3pillar_completeness_rps_and_penalty(monkeypatch):
     monkeypatch.setattr(expert_rps_service, "db", lambda: fake)
     monkeypatch.setattr(expert_penalty_service, "db", lambda: fake)
     monkeypatch.setattr(dispatcher, "db", lambda: fake)
-    monkeypatch.setattr("app.services.notification_service.db", lambda: fake)
+    monkeypatch.setattr("app.services.notifications.notification_service.db", lambda: fake)
     monkeypatch.setattr("app.services.admin.staff_accounts.db", lambda: fake)
 
     rps = expert_rps_service.compute_expert_rps_map(["exp_gold", "exp_bad"], now_utc=now.astimezone(expert_rps_service.timezone.utc))

@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
-from app.api.endpoints.admin_content.core import ALLOWED_UPSERT_SETTINGS, HIDDEN_SECRET_SETTINGS
+from app.api.endpoints.admin.content.core import ALLOWED_UPSERT_SETTINGS, HIDDEN_SECRET_SETTINGS
 from app.core.domain_errors import ForbiddenError, InvalidRequestError, NotFoundError
 from app.services.tutor.tutor_config_store import (
     DEFAULT_AI_TUTOR_CONFIG,
@@ -22,7 +22,7 @@ from app.services.tutor.tutor_secrets_store import decrypt_secret, encrypt_secre
 
 def _load_anti_spoiler_filter():
     import types
-    ai_dir = Path(__file__).resolve().parents[1] / "app" / "ai"
+    ai_dir = Path(__file__).resolve().parents[2] / "ai-engine"  # AI engine dời khỏi backend/app/ai (2026-11-23)
     if str(ai_dir) not in sys.path:
         sys.path.insert(0, str(ai_dir))
     if "openai" not in sys.modules:

@@ -164,6 +164,7 @@ Nhóm tải audio demo công khai của PREP (WAV 16 kHz, 73 s) và chạy qua p
 - Đáp án L/R nằm ở bảng riêng, không bao giờ gửi xuống trình duyệt trước khi nộp. Transcript Listening (chứa đáp án) bị thu quyền đọc theo **cột**: Learner gọi thẳng Supabase cũng không đọc được (rà soát 2026-11-09 phát hiện lỗ này).
 - AI engine chỉ chạy trong mạng nội bộ, có secret header, không truy cập DB.
 - Access token kiểm bằng khoá công khai ES256 của Supabase (JWKS), không dùng secret dùng chung: lộ `.env` của backend cũng không ký được token admin; token HS256 hay `alg=none` bị từ chối, có test (ADR-32).
+- Đã tự kiểm thử tấn công thật (2026-11-24, `docs/quality-security-evaluation.md`): IDOR 13/13 trả 404, Learner gọi API Admin/Expert bị 403, RLS chặn tự đổi role; XSS chặn hai lớp: DOMPurify cho HTML đề (22/22 payload bị lọc) và CSP có nonce (mã chèn thẳng vào DOM vẫn không chạy, không `fetch` ra domain lạ được); không có SQL injection. Đã sửa: CORS phản chiếu mọi origin, thiếu header chống clickjacking, open redirect qua `next`/`returnUrl`, lỗi 500 lộ chi tiết. Chấm theo ISO/IEC 25010 + OWASP Top 10: 6,6 → 7,7/10.
 - Giọng nói theo Nghị định 13/2023: xin đồng ý trước lần ghi đầu, bucket riêng tư, link ký ngắn hạn, tự xoá sau 180 ngày.
 
 ## 6. Luồng Expert sát thực tế vận hành (🔧, spec 003)
@@ -190,7 +191,7 @@ Nhóm tải audio demo công khai của PREP (WAV 16 kHz, 73 s) và chạy qua p
 
 **Bài toán:** tự lưu mỗi 15 s, 5.000 người cùng làm, tức tối đa **≈ 333 lượt lưu/giây** nếu ai cũng lưu đều. Đến hạn nộp, cả 5.000 bài nộp gần như cùng lúc.
 
-**Hiện trạng (phát hiện khi rà code):** Core API chạy 1 tiến trình uvicorn; các endpoint `async` gọi client Supabase **đồng bộ**, nên mỗi lượt gọi DB chặn cả event loop. Ở mức này API phục vụ được khoảng vài chục request/giây (📏 cần đo). Phải sửa trước khi nói chuyện 5.000 người.
+**Hiện trạng:** Core API chạy 1 tiến trình uvicorn. ✅ 2026-11-24 đã sửa lỗi event loop bị chặn: 61 endpoint `async def` gọi client Supabase **đồng bộ** đổi thành `def` (chạy trong threadpool), có test chặn tái phát. 📏 6 request song song trước xếp hàng 0,4 → 2,0 s, sau 0,4 → 0,6 s; reload 4 trang Learner trung bình 1,73 s → 0,67 s (giảm ~62%, kèm sửa AuthGuard không chờ hồ sơ và gọi song song thẻ "Bước tiếp theo"). Chưa load test nhiều người (📏 cần đo).
 
 **Giải pháp theo lớp:**
 
@@ -224,6 +225,19 @@ Nhóm tải audio demo công khai của PREP (WAV 16 kHz, 73 s) và chạy qua p
 - **Đã làm một bước (✅ 2026-11-13, ADR-32):** đo trên trình duyệt thấy lọc kỹ năng mất 0,5–1,1 s dù chỉ có 53 đề; cùng request không token chỉ 3 ms, 4 request song song mất 1 624 ms (xếp hàng). Nguyên nhân: mỗi request gọi GoTrue và `profiles` đồng bộ trong `async def`. Kiểm token bằng JWKS tại chỗ + cache hồ sơ 60 s: lọc (cache hit) 410 ms → 3 ms, 4 request song song → 8 ms, tải trang Luyện đề 6,9 s → 1,1 s. Ví dụ cụ thể cho "đo trước, sửa đúng chỗ, đo lại".
 - **Biết khi nào không dùng:** không Kubernetes, Kafka, Temporal (ADR-28) vì nhóm 3 người, 1 tháng, quy mô thiết kế không cần. Pattern đã có sẵn: `grading_runs` + cron quét lại chính là **transactional outbox**.
 - Chi phí: GPU thuê theo giờ, dự kiến dưới 200.000 đ cho load test và ngày bảo vệ.
+
+## 9b. Quản lý Service AI: truy vết được, đổi được, không làm hỏng chấm bài (✅ code + kiểm với dịch vụ thật 2026-11-22; ✅ nghiệm thu giao diện Admin 2026-11-23, trừ phần cần key thật; spec 008, ADR-33)
+
+- **Mỗi lượt chấm một trace**, nhóm theo attempt; mỗi lần gọi LLM trong trace mang tên prompt (`writing/common/cc`...) và nối với phiên bản prompt. Đo trên một bài Task 2 thật: 1 span + 5 lần gọi, **tổng token trong trace khớp đúng** số engine trả về để tính chi phí (11 451 vào / 5 626 ra).
+- **Admin đổi model, tham số, API key trong app, không khởi động lại gì**; **bắt gọi thử trước khi lưu**: thử với model không tồn tại → DashScope trả `model_not_found`, key sai → `invalid_api_key`, cả hai đều không được lưu. Có hiệu lực ≤ 60 s; lượt đang chạy giữ cấu hình đã lấy.
+- **Key không bao giờ ra khỏi server dạng rõ**: mã hoá Fernet trong bảng không có policy RLS, audit chỉ ghi 4 ký tự cuối; quét log Core và log engine sau các lần gọi thử: 0 lần xuất hiện; test tự động quét response và audit của luồng thay key (SC-011).
+- **Sức khoẻ 7 service** (LLM, Jev, Langfuse, Whisper, wav2vec2, LanguageTool, đồng bộ cấu hình) trong 1,5 s, không nạp model vài GB chỉ để kiểm.
+- **Chạy lại chấm** 1 hoặc ≤ 50 bài, luôn tạo evaluation mới (không ghi đè, constitution II); test SQL 30/30 trên Supabase thật, gồm "bấm chạy lại hai lần liên tiếp thì lần sau bị bỏ qua".
+- **Tìm nguyên nhân AI lệch Expert**: chênh lệch chia theo phiên bản prompt, model, dạng đề, khoảng band; trang so sánh hai cột trên cùng bài (63/63 vị trí lỗi khớp văn bản); độ lệch gửi lên trace dạng score để lọc ngay trên Langfuse.
+- **Lỗi tìm ra khi kiểm với dịch vụ thật** (nên kể, cho thấy quy trình): API cấp thấp của Langfuse SDK không mã hoá `/` trong tên prompt (danh sách prompt rỗng, test mock không bắt được); Langfuse Cloud gỡ API đọc trace v1 ngày 2026-11-16; route Admin gọi DB đồng bộ trong `async def` chặn cả API (chạy lại 50 bài ≈ 15 s đứng) → sau sửa, route nhẹ vẫn 1–4 ms khi route Admin chậm nhất đang chạy.
+- **Nhà cung cấp tăng giá thì sao?** Alibaba không có API trả giá, nên hệ thống đọc trang giá chính thức (bản Markdown, đúng vùng Singapore mà engine gọi) 2 lần mỗi ngày, có nút kiểm ngay và nguồn dự phòng LiteLLM. Giá đổi → tự cập nhật, ghi audit kèm giá cũ/mới và nguồn. **Chi phí mỗi lượt chấm được chốt lúc chấm** (`grading_runs.cost_usd`), nên giá mới chỉ áp cho lượt sau, lịch sử không bị tính lại. Lưu giá niêm yết, không lưu giá khuyến mãi, để cảnh báo ngân sách thà dư còn hơn thiếu. Đo thật: một lượt Speaking chấm lại dùng 2 model, 19 913 / 10 514 token, $0.0101, khớp tính tay.
+- **Nghiệm thu giao diện cũng tìm ra lỗi**: ô lọc "Lệch từ" nhảy về 1 khi xoá để gõ lại; "chưa rõ chi phí" báo sai lý do (thiếu giá thay vì thiếu token của lượt cũ); lưu form ghi audit cả khi không đổi gì; mã thô `grading_failed`, `per_prompt` lộ ra giao diện. Đã sửa, có test.
+- **Giới hạn nên tự nói**: đồng bộ giá phụ thuộc cấu trúc trang giá Alibaba (đổi cấu trúc thì rơi về LiteLLM, cả hai lỗi thì giữ giá cũ và báo lỗi); 80 lượt chấm trước spec 008 không có token nên không tính được chi phí; danh sách 8 bước AI lặp ở 3 nơi (engine, Core, frontend).
 
 ## 10. Quy trình làm phần mềm (✅)
 
