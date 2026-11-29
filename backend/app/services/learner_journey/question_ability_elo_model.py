@@ -7,6 +7,7 @@ Mô hình năng lực L/R theo dạng câu: Elo dạng Rasch 1 tham số (ADR-23
 - Mức thành thạo hiển thị = P với câu độ khó trung bình b0.
 """
 import math
+from datetime import datetime, timezone
 from typing import Any, Iterable, Optional
 
 from .journey_constants import (
@@ -33,18 +34,44 @@ def step_size(answered: int) -> float:
     return max(K_MIN, K_BASE / (1 + answered / K_HALF_LIFE))
 
 
+def _parse_utc_naive(raw: Any) -> Optional[datetime]:
+    """Parse optional submitted_at timestamp into naive UTC datetime for safe gap calculations."""
+    if raw is None:
+        return None
+    if isinstance(raw, datetime):
+        return raw.astimezone(timezone.utc).replace(tzinfo=None) if raw.tzinfo else raw
+    if isinstance(raw, str) and raw.strip():
+        try:
+            dt = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+            return dt.astimezone(timezone.utc).replace(tzinfo=None) if dt.tzinfo else dt
+        except ValueError:
+            return None
+    return None
+
+
 def replay_abilities(answers: Iterable[dict[str, Any]], difficulty: dict[str, float]) -> dict[tuple[str, str], dict]:
     """
-    answers đã xếp theo thời gian nộp rồi số câu: {skill, question_type, question_id, is_correct}.
+    answers đã xếp theo thời gian nộp rồi số câu: {skill, question_type, question_id, is_correct, submitted_at?}.
     Trả {(skill, question_type): {theta, answered}}. Câu bỏ trống (is_correct không phải True) tính là sai.
+    P2 Recency-Aware: sau quãng nghỉ > 14 ngày không làm dạng đó, nới K để cập nhật phản ánh phong độ mới.
     """
     out: dict[tuple[str, str], dict] = {}
+    last_ts_by_key: dict[tuple[str, str], datetime] = {}
     for a in answers:
         key = (a["skill"], a["question_type"])
         state = out.setdefault(key, {"theta": 0.0, "answered": 0})
         b = difficulty.get(a["question_id"], AVERAGE_DIFFICULTY)
         p = sigmoid(state["theta"] - b)
-        state["theta"] += step_size(state["answered"]) * ((1.0 if a.get("is_correct") is True else 0.0) - p)
+        k_eff = step_size(state["answered"])
+        cur_ts = _parse_utc_naive(a.get("submitted_at"))
+        prev_ts = last_ts_by_key.get(key)
+        if cur_ts is not None and prev_ts is not None:
+            gap_days = (cur_ts - prev_ts).total_seconds() / 86400.0
+            if gap_days > 14.0:
+                k_eff = min(K_BASE, k_eff * (1.0 + 0.25 * min(2.0, gap_days / 30.0)))
+        if cur_ts is not None:
+            last_ts_by_key[key] = cur_ts
+        state["theta"] += k_eff * ((1.0 if a.get("is_correct") is True else 0.0) - p)
         state["answered"] += 1
     return out
 

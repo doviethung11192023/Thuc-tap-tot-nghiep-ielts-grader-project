@@ -8,6 +8,12 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Optional
 
 from app.db.supabase import db
+from app.services.learning_profile.valid_study_day import (
+    MIN_LR_NON_EMPTY_ANSWERS,
+    _is_non_empty_answer,
+    enrich_attempts_with_quality,
+    load_attempt_quality_map,
+)
 
 from .journey_constants import LR_SKILLS, SCORED
 from .question_ability_elo_model import question_difficulty
@@ -50,12 +56,15 @@ def goal_row(user_id: str) -> Optional[dict[str, Any]]:
 
 
 def learner_attempts(user_id: str) -> list[dict[str, Any]]:
-    """Bài làm của Learner, band = kết quả chính thức (view attempt_results)."""
+    """Bài làm của Learner, band = kết quả chính thức (view attempt_results), gắn chất lượng BR-28."""
     rows = _paged(lambda: db().table("attempt_results").select(
-        "attempt_id, test_id, skill, mode, status, submitted_at, band").eq("learner_id", user_id).order("started_at"))
-    return [{"id": r["attempt_id"], "test_id": r["test_id"], "skill": r["skill"], "mode": r["mode"],
-             "status": r["status"], "submitted_at": r.get("submitted_at"),
-             "band": float(r["band"]) if r.get("band") is not None else None} for r in rows]
+        "attempt_id, test_id, skill, mode, status, submitted_at, raw_score, question_count, band").eq("learner_id", user_id).order("started_at"))
+    raw = [{"id": r["attempt_id"], "test_id": r["test_id"], "skill": r["skill"], "mode": r["mode"],
+            "status": r["status"], "submitted_at": r.get("submitted_at"),
+            "raw_score": r.get("raw_score"), "question_count": r.get("question_count"),
+            "band": float(r["band"]) if r.get("band") is not None else None} for r in rows]
+    qmap = load_attempt_quality_map(user_id, list(reversed(raw)))
+    return enrich_attempts_with_quality(raw, qmap)
 
 
 def published_catalog() -> list[dict[str, Any]]:
@@ -83,19 +92,32 @@ def published_catalog() -> list[dict[str, Any]]:
 
 
 def lr_answers(attempts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Câu trả lời trong các bài L/R đã chấm, theo thời gian nộp rồi số câu; bỏ trống = sai."""
-    scored = {a["id"]: a for a in attempts if a["skill"] in LR_SKILLS and a["status"] == SCORED}
+    """Câu trả lời trong các bài L/R đã chấm đạt chuẩn BR-28 (>= 5 câu điền), theo thời gian nộp rồi số câu."""
+    scored = {
+        a["id"]: a
+        for a in attempts
+        if a["skill"] in LR_SKILLS and a["status"] == SCORED and a.get("is_valid_study") is not False
+    }
     rows: list[dict] = []
     for ids in _chunks(list(scored), 20):
         rows += _paged(lambda ids=ids: db().table("answers").select(
-            "attempt_id, question_id, is_correct, questions(number, question_groups(question_type))"
+            "attempt_id, question_id, answer, is_correct, questions(number, question_groups(question_type))"
         ).in_("attempt_id", ids).order("attempt_id").order("question_id"))
+    non_empty_by_att: dict[str, int] = {}
+    for r in rows:
+        aid = r["attempt_id"]
+        if _is_non_empty_answer(r.get("answer")):
+            non_empty_by_att[aid] = non_empty_by_att.get(aid, 0) + 1
     out = []
     for r in rows:
+        aid = r["attempt_id"]
+        if non_empty_by_att.get(aid, 0) < MIN_LR_NON_EMPTY_ANSWERS:
+            continue
         q = _one(r.get("questions"))
-        a = scored[r["attempt_id"]]
+        a = scored[aid]
         out.append({"skill": a["skill"], "question_type": _one(q.get("question_groups")).get("question_type") or "other",
                     "question_id": r["question_id"], "is_correct": r.get("is_correct") is True,
+                    "submitted_at": a.get("submitted_at"),
                     "_order": (str(a.get("submitted_at") or ""), q.get("number") or 0)})
     out.sort(key=lambda x: x["_order"])
     for x in out:

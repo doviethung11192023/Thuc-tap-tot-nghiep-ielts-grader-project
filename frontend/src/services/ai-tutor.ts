@@ -57,11 +57,25 @@ export interface TutorSessionData {
   messages: TutorMessage[];
 }
 
+export interface TutorResolvedScope {
+  section_no: number;
+  group_id: string;
+  group_label: string;
+  full_section?: boolean;
+  target_question_no: number | null;
+  target_question_nos?: number[];
+  auto_detected?: boolean;
+  reason?: string;
+}
+
 export interface TutorStreamPayload {
   attempt_id: string;
   section_no: number;
   question_group_id?: string | null;
   target_question_no?: number | null;
+  scope_mode?: "auto" | "manual";
+  allowed_section_nos?: number[];
+  focused_question_no?: number | null;
   message: string;
   language: "vi" | "en";
   hint_tier?: number;
@@ -78,6 +92,7 @@ export interface TutorStreamDoneMeta {
   failover_used?: boolean;
   cached?: boolean;
   unlocked?: boolean;
+  resolved_scope?: TutorResolvedScope | null;
 }
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
@@ -117,6 +132,7 @@ export async function sendTutorFeedback(
 export async function streamTutorMessage(
   payload: TutorStreamPayload,
   callbacks: {
+    onScope?: (scope: TutorResolvedScope) => void;
     onDelta: (text: string) => void;
     onDone: (meta: TutorStreamDoneMeta) => void;
     onError: (detail: string) => void;
@@ -169,7 +185,8 @@ export async function streamTutorMessage(
       } else if (line.startsWith("data:")) {
         try {
           const data = JSON.parse(line.slice(5).trim());
-          if (currentEvent === "delta" && data.text) callbacks.onDelta(String(data.text));
+          if (currentEvent === "scope") callbacks.onScope?.(data as TutorResolvedScope);
+          else if (currentEvent === "delta" && data.text) callbacks.onDelta(String(data.text));
           else if (currentEvent === "done") callbacks.onDone(data as TutorStreamDoneMeta);
           else if (currentEvent === "error") callbacks.onError(String(data.detail || "Lỗi AI Tutor"));
         } catch {

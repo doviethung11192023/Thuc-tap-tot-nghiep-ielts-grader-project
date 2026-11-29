@@ -2,7 +2,7 @@
 from typing import Any
 
 from .gamification_config import get_gamification_config
-from .valid_study_day import MASTERY_MIN_QUESTIONS, count_mastered_lr_types
+from .valid_study_day import MASTERY_MIN_QUESTIONS, count_mastered_lr_types, is_valid_study_attempt
 
 
 def _badge(
@@ -53,6 +53,7 @@ def compute_learner_badges(
     question_type_stats: list[dict[str, Any]] | None = None,
     cfg: dict[str, Any] | None = None,
     answers: list[dict[str, Any]] | None = None,
+    quality_map: dict[str, dict[str, int]] | None = None,
 ) -> dict[str, Any]:
     """Đánh giá 9 huy hiệu Đồng/Bạc/Vàng đọc ngưỡng từ learner_gamification_config + chống cày Mastery (BR-30)."""
     conf = cfg or get_gamification_config()
@@ -62,8 +63,18 @@ def compute_learner_badges(
     g_days = int(st_tiers.get("gold", 30))
 
     best_streak = max(int(streak_data.get("current_streak") or 0), int(streak_data.get("longest_streak") or 0))
-    scored = [a for a in attempts if a.get("status") == "scored"]
-    finished = [a for a in attempts if a.get("status") in ("scored", "waiting_expert")]
+    scored = [
+        a for a in attempts
+        if a.get("status") == "scored"
+        and is_valid_study_attempt(a, quality_map)
+        and (a.get("band") is None or float(a["band"]) > 0)
+    ]
+    finished = [
+        a for a in attempts
+        if a.get("status") in ("scored", "waiting_expert")
+        and is_valid_study_attempt(a, quality_map)
+        and (a.get("status") == "waiting_expert" or a.get("band") is None or float(a["band"]) > 0)
+    ]
 
     skills_practiced = {str(a.get("skill") or "").lower() for a in finished} & {"listening", "reading", "writing", "speaking"}
     mock_skills = {str(a.get("skill") or "").lower() for a in finished if a.get("mode") in ("mock", "exam")} & {

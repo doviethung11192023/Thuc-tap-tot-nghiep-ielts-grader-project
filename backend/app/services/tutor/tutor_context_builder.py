@@ -6,6 +6,7 @@ from app.services.learning_profile.common import get_from_cache, set_to_cache
 from app.services.learning_profile.overview_aggregator import compute_learning_profile_overview
 from app.services.listening_reading.lr_test_content import load_lr_question_keys, load_lr_test, lr_part
 from app.services.practice.practice_attempt_lifecycle import get_owned_attempt
+from app.services.tutor.tutor_scope_resolver import resolve_tutor_scope
 
 
 def _load_test_bundle_cached(test_id: str) -> Optional[Dict[str, Any]]:
@@ -71,29 +72,7 @@ def list_public_question_groups(test_id: str) -> Tuple[str, List[Dict[str, Any]]
     return str(test.get("title") or ""), out
 
 
-def build_server_context_payload(
-    attempt: Dict[str, Any],
-    user_id: str,
-    section_no: int,
-    question_group_id: Optional[str],
-    enable_band_adaptive: bool,
-) -> Dict[str, Any]:
-    """Lắp ráp ngữ cảnh giới hạn đúng 1 section + 1 question_group (server-side only)."""
-    bundle = _load_test_bundle_cached(attempt["test_id"])
-    if not bundle:
-        raise NotFoundError("Không tìm thấy nội dung bài thi")
-    test, key_map = bundle["test"], bundle["keys"]
-    sections = sorted(test.get("sections") or [], key=lambda s: s.get("order_no") or 0)
-    chosen_sec = next((s for s in sections if int(s.get("order_no") or 0) == int(section_no)), sections[0] if sections else None)
-    if not chosen_sec:
-        raise NotFoundError("Không tìm thấy phần thi")
-
-    lr = lr_part(chosen_sec)
-    groups = sorted(lr.get("question_groups") or [], key=lambda g: g.get("order_no") or 0)
-    chosen_grp = next((g for g in groups if str(g.get("id")) == str(question_group_id)), groups[0] if groups else None)
-    if not chosen_grp:
-        raise NotFoundError("Không tìm thấy nhóm câu hỏi")
-
+def _serialize_group(chosen_grp: Dict[str, Any], key_map: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
     qs_payload: List[Dict[str, Any]] = []
     nums: List[int] = []
     group_opts = [f"{o.get('label')}. {o.get('text')}" for o in (chosen_grp.get("group_options") or [])]
@@ -111,8 +90,74 @@ def build_server_context_payload(
             "explanation": krow.get("explanation") or "",
             "evidence": krow.get("evidence") or "",
         })
+    group_label = f"Questions {nums[0]}-{nums[-1]}" if len(nums) > 1 else (f"Question {nums[0]}" if nums else "")
+    return {
+        "group_id": str(chosen_grp["id"]),
+        "group_label": group_label,
+        "question_type": chosen_grp.get("question_type") or "",
+        "question_subtype": chosen_grp.get("subtype") or "",
+        "instructions": chosen_grp.get("instructions") or "",
+        "max_words": chosen_grp.get("max_words"),
+        "group_template": chosen_grp.get("template") or "",
+        "group_options": group_opts,
+        "has_diagram_image": bool(chosen_grp.get("image_key")),
+        "select_count": chosen_grp.get("select_count"),
+        "questions": qs_payload,
+    }
 
-    context_text = (lr.get("passage") or "") if attempt["skill"] == "reading" else (lr.get("transcript") or "")
+
+def build_server_context_payload(
+    attempt: Dict[str, Any],
+    user_id: str,
+    section_no: int,
+    question_group_id: Optional[str],
+    enable_band_adaptive: bool,
+    message: str = "",
+    scope_mode: str = "manual",
+    allowed_section_nos: Optional[List[int]] = None,
+    focused_question_no: Optional[int] = None,
+    requested_target_q: Optional[int] = None,
+    unlock_answer: bool = False,
+) -> Dict[str, Any]:
+    """Lắp ráp ngữ cảnh thông minh theo câu/nhóm hoặc cả Part (server-side only)."""
+    bundle = _load_test_bundle_cached(attempt["test_id"])
+    if not bundle:
+        raise NotFoundError("Không tìm thấy nội dung bài thi")
+    test, key_map = bundle["test"], bundle["keys"]
+    scope = resolve_tutor_scope(
+        test=test,
+        message=message,
+        active_section_no=section_no,
+        requested_group_id=question_group_id,
+        requested_target_q=requested_target_q,
+        scope_mode=scope_mode,
+        allowed_section_nos=allowed_section_nos,
+        focused_question_no=focused_question_no,
+        unlock_answer=unlock_answer,
+    )
+    chosen_sec = scope.get("section_obj")
+    chosen_grp = scope.get("group_obj")
+    if not chosen_sec:
+        raise NotFoundError("Không tìm thấy phần thi")
+    if not chosen_grp:
+        raise NotFoundError("Không tìm thấy nhóm câu hỏi")
+
+    lr = lr_part(chosen_sec)
+    all_groups = sorted(lr.get("question_groups") or [], key=lambda g: g.get("order_no") or 0)
+    if scope.get("full_section") and len(all_groups) > 1:
+        section_groups = [_serialize_group(g, key_map) for g in all_groups]
+        primary_grp = section_groups[0]
+        qs_payload = [q for sg in section_groups for q in sg["questions"]]
+    else:
+        primary_grp = _serialize_group(chosen_grp, key_map)
+        section_groups = []
+        qs_payload = primary_grp["questions"]
+
+    context_text = (
+        (lr.get("passage") or "")
+        if attempt["skill"] == "reading"
+        else (lr.get("transcript") or lr.get("passage") or "")
+    )
     if not context_text.strip():
         context_text = "[Nội dung văn bản/transcript của phần này chưa có trong hệ thống; hãy hướng dẫn dựa trên câu hỏi và chiến thuật IELTS.]"
 
@@ -124,16 +169,24 @@ def build_server_context_payload(
         except Exception:
             learner_band = None
 
-    group_label = f"Questions {nums[0]}-{nums[-1]}" if len(nums) > 1 else (f"Question {nums[0]}" if nums else "")
+    public_scope = {k: v for k, v in scope.items() if k not in ("section_obj", "group_obj")}
     return {
         "skill": attempt["skill"],
         "test_title": test.get("title") or "",
         "section_no": int(chosen_sec.get("order_no") or 1),
-        "group_id": str(chosen_grp["id"]),
-        "group_label": group_label,
-        "question_type": chosen_grp.get("question_type") or "",
-        "instructions": chosen_grp.get("instructions") or "",
-        "max_words": chosen_grp.get("max_words"),
+        "group_id": primary_grp["group_id"],
+        "group_label": scope.get("group_label") or primary_grp["group_label"],
+        "question_type": "mixed" if len(section_groups) > 1 else primary_grp["question_type"],
+        "question_subtype": primary_grp["question_subtype"],
+        "instructions": primary_grp["instructions"],
+        "max_words": primary_grp["max_words"],
+        "group_template": "" if section_groups else primary_grp["group_template"],
+        "group_options": [] if section_groups else primary_grp["group_options"],
+        "has_diagram_image": False if section_groups else primary_grp["has_diagram_image"],
+        "select_count": None if section_groups else primary_grp["select_count"],
+        "section_groups": section_groups,
+        "target_question_nos": scope.get("target_question_nos") or [],
+        "resolved_scope": public_scope,
         "context_text": context_text,
         "questions": qs_payload,
         "learner_band": learner_band,

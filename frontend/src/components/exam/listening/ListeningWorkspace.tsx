@@ -55,6 +55,7 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
   }
   useEffect(() => { onAnswersChange?.(userAnswers); }, [userAnswers, onAnswersChange]);
   const [flaggedQuestions, setFlaggedQuestions] = useState<Record<number, boolean>>({});
+  const [focusedQuestionNo, setFocusedQuestionNo] = useState<number | null>(null);
   const [isExitModalOpen, setIsExitModalOpen] = useState<boolean>(false);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState<boolean>(false);
   const [isGrading, setIsGrading] = useState<boolean>(false);
@@ -146,6 +147,7 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
   };
 
   const handleQuestionPaletteClick = (qNumber: number) => {
+    setFocusedQuestionNo(qNumber);
     const targetIdx = availableSections.findIndex(s =>
       s.question_groups.some((g: any) => g.questions.some((item: any) => item.question_number === qNumber))
     );
@@ -260,7 +262,7 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
           flaggedQuestions={flaggedQuestions}
           isLocked={mode === 'exam' && examPhase === 'expired'}
           onSectionChange={(idx) => setActiveSection(idx)}
-          onAnswerChange={(qNum, val) => setUserAnswers(prev => ({ ...prev, [qNum]: val }))}
+          onAnswerChange={(qNum, val) => { setFocusedQuestionNo(qNum); setUserAnswers(prev => ({ ...prev, [qNum]: val })); }}
           onQuestionClick={handleQuestionPaletteClick}
           onToggleFlag={handleToggleFlag}
         />
@@ -272,6 +274,8 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
             skill="listening"
             mode={mode}
             activeSectionNo={currentSection?.sectionNumber || activeSection + 1}
+            allowedSectionNos={availableSections.map((s) => s.sectionNumber)}
+            focusedQuestionNo={focusedQuestionNo}
             userAnswers={userAnswers}
           />
         )}

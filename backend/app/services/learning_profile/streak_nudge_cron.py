@@ -51,8 +51,8 @@ def run_daily_streak_nudge(force_hour_check: bool = True, now_vn: datetime | Non
             state = get_gamification_state(uid)
             attempts = get_user_attempts(uid)
             goal = get_learner_goal(uid)
-            daily_minutes = compute_daily_active_minutes(attempts)
             quality_map = load_attempt_quality_map(uid, attempts)
+            daily_minutes = compute_daily_active_minutes(attempts, quality_map=quality_map)
             streak = compute_adaptive_streak(
                 attempts, daily_minutes, goal, today_vn=today, state=state, quality_map=quality_map
             )

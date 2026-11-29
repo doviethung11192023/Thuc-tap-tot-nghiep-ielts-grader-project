@@ -18,58 +18,82 @@ from .adaptive_streak_service import compute_adaptive_streak
 from .learner_badges_service import compute_learner_badges
 from .gamification_state_store import get_gamification_state, sync_new_badge_notifications
 from .question_type_aggregator import compute_question_type_accuracy
-from .valid_study_day import load_attempt_quality_map
+from .valid_study_day import (
+    enrich_attempts_with_quality,
+    is_valid_scored_band_attempt,
+    is_valid_study_attempt,
+    load_attempt_quality_map,
+)
 from app.services.learner_journey.next_step_builder import compute_current_bands
+
+SKILLS = ("listening", "reading", "writing", "speaking")
+
+
+def _compute_unified_confidence_label(cb: Dict[str, Any]) -> str:
+    mock_cnt = sum(1 for s in SKILLS if cb.get(s, {}).get("source") == "mock" and cb.get(s, {}).get("band") is not None)
+    measured_cnt = sum(1 for s in SKILLS if cb.get(s, {}).get("band") is not None)
+    if mock_cnt >= 2:
+        return "Chuẩn Thi Thử (Mock)"
+    if measured_cnt == 4:
+        return "Ước lượng Luyện tập"
+    if measured_cnt > 0:
+        return f"Đang chẩn đoán ({measured_cnt}/4 kỹ năng)"
+    return "Chưa đủ dữ liệu"
+
 
 def compute_learning_profile_overview(user_id: str) -> Dict[str, Any]:
     """Tổng hợp dữ liệu thực tế cho Tab Tổng quan (Overview) chuẩn IELTS (BR-12, BR-17, Monthly)."""
-    cache_key = f"overview_v2_{user_id}"
+    cache_key = f"overview_v3_{user_id}"
     cached = get_from_cache(cache_key)
     if cached is not None:
         return cached
 
     attempts = get_user_attempts(user_id)
     goal = get_learner_goal(user_id)
-    daily_minutes = compute_daily_active_minutes(attempts)
+    quality_map = load_attempt_quality_map(user_id, attempts)
+    enriched_attempts = enrich_attempts_with_quality(attempts, quality_map)
+    daily_minutes = compute_daily_active_minutes(attempts, quality_map=quality_map)
 
-    roadmap_bundle = compute_personalized_roadmap(user_id, attempts, goal)
-    monthly_bundle = compute_monthly_progression(user_id, attempts, daily_minutes, goal)
-    sk_diag = roadmap_bundle["skill_diagnostics"]
-
-    scored_attempts = [a for a in attempts if a.get("band") is not None and a.get("status") == "scored"]
-    bands_by_skill: Dict[str, List[float]] = {"listening": [], "reading": [], "writing": [], "speaking": []}
-    counts_by_skill = {"listening": 0, "reading": 0, "writing": 0, "speaking": 0}
-    total_minutes = sum(daily_minutes.values())
-    for a in attempts:
-        sk = str(a.get("skill", "")).lower()
-        if a.get("status") == "scored" and sk in counts_by_skill:
-            counts_by_skill[sk] += 1
-        if a.get("band") is not None and a.get("status") == "scored" and sk in bands_by_skill:
-            bands_by_skill[sk].append(float(a["band"]))
-
-    def avg_hist(vals: List[float]) -> float:
-        valid = [x for x in vals if x > 0]
-        return round_to_ielts_band(sum(valid) / len(valid)) if valid else 0.0
-
-    all_bands = [float(a["band"]) for a in scored_attempts if float(a["band"]) > 0]
-    # Band hiện tại theo BR-12 (spec 005): không dùng band tự nhập, chưa đủ dữ liệu thì None
-    journey = compute_current_bands(user_id, attempts)
+    # Band hiện tại theo BR-12 (spec 005): truyền đúng 2 tham số, không dùng band tự nhập
+    journey = compute_current_bands(user_id, enriched_attempts)
     cb = journey["current_bands"]
-    l_score, r_score, w_score, s_score = (cb[s]["band"] or 0.0 for s in ("listening", "reading", "writing", "speaking"))
-    avg_band = round_to_ielts_band(sum(all_bands) / len(all_bands)) if all_bands else 0.0
-    best_band = round_to_ielts_band(max(all_bands)) if all_bands else 0.0
+    l_score, r_score, w_score, s_score = (cb[s]["band"] or 0.0 for s in SKILLS)
     predicted_band = cb["overall"]
 
-    high_conf_cnt = sum(1 for d in sk_diag.values() if d["confidence"] == "high")
-    low_conf_cnt = sum(1 for d in sk_diag.values() if d["confidence"] == "low")
-    overall_conf = "Chuẩn Thi Thử (Mock)" if high_conf_cnt >= 2 else ("Ước lượng Luyện tập" if (high_conf_cnt + low_conf_cnt) > 0 else "Chưa đủ dữ liệu")
+    roadmap_bundle = compute_personalized_roadmap(user_id, enriched_attempts, goal, current_bands=cb, quality_map=quality_map)
+    monthly_bundle = compute_monthly_progression(user_id, enriched_attempts, daily_minutes, goal, quality_map=quality_map)
+    sk_diag = roadmap_bundle["skill_diagnostics"]
+
+    # Một tập bài hợp lệ duy nhất cho KPI, QuickStatCards, Radar counts & Donut (tổng Donut == Bài đã làm)
+    valid_scored_attempts = [a for a in enriched_attempts if is_valid_scored_band_attempt(a, quality_map)]
+    bands_by_skill: Dict[str, List[float]] = {s: [] for s in SKILLS}
+    counts_by_skill = {s: 0 for s in SKILLS}
+    total_minutes = sum(daily_minutes.values())
+    for a in valid_scored_attempts:
+        sk = str(a.get("skill", "")).lower()
+        if sk in counts_by_skill:
+            counts_by_skill[sk] += 1
+            bands_by_skill[sk].append(float(a["band"]))
+
+    all_bands = [float(a["band"]) for a in valid_scored_attempts if float(a["band"]) > 0]
+    avg_band = round_to_ielts_band(sum(all_bands) / len(all_bands)) if all_bands else 0.0
+    best_band = round_to_ielts_band(max(all_bands)) if all_bands else 0.0
+
+    overall_conf = _compute_unified_confidence_label(cb)
     waiting_expert_total = sum(d["waiting_expert_count"] for d in sk_diag.values())
 
     prog_pct = 0
     if predicted_band is not None and goal["target_overall"] > goal["input_band"]:
         prog_pct = min(100, max(0, round(((predicted_band - goal["input_band"]) / (goal["target_overall"] - goal["input_band"])) * 100)))
 
-    all_dates = [d for d in (to_vn_date_str(a.get("submitted_at") or a.get("started_at")) for a in attempts if a.get("status") in ("scored", "waiting_expert", "grading") or a.get("submitted_at")) if d]
+    all_dates = [
+        d for d in (
+            to_vn_date_str(a.get("submitted_at") or a.get("started_at"))
+            for a in enriched_attempts
+            if is_valid_study_attempt(a, quality_map)
+        )
+        if d
+    ]
     all_dates.sort(reverse=True)
 
     recent_submissions = []
@@ -95,7 +119,7 @@ def compute_learning_profile_overview(user_id: str) -> Dict[str, Any]:
 
     radar_data = [
         {"skill": "Writing", "score": w_score, "count": len(bands_by_skill["writing"])},
-        {"skill": "Overview", "score": predicted_band or 0.0, "count": len(attempts)},
+        {"skill": "Overview", "score": predicted_band or 0.0, "count": len(valid_scored_attempts)},
         {"skill": "Listening", "score": l_score, "count": len(bands_by_skill["listening"])},
         {"skill": "Reading", "score": r_score, "count": len(bands_by_skill["reading"])},
         {"skill": "Speaking", "score": s_score, "count": len(bands_by_skill["speaking"])},
@@ -108,8 +132,7 @@ def compute_learning_profile_overview(user_id: str) -> Dict[str, Any]:
     ]
 
     gstate = get_gamification_state(user_id)
-    quality_map = load_attempt_quality_map(user_id, attempts)
-    adaptive_streak = compute_adaptive_streak(attempts, daily_minutes, goal, state=gstate, quality_map=quality_map)
+    adaptive_streak = compute_adaptive_streak(enriched_attempts, daily_minutes, goal, state=gstate, quality_map=quality_map)
     frozen_set = set(adaptive_streak.get("frozen_dates") or [])
 
     today = datetime.now(TZ_VN).date()
@@ -133,27 +156,28 @@ def compute_learning_profile_overview(user_id: str) -> Dict[str, Any]:
             })
         weeks_data.append({"week_index": w_idx, "month_label": get_vietnamese_month_abbr(w_monday) if w_monday.day <= 7 or w_idx == 0 else "", "days": w_days, "total_minutes": w_total})
 
-    qt_report = compute_question_type_accuracy(user_id, scored_attempts).get("report") if scored_attempts else []
-    scored_ids = [a["id"] for a in scored_attempts if a.get("id")][:50]
+    qt_report = compute_question_type_accuracy(user_id, valid_scored_attempts, quality_map=quality_map).get("report") if valid_scored_attempts else []
+    scored_ids = [a["id"] for a in valid_scored_attempts if a.get("id")][:50]
     badge_answers = get_user_answers_cached(user_id, scored_ids) if scored_ids else []
     badges = compute_learner_badges(
-        attempts,
+        enriched_attempts,
         adaptive_streak,
         goal,
         predicted_band if predicted_band is not None else roadmap_bundle["predicted_overall"],
         qt_report,
         answers=badge_answers,
+        quality_map=quality_map,
     )
     sync_new_badge_notifications(user_id, badges, gstate)
 
     result = {
         "kpis": {
             "total_time_hours": round(total_minutes / 60, 1), "total_time_minutes": total_minutes,
-            "total_cups": sum(1 for b in all_bands if b >= 7.0), "total_tests_taken": len(scored_attempts),
-            "total_exercises_studied": len(scored_attempts),
+            "total_cups": sum(1 for b in all_bands if b >= 7.0), "total_tests_taken": len(valid_scored_attempts),
+            "total_exercises_studied": len(valid_scored_attempts),
         },
         "dashboard_stats": {
-            "total_submissions": len(scored_attempts), "avg_band": avg_band,
+            "total_submissions": len(valid_scored_attempts), "avg_band": avg_band,
             "best_band": best_band, "last_activity_date": all_dates[0] if all_dates else "-",
         },
         "recent_submissions": recent_submissions,

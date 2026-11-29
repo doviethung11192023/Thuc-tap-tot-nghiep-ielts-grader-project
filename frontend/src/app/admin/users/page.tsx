@@ -201,6 +201,7 @@ export default function AdminUsersPage() {
             loading={loadingAnalytics}
             elapsedMs={analyticsData?.elapsed_ms}
             cacheHit={analyticsData?.cache_hit}
+            queryCount={analyticsData?.query_count}
             onOpenAudit={(uid) => setAuditUserId(uid)}
             onPrefetchAudit={handlePrefetchAudit}
           />

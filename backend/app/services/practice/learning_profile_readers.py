@@ -90,6 +90,8 @@ def published_tests() -> list[dict[str, Any]]:
     )
     test_ids = [r["id"] for r in rows]
     qtypes_by_test: dict[str, set[str]] = {tid: set() for tid in test_ids}
+    qtype_counts_by_test: dict[str, dict[str, int]] = {tid: {} for tid in test_ids}
+    total_q_by_test: dict[str, int] = {tid: 0 for tid in test_ids}
     task_types_by_test: dict[str, set[str]] = {tid: set() for tid in test_ids}
 
     if test_ids:
@@ -98,11 +100,16 @@ def published_tests() -> list[dict[str, Any]]:
         lr_ids = [s["id"] for s in secs if s.get("kind") == "lr"]
         w_ids = [s["id"] for s in secs if s.get("kind") == "writing"]
         if lr_ids:
-            qgrps = db().table("question_groups").select("lr_section_id, question_type").in_("lr_section_id", lr_ids).execute().data or []
+            qgrps = db().table("question_groups").select("lr_section_id, question_type, questions(id)").in_("lr_section_id", lr_ids).execute().data or []
             for g in qgrps:
                 tid = sec_to_test.get(g.get("lr_section_id"))
-                if tid and g.get("question_type"):
-                    qtypes_by_test[tid].add(g["question_type"])
+                qt = g.get("question_type")
+                if tid and qt:
+                    qtypes_by_test[tid].add(qt)
+                    q_cnt = len(g.get("questions") or [])
+                    if q_cnt > 0:
+                        qtype_counts_by_test[tid][qt] = qtype_counts_by_test[tid].get(qt, 0) + q_cnt
+                        total_q_by_test[tid] = total_q_by_test.get(tid, 0) + q_cnt
         if w_ids:
             wt = db().table("writing_tasks").select("section_id, task_type, prompt_category").in_("section_id", w_ids).execute().data or []
             for w in wt:
@@ -120,6 +127,8 @@ def published_tests() -> list[dict[str, Any]]:
             "source_name": r.get("source_name") or "",
             "allowed_mode": r.get("allowed_mode") or "both",
             "question_types": sorted(qtypes_by_test.get(r["id"], set())),
+            "question_type_counts": qtype_counts_by_test.get(r["id"], {}),
+            "total_questions": total_q_by_test.get(r["id"], 0),
             "task_types": sorted(task_types_by_test.get(r["id"], set())),
         }
         for r in rows

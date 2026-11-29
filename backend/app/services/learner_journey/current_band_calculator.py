@@ -26,9 +26,25 @@ def _newest_first(attempts: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(attempts, key=lambda a: str(a.get("submitted_at") or ""), reverse=True)
 
 
+def _is_quality_band_attempt(attempt: dict[str, Any]) -> bool:
+    """Chặn bài nộp trắng 0.0 / không đạt BR-28 đè lên năng lực thật (SPEC-005 + Anti-Blank)."""
+    if attempt.get("status") != SCORED or attempt.get("band") is None:
+        return False
+    if float(attempt["band"]) <= 0:
+        return False
+    if attempt.get("is_valid_study") is False:
+        return False
+    sk = str(attempt.get("skill") or "").lower()
+    if sk in ("reading", "listening") and attempt.get("answered_non_empty") is not None:
+        return int(attempt["answered_non_empty"]) >= 5
+    if sk == "writing" and attempt.get("word_count") is not None:
+        return int(attempt["word_count"]) >= 100
+    return True
+
+
 def skill_band(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
     """Band 1 kỹ năng: TB 3 Mock gần nhất; không có Mock thì TB 5 Practice gần nhất (BR-12)."""
-    graded = [a for a in attempts if a.get("status") == SCORED and a.get("band") is not None]
+    graded = [a for a in attempts if _is_quality_band_attempt(a)]
     mocks = _newest_first(a for a in graded if a.get("mode") == "mock")[:MOCK_BAND_ATTEMPTS]
     used, source = (mocks, "mock") if mocks else (
         _newest_first(a for a in graded if a.get("mode") == "practice")[:PRACTICE_BAND_ATTEMPTS], "practice")

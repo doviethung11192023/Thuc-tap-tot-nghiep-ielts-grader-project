@@ -28,6 +28,7 @@ interface LearnerAnalyticsMatrixProps {
   loading: boolean;
   elapsedMs?: number;
   cacheHit?: boolean;
+  queryCount?: number;
   onOpenAudit: (userId: string) => void;
   onPrefetchAudit: (userId: string) => void;
 }
@@ -37,6 +38,7 @@ export function LearnerAnalyticsMatrix({
   loading,
   elapsedMs,
   cacheHit,
+  queryCount,
   onOpenAudit,
   onPrefetchAudit,
 }: LearnerAnalyticsMatrixProps) {
@@ -57,7 +59,7 @@ export function LearnerAnalyticsMatrix({
         </span>
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px]">
           <Zap className="w-3.5 h-3.5" />
-          3-Query Bulk Vectorized {elapsedMs !== undefined ? `• ${elapsedMs}ms ${cacheHit ? "(RAM Cache)" : "(DB)"}` : ""}
+          {queryCount ?? 5}-Query Bulk Vectorized (BR-28) {elapsedMs !== undefined ? `• ${elapsedMs}ms ${cacheHit ? "(RAM Cache)" : "(DB)"}` : ""}
         </span>
       </div>
 
