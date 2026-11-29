@@ -17,6 +17,8 @@ interface PracticeAiTutorDrawerProps {
   skill: "listening" | "reading";
   mode: "exam" | "practice";
   activeSectionNo: number;
+  allowedSectionNos?: number[];
+  focusedQuestionNo?: number | null;
   userAnswers: Record<number, string | string[]>;
   onHighlightParagraph?: (paragraph: string) => void;
 }
@@ -30,6 +32,8 @@ export function PracticeAiTutorDrawer({
   skill,
   mode,
   activeSectionNo,
+  allowedSectionNos,
+  focusedQuestionNo,
   userAnswers,
   onHighlightParagraph,
 }: PracticeAiTutorDrawerProps) {
@@ -38,7 +42,15 @@ export function PracticeAiTutorDrawer({
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const tutor = usePracticeTutorSession({ attemptId, attemptError, mode, activeSectionNo, userAnswers });
+  const tutor = usePracticeTutorSession({
+    attemptId,
+    attemptError,
+    mode,
+    activeSectionNo,
+    allowedSectionNos,
+    focusedQuestionNo,
+    userAnswers,
+  });
   const getDefaultPopupPos = useCallback((vw: number, vh: number) => ({ x: vw - POPUP_W - 20, y: Math.max(72, vh - POPUP_H - 20) }), []);
   const popupDrag = useDraggablePosition({
     storageKey: "moonbot_popup_pos_v1",
@@ -112,11 +124,15 @@ export function PracticeAiTutorDrawer({
         botName={cfg.bot_name} skill={skill} quota={tutor.session.quota} language={tutor.language}
         mascotEnabled={cfg.mascot_animation_enabled} mascotSpeed={cfg.mascot_speed}
         docked={docked} dragging={popupDrag.dragging} dragHandlers={popupDrag.dragHandlers}
-        questionGroups={tutor.session.question_groups} selectedGroupId={tutor.selectedGroupId}
+        scopeMode={tutor.scopeMode} lastResolvedScope={tutor.lastResolvedScope}
+        focusedQuestionNo={tutor.focusedQuestionNo} activeSectionNo={activeSectionNo}
+        groupsInSection={tutor.groupsInSection}
+        questionGroups={tutor.visibleQuestionGroups} selectedGroupId={tutor.selectedGroupId}
         selectedQuestionNo={tutor.selectedQuestionNo} currentQuestionNumbers={tutor.currentGroup?.question_numbers || []}
         onLanguageChange={tutor.setLanguage}
-        onGroupChange={(gid) => { tutor.setSelectedGroupId(gid); tutor.setSelectedQuestionNo(null); }}
-        onQuestionChange={tutor.setSelectedQuestionNo}
+        onGroupChange={(gid) => { tutor.setScopeMode("manual"); tutor.setSelectedGroupId(gid); tutor.setSelectedQuestionNo(null); }}
+        onQuestionChange={(q) => { tutor.setScopeMode("manual"); tutor.setSelectedQuestionNo(q); }}
+        onSwitchToAuto={() => { tutor.setScopeMode("auto"); tutor.setSelectedQuestionNo(null); }}
         onToggleDock={() => setDocked((v) => !v)}
         onResetPos={popupDrag.resetPosition}
         onReset={tutor.resetChat}
@@ -132,7 +148,7 @@ export function PracticeAiTutorDrawer({
         <TutorMessageList
           messages={tutor.session.messages} streamingText={tutor.streamingText} isStreaming={tutor.isStreaming} language={tutor.language}
           enableReadingHighlight={cfg.enable_reading_highlight} allowUnlock={cfg.allow_answer_unlock}
-          selectedQuestionNo={tutor.selectedQuestionNo} mascotEnabled={cfg.mascot_animation_enabled} mascotSpeed={cfg.mascot_speed}
+          selectedQuestionNo={tutor.scopeMode === "manual" ? tutor.selectedQuestionNo : (tutor.lastResolvedScope?.target_question_no ?? tutor.selectedQuestionNo)} mascotEnabled={cfg.mascot_animation_enabled} mascotSpeed={cfg.mascot_speed}
           onHighlightParagraph={onHighlightParagraph}
           onFeedback={tutor.submitFeedback}
           onRequestUnlock={(q) => tutor.sendMessage(tutor.language === "en" ? `Unlock official answer and explain Q${q}.` : `Mở khóa đáp án chính thức và giải thích câu ${q}.`, { unlockQ: q })}

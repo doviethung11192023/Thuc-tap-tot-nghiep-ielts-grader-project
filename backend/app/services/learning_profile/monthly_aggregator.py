@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 from .common import get_roadmap_config_cached, get_user_answers_cached, get_user_criteria_cached, round_to_ielts_band
+from .valid_study_day import is_valid_study_attempt
 
 VN_TZ = timezone(timedelta(hours=7))
 CRITERIA_CATALOG = {
@@ -32,6 +33,7 @@ def compute_monthly_progression(
     attempts: List[Dict[str, Any]],
     daily_minutes: Dict[str, int],
     goal: Dict[str, Any],
+    quality_map: Optional[Dict[str, Dict[str, int]]] = None,
 ) -> Dict[str, Any]:
     cfg = get_roadmap_config_cached()
     min_conf = cfg.get("min_attempts_confidence", 2)
@@ -39,6 +41,8 @@ def compute_monthly_progression(
 
     by_month: Dict[str, List[Dict[str, Any]]] = {}
     for a in attempts:
+        if quality_map is not None and not is_valid_study_attempt(a, quality_map):
+            continue
         ym = _to_vn_month(a.get("submitted_at") or a.get("started_at"))
         if ym:
             by_month.setdefault(ym, []).append(a)

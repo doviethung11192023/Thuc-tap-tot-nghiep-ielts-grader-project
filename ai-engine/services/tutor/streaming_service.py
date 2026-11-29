@@ -104,7 +104,10 @@ async def stream_tutor_sse(payload: Dict[str, Any]) -> AsyncIterator[str]:
     ctx_breakdown = estimate_context_breakdown(messages, payload)
     lang = "en" if str(payload.get("language") or "vi").lower() == "en" else "vi"
     strict_guard = str(payload.get("anti_spoiler_mode") or "strict") == "strict" and not bool(payload.get("unlock_answer", False))
-    spoiler_terms, spoiler_letters = extract_spoiler_guard_data(payload.get("questions") or [])
+    guard_questions = payload.get("questions") or [
+        q for g in (payload.get("section_groups") or []) for q in (g.get("questions") or [])
+    ]
+    spoiler_terms, spoiler_letters = extract_spoiler_guard_data(guard_questions)
     spoiler_filter = _AntiSpoilerStreamFilter(spoiler_terms, strict_guard, lang, option_letters=spoiler_letters)
 
     targets = [{
@@ -139,11 +142,14 @@ async def stream_tutor_sse(payload: Dict[str, Any]) -> AsyncIterator[str]:
         t0 = perf_counter()
         try:
             client = _make_client(tgt["provider"], tgt["base_url"], tgt["api_key"], float(payload.get("timeout_seconds") or 30))
+            base_max_tok = int(payload.get("max_output_tokens") or 420)
+            target_nos = payload.get("target_question_nos") or []
+            eff_max_tok = max(base_max_tok, 700) if len(target_nos) > 1 else base_max_tok
             kwargs: Dict[str, Any] = {
                 "model": tgt["model"],
                 "messages": messages,
                 "temperature": float(payload.get("temperature") if payload.get("temperature") is not None else 0.3),
-                "max_tokens": int(payload.get("max_output_tokens") or 420),
+                "max_tokens": eff_max_tok,
                 "stream": True,
             }
             eb = _extra_body(tgt["base_url"], bool(payload.get("enable_thinking", False)))

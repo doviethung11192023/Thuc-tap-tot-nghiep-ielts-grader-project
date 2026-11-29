@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { Flame, Snowflake, RotateCcw, CalendarClock, CheckCircle2 } from "lucide-react";
+import { Flame, Snowflake, RotateCcw, CalendarClock, CheckCircle2, AlertCircle } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import type { AdaptiveStreakData } from "@/types/learning-profile";
 import { AnimatedNumber } from "@/components/ui/animated-number";
@@ -149,10 +149,25 @@ export function AdaptiveStreakCard({
               initial={prefersReduced ? false : { width: 0 }}
               animate={{ width: `${todayPct}%` }}
               transition={{ duration: 0.7, ease: "easeOut" }}
-              className={`h-full rounded-full ${streak.today_met ? "bg-emerald-600" : "bg-[#932120]"}`}
+              className={`h-full rounded-full ${
+                streak.today_met
+                  ? "bg-emerald-600"
+                  : (streak.today_invalid_attempts ?? 0) > 0
+                    ? "bg-amber-500"
+                    : "bg-[#932120]"
+              }`}
               style={prefersReduced ? { width: `${todayPct}%` } : undefined}
             />
           </div>
+          {!streak.today_met && streak.today_blocked_reason && (
+            <div
+              role="status"
+              className="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 flex items-start gap-2 text-xs leading-relaxed"
+            >
+              <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{streak.today_blocked_reason}</span>
+            </div>
+          )}
         </div>
 
         {(streak.grace_recovery?.eligible || streak.grace_recovery?.recovered_today) && streak.grace_recovery.requirement && (

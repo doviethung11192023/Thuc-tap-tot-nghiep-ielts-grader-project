@@ -123,10 +123,17 @@ export function HeaderStreakPill() {
               <div className="h-full rounded-full bg-[#932120] transition-all" style={{ width: `${weeklyPct}%` }} />
             </div>
             {!streak.today_met && (
-              <p className="text-[11px] text-zinc-500 flex items-center gap-1">
-                <Clock className="w-3 h-3 text-amber-600 shrink-0" />
-                <span>Còn {streak.hours_until_midnight_vn} giờ trước 00:00 (GMT+7)</span>
-              </p>
+              <div className="space-y-1">
+                {streak.today_blocked_reason && (
+                  <p role="status" className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200/80 rounded px-2 py-1 leading-snug">
+                    {streak.today_blocked_reason}
+                  </p>
+                )}
+                <p className="text-[11px] text-zinc-500 flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-amber-600 shrink-0" />
+                  <span>Còn {streak.hours_until_midnight_vn} giờ trước 00:00 (GMT+7)</span>
+                </p>
+              </div>
             )}
           </div>
 

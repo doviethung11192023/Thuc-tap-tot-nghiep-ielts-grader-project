@@ -59,9 +59,14 @@ export function NextStepCard({ nextStep, loading, error, onOpenGoalModal }: Next
 
   return (
     <div className="bg-white rounded-2xl border-2 border-[#932120]/20 p-4 sm:p-5 shadow-2xs space-y-3">
-      <h3 className="text-sm font-black text-zinc-900 flex items-center gap-2">
-        <Compass className="w-4 h-4 text-[#932120]" /> Bước tiếp theo
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-black text-zinc-900 flex items-center gap-2">
+          <Compass className="w-4 h-4 text-[#932120]" /> Bước tiếp theo
+        </h3>
+        <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-[#932120] border border-rose-200 text-[10px] font-bold uppercase tracking-wider">
+          Hành động ngay · Rasch IRT (ZPD ~70%)
+        </span>
+      </div>
 
       {loading && !nextStep ? (
         <p className="text-xs text-zinc-500 flex items-center gap-2">
@@ -110,7 +115,7 @@ export function NextStepCard({ nextStep, loading, error, onOpenGoalModal }: Next
                   </span>
                 </>
               );
-              const cls = "text-left flex flex-col gap-1 rounded-xl border border-zinc-200 p-3 hover:border-[#932120] hover:shadow-xs transition-all";
+              const cls = "text-left flex flex-col gap-1 min-h-[88px] rounded-xl border border-zinc-200 p-3.5 hover:border-[#932120] hover:shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#932120]";
               return s.kind === "mock" ? (
                 <button key={`mock-${i}`} type="button" disabled={startingMock} onClick={() => startMock(s.skill)}
                         className={`${cls} cursor-pointer disabled:opacity-60`}>

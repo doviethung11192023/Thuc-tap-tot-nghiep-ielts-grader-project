@@ -72,7 +72,9 @@ export function LearningProfileBanner({ userName, goals, weeklyPacing, onOpenGoa
                 <div className="inline-flex flex-wrap items-center gap-2.5 bg-white/85 border border-sky-100 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-zinc-700 shadow-2xs">
                   <span className="text-[#932120] font-bold">Còn {weeklyPacing.days_remaining} ngày tới kỳ thi</span>
                   <span className="text-zinc-300">|</span>
-                  <span>Nhịp tuần này: <strong>{weekDone}/{weekTarget} bài</strong></span>
+                  <span title="Số bài đạt chuẩn BR-28 đã hoàn thành từ Thứ Hai (GMT+7) so với chỉ tiêu tuần tính theo ngày thi.">
+                    Nhịp tuần này: <strong>{weekDone}/{weekTarget} bài</strong>
+                  </span>
                   <div className="w-16 h-1.5 bg-zinc-200 rounded-full overflow-hidden">
                     <m.div
                       initial={prefersReduced ? false : { width: 0 }}
