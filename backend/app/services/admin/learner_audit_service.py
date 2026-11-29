@@ -1,4 +1,4 @@
-"""Bảng Hội Tụ Thống Kê Học Viên cho Admin (3-Query Bulk Vectorization + RAM Cache)."""
+"""Bảng Hội Tụ Thống Kê Học Viên cho Admin (Bulk Vectorization + BR-28 + RAM Cache)."""
 import threading
 from datetime import datetime, timedelta, timezone
 from time import perf_counter
@@ -11,6 +11,11 @@ from app.services.learning_profile.common import (
     get_roadmap_config_cached,
     round_to_ielts_band,
     set_to_cache,
+)
+from app.services.learning_profile.valid_study_day import (
+    is_valid_scored_band_attempt,
+    is_valid_study_attempt,
+    load_bulk_attempt_quality_map,
 )
 
 VN_TZ = timezone(timedelta(hours=7))
@@ -30,6 +35,7 @@ def _summarize_one_learner(
     attempts: List[Dict[str, Any]],
     cfg: Dict[str, int],
     cur_month: str,
+    quality_map: Optional[Dict[str, Dict[str, int]]] = None,
 ) -> Dict[str, Any]:
     input_band = round_to_ielts_band(float(goal_row.get("input_band") or 4.0))
     target_overall = round_to_ielts_band(float(goal_row.get("target_overall") or 6.5))
@@ -40,14 +46,18 @@ def _summarize_one_learner(
     high_cnt, low_cnt = 0, 0
 
     for sk in SKILLS:
-        sk_all = [a for a in attempts if str(a.get("skill", "")).lower() == sk]
-        scored = [a for a in sk_all if a.get("status") == "scored" and a.get("band") is not None and float(a["band"]) > 0]
+        sk_all = sorted(
+            [a for a in attempts if str(a.get("skill", "")).lower() == sk],
+            key=lambda a: str(a.get("submitted_at") or a.get("started_at") or ""),
+            reverse=True,
+        )
+        scored = [a for a in sk_all if is_valid_scored_band_attempt(a, quality_map)]
         mocks = [a for a in scored if a.get("mode") in ("mock", "exam") and (sk in ("writing", "speaking") or (a.get("question_count") or 40) >= 30)]
         if mocks:
             cur = round_to_ielts_band(sum(float(a["band"]) for a in mocks[: cfg["mock_window"]]) / len(mocks[: cfg["mock_window"]]))
             conf = "high"
             high_cnt += 1
-        elif len(scored) >= cfg["min_attempts_confidence"]:
+        elif scored:
             cur = round_to_ielts_band(sum(float(a["band"]) for a in scored[: cfg["practice_window"]]) / len(scored[: cfg["practice_window"]]))
             conf = "low"
             low_cnt += 1
@@ -57,18 +67,24 @@ def _summarize_one_learner(
         t_sk = round_to_ielts_band(float(goal_row.get(f"target_{sk}") or target_overall))
         gap = round(max(0.0, t_sk - cur), 1)
         skill_bands[sk] = cur
-        ranked.append((1 if conf == "insufficient" else 0, gap, -cur, sk))
+        ranked.append((0 if conf == "insufficient" else 1, -gap, cur, SKILLS.index(sk), sk))
 
-    ranked.sort(reverse=True)
-    priority_skill = ranked[0][3]
+    ranked.sort()
+    priority_skill = ranked[0][4]
     predicted_band = round_to_ielts_band(sum(skill_bands.values()) / 4.0)
-    conf_label = "Chuẩn Mock" if high_cnt >= 2 else ("Ước lượng Practice" if (high_cnt + low_cnt) > 0 else "Chờ chẩn đoán")
+    conf_label = (
+        "Chuẩn Thi Thử (Mock)"
+        if high_cnt >= 2
+        else ("Ước lượng Luyện tập" if (high_cnt + low_cnt) == 4 else (f"Đang chẩn đoán ({high_cnt + low_cnt}/4)" if (high_cnt + low_cnt) > 0 else "Chờ chẩn đoán"))
+    )
 
-    daily_mins = compute_daily_active_minutes(attempts)
+    daily_mins = compute_daily_active_minutes(attempts, quality_map=quality_map)
     month_hours = round(sum(m for d, m in daily_mins.items() if d.startswith(cur_month)) / 60.0, 1)
     month_tests = 0
     month_mocks = 0
     for a in attempts:
+        if not is_valid_study_attempt(a, quality_map):
+            continue
         ts = a.get("submitted_at") or a.get("started_at")
         if not ts:
             continue
@@ -94,7 +110,7 @@ def _summarize_one_learner(
         "priority_skill": priority_skill,
         "skill_bands": skill_bands,
         "total_attempts": len(attempts),
-        "scored_attempts": sum(1 for a in attempts if a.get("status") == "scored"),
+        "scored_attempts": sum(1 for a in attempts if is_valid_scored_band_attempt(a, quality_map)),
         "waiting_expert_count": sum(1 for a in attempts if a.get("status") == "waiting_expert"),
         "month_tests": month_tests,
         "month_mocks": month_mocks,
@@ -104,9 +120,9 @@ def _summarize_one_learner(
 
 
 def list_learners_analytics(page: int = 1, limit: int = 10, search: Optional[str] = None) -> Dict[str, Any]:
-    """Lấy danh sách + thống kê tổng hợp mọi học viên chỉ bằng đúng 3 Batch Queries."""
+    """Lấy danh sách + thống kê tổng hợp mọi học viên đồng bộ BR-28 với White-Box & Student."""
     t0 = perf_counter()
-    cache_key = f"admin_learners_analytics:{page}:{limit}:{(search or '').strip().lower()}"
+    cache_key = f"admin_learners_analytics_v3:{page}:{limit}:{(search or '').strip().lower()}"
     cached = get_from_cache(cache_key)
     if cached is not None:
         return {**cached, "cache_hit": True, "elapsed_ms": round((perf_counter() - t0) * 1000, 1)}
@@ -130,16 +146,29 @@ def list_learners_analytics(page: int = 1, limit: int = 10, search: Optional[str
         ).in_("user_id", uids).execute().data or []
         goals_map = {g["user_id"]: g for g in g_rows}
 
+        dur_by_test: Dict[str, int] = {}
+        try:
+            dur_by_test = {t["id"]: int(t["duration_min"]) for t in get_all_published_tests() if t.get("id") and t.get("duration_min")}
+        except Exception:
+            pass
+
         a_rows = db().table("attempt_results").select(
-            "attempt_id, learner_id, skill, mode, status, started_at, submitted_at, raw_score, question_count, band, preliminary_band"
+            "attempt_id, learner_id, test_id, skill, mode, status, started_at, submitted_at, raw_score, question_count, band, preliminary_band"
         ).in_("learner_id", uids).neq("status", "abandoned").order("started_at", desc=True).execute().data or []
         for r in a_rows:
-            attempts_map.setdefault(r["learner_id"], []).append({**r, "id": r["attempt_id"]})
+            dur = dur_by_test.get(r.get("test_id") or "")
+            att = {**r, "id": r["attempt_id"]}
+            if dur:
+                att["tests"] = {"duration_min": dur}
+            attempts_map.setdefault(r["learner_id"], []).append(att)
+
+    all_page_attempts = [a for uid in uids for a in attempts_map.get(uid, [])]
+    bulk_qmap, q_extra = load_bulk_attempt_quality_map(all_page_attempts) if all_page_attempts else ({}, 0)
 
     cfg = get_roadmap_config_cached()
     cur_month = datetime.now(VN_TZ).strftime("%Y-%m")
     items = [
-        _summarize_one_learner(p, goals_map.get(p["id"], {}), attempts_map.get(p["id"], []), cfg, cur_month)
+        _summarize_one_learner(p, goals_map.get(p["id"], {}), attempts_map.get(p["id"], []), cfg, cur_month, quality_map=bulk_qmap)
         for p in profiles
     ]
 
@@ -147,6 +176,6 @@ def list_learners_analytics(page: int = 1, limit: int = 10, search: Optional[str
     if get_from_cache("published_tests") is None:
         threading.Thread(target=_warm_published_tests_bg, daemon=True).start()
 
-    payload = {"items": items, "total": total, "query_count": 3 if uids else 1, "current_month": cur_month}
+    payload = {"items": items, "total": total, "query_count": (3 + q_extra) if uids else 1, "current_month": cur_month}
     set_to_cache(cache_key, payload, ttl_seconds=30)
     return {**payload, "cache_hit": False, "elapsed_ms": round((perf_counter() - t0) * 1000, 1)}
