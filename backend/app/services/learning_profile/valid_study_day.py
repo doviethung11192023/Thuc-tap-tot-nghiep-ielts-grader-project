@@ -47,6 +47,59 @@ def _is_non_empty_answer(val: Any) -> bool:
     return bool(str(val).strip())
 
 
+def load_bulk_attempt_quality_map(attempts: List[Dict[str, Any]]) -> Tuple[Dict[str, Dict[str, int]], int]:
+    """Batch-load BR-28 (R/L answered_non_empty, Writing word_count) cho nhiều học viên trong 1 page."""
+    eligible = [a for a in attempts if str(a.get("status") or "").lower() in ("scored", "waiting_expert", "grading")]
+    if not eligible:
+        return {}, 0
+
+    lr_ids = list(dict.fromkeys(_valid_uuids([a["id"] for a in eligible if str(a.get("skill") or "").lower() in ("reading", "listening")])))
+    w_ids = list(dict.fromkeys(_valid_uuids([a["id"] for a in eligible if str(a.get("skill") or "").lower() == "writing"])))
+
+    qmap: Dict[str, Dict[str, int]] = {}
+    query_count = 0
+
+    for idx in range(0, len(lr_ids), 20):
+        chunk = lr_ids[idx : idx + 20]
+        for aid in chunk:
+            qmap.setdefault(aid, {"answered_non_empty": 0})
+        try:
+            query_count += 1
+            rows = (
+                db().table("answers")
+                .select("attempt_id, answer")
+                .in_("attempt_id", chunk)
+                .not_.is_("answer", "null")
+                .execute()
+                .data
+                or []
+            )
+            for r in rows:
+                aid = str(r.get("attempt_id") or "")
+                if aid and _is_non_empty_answer(r.get("answer")):
+                    qmap.setdefault(aid, {"answered_non_empty": 0})
+                    qmap[aid]["answered_non_empty"] += 1
+        except Exception:
+            pass
+
+    for idx in range(0, len(w_ids), 100):
+        chunk = w_ids[idx : idx + 100]
+        for aid in chunk:
+            qmap.setdefault(aid, {"word_count": 0})
+        try:
+            query_count += 1
+            erows = db().table("essays").select("attempt_id, word_count").in_("attempt_id", chunk).execute().data or []
+            for r in erows:
+                aid = str(r.get("attempt_id") or "")
+                if aid:
+                    qmap.setdefault(aid, {"word_count": 0})
+                    qmap[aid]["word_count"] += int(r.get("word_count") or 0)
+        except Exception:
+            pass
+
+    return qmap, query_count
+
+
 def load_attempt_quality_map(user_id: str, attempts: List[Dict[str, Any]]) -> Dict[str, Dict[str, int]]:
     """Batch-load số câu điền không rỗng (R/L) và tổng word_count (Writing) theo attempt_id (cache 60s)."""
     eligible = [a for a in attempts if a.get("status") in ("scored", "waiting_expert", "grading")][:120]
@@ -57,36 +110,7 @@ def load_attempt_quality_map(user_id: str, attempts: List[Dict[str, Any]]) -> Di
     if cached is not None:
         return cached
 
-    lr_ids = _valid_uuids([a["id"] for a in eligible if str(a.get("skill") or "").lower() in ("reading", "listening")])
-    w_ids = _valid_uuids([a["id"] for a in eligible if str(a.get("skill") or "").lower() == "writing"])
-
-    qmap: Dict[str, Dict[str, int]] = {}
-    if lr_ids:
-        try:
-            rows = db().table("answers").select("attempt_id, answer").in_("attempt_id", lr_ids).execute().data or []
-            for aid in lr_ids:
-                qmap.setdefault(aid, {"answered_non_empty": 0})
-            for r in rows:
-                aid = str(r.get("attempt_id") or "")
-                if aid and _is_non_empty_answer(r.get("answer")):
-                    qmap.setdefault(aid, {"answered_non_empty": 0})
-                    qmap[aid]["answered_non_empty"] += 1
-        except Exception:
-            pass
-
-    if w_ids:
-        try:
-            erows = db().table("essays").select("attempt_id, word_count").in_("attempt_id", w_ids).execute().data or []
-            for aid in w_ids:
-                qmap.setdefault(aid, {"word_count": 0})
-            for r in erows:
-                aid = str(r.get("attempt_id") or "")
-                if aid:
-                    qmap.setdefault(aid, {"word_count": 0})
-                    qmap[aid]["word_count"] += int(r.get("word_count") or 0)
-        except Exception:
-            pass
-
+    qmap, _ = load_bulk_attempt_quality_map(eligible)
     set_to_cache(cache_key, qmap, ttl_seconds=60)
     return qmap
 
@@ -132,6 +156,43 @@ def is_valid_study_attempt(
         return status in ("scored", "waiting_expert", "grading")
 
     return True
+
+
+def is_valid_scored_band_attempt(
+    att: Dict[str, Any],
+    quality_map: Optional[Dict[str, Dict[str, int]]] = None,
+) -> bool:
+    """Chuẩn chung cho bài đã chấm hợp lệ (BR-28 + loại bài nộp trắng band <= 0)."""
+    if str(att.get("status") or "").lower() != "scored":
+        return False
+    if att.get("is_valid_study") is False:
+        return False
+    if not is_valid_study_attempt(att, quality_map):
+        return False
+    band = att.get("band")
+    if band is None or float(band) <= 0:
+        return False
+    return True
+
+
+def enrich_attempts_with_quality(
+    attempts: List[Dict[str, Any]],
+    quality_map: Optional[Dict[str, Dict[str, int]]],
+) -> List[Dict[str, Any]]:
+    """Gắn sẵn `is_valid_study` & số liệu chất lượng (BR-28) để hàm thuần phía sau không cần gọi DB."""
+    qmap = quality_map or {}
+    out: List[Dict[str, Any]] = []
+    for a in attempts:
+        copy = dict(a)
+        aid = str(a.get("id") or "")
+        qinfo = qmap.get(aid) or {}
+        if "answered_non_empty" in qinfo and copy.get("answered_non_empty") is None:
+            copy["answered_non_empty"] = qinfo["answered_non_empty"]
+        if "word_count" in qinfo and copy.get("word_count") is None:
+            copy["word_count"] = qinfo["word_count"]
+        copy["is_valid_study"] = is_valid_study_attempt(copy, qmap)
+        out.append(copy)
+    return out
 
 
 def filter_mastery_attempts_anti_farm(scored_attempts: List[Dict[str, Any]]) -> set[str]:

@@ -27,9 +27,9 @@ def get_streak_summary(user_id: str) -> Dict[str, Any]:
 
     attempts = get_user_attempts(user_id)
     goal = get_learner_goal(user_id)
-    daily_minutes = compute_daily_active_minutes(attempts)
     state = get_gamification_state(user_id)
     quality_map = load_attempt_quality_map(user_id, attempts)
+    daily_minutes = compute_daily_active_minutes(attempts, quality_map=quality_map)
     streak = compute_adaptive_streak(attempts, daily_minutes, goal, state=state, quality_map=quality_map)
 
     summary = {
@@ -41,6 +41,8 @@ def get_streak_summary(user_id: str) -> Dict[str, Any]:
         "today_met": streak["today_met"],
         "today_minutes": streak["today_minutes"],
         "today_completed": streak["today_completed"],
+        "today_invalid_attempts": streak.get("today_invalid_attempts", 0),
+        "today_blocked_reason": streak.get("today_blocked_reason"),
         "freezes_remaining": streak["freezes_remaining"],
         "max_freezes_per_month": streak["max_freezes_per_month"],
         "weekly_goal_days": streak["weekly_goal_days"],
@@ -60,9 +62,9 @@ def claim_streak_repair(user_id: str) -> Dict[str, Any]:
     """Xác thực cửa sổ 48h, chu kỳ 30 ngày & nhiệm vụ 2x rồi lưu vết khôi phục chuỗi bền vững (UC-47, BR-29)."""
     attempts = get_user_attempts(user_id)
     goal = get_learner_goal(user_id)
-    daily_minutes = compute_daily_active_minutes(attempts)
     state = get_gamification_state(user_id)
     quality_map = load_attempt_quality_map(user_id, attempts)
+    daily_minutes = compute_daily_active_minutes(attempts, quality_map=quality_map)
     streak = compute_adaptive_streak(attempts, daily_minutes, goal, state=state, quality_map=quality_map)
 
     if not streak.get("can_repair") or not streak.get("repair_gap_dates"):

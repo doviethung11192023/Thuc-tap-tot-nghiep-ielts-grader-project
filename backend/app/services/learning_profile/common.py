@@ -45,7 +45,7 @@ def invalidate_user_profile_cache(user_id: str) -> None:
     """Xóa toàn bộ cache RAM liên quan đến hồ sơ học tập của học viên."""
     with _cache_lock:
         for k in list(_cache.keys()):
-            if any(k.startswith(f"{p}{user_id}") for p in ("overview_", "overview_v2_", "practice_", "attempts_", "goal_", "answers_", "criteria_", "audit_", "gstate_", "quality_", "streak_summary_")):
+            if any(k.startswith(f"{p}{user_id}") for p in ("overview_", "overview_v2_", "overview_v3_", "practice_", "practice_v2_", "attempts_", "goal_", "answers_", "criteria_", "audit_", "gstate_", "quality_", "streak_summary_")):
                 _cache.pop(k, None)
 
 
@@ -152,13 +152,23 @@ def to_vn_date_str(val: Any) -> Optional[str]:
         return s[:10] if len(s) >= 10 else None
 
 
-def compute_daily_active_minutes(attempts: List[Dict[str, Any]]) -> Dict[str, int]:
-    """Tính thời lượng luyện đề thực tế theo ngày GMT+7 (chỉ tính bài đã nộp, chống cày phút ảo từ bài bỏ trống)."""
+def compute_daily_active_minutes(
+    attempts: List[Dict[str, Any]],
+    quality_map: Optional[Dict[str, Dict[str, int]]] = None,
+) -> Dict[str, int]:
+    """Tính thời lượng luyện đề thực tế theo ngày GMT+7; nếu truyền quality_map sẽ loại bài trượt BR-28."""
+    valid_fn = None
+    if quality_map is not None:
+        from .valid_study_day import is_valid_study_attempt
+        valid_fn = is_valid_study_attempt
+
     daily_minutes: Dict[str, int] = {}
     for a in attempts:
         status = str(a.get("status") or "").lower()
         sub_raw = a.get("submitted_at")
         if status not in ("scored", "waiting_expert", "grading") and not sub_raw:
+            continue
+        if valid_fn is not None and not valid_fn(a, quality_map):
             continue
         start_raw = a.get("started_at")
         end_raw = sub_raw or start_raw
