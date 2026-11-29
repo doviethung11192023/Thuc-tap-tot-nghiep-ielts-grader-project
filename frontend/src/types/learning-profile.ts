@@ -149,6 +149,8 @@ export interface AdaptiveStreakData {
   today_completed: number;
   today_met: boolean;
   today_progress_pct: number;
+  today_invalid_attempts?: number;
+  today_blocked_reason?: string | null;
   freezes_earned: number;
   freezes_used: number;
   freezes_remaining: number;
@@ -182,6 +184,8 @@ export interface StreakSummaryData {
   today_met: boolean;
   today_minutes: number;
   today_completed: number;
+  today_invalid_attempts?: number;
+  today_blocked_reason?: string | null;
   freezes_remaining: number;
   max_freezes_per_month: number;
   weekly_goal_days: number;

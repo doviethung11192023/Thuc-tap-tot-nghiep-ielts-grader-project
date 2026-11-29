@@ -24,7 +24,8 @@ export interface SmartRecommendedTest {
   duration_min: number;
   difficulty: 'easy' | 'medium' | 'hard' | string;
   is_micro: boolean;
-  recommended_mode: 'practice' | 'exam';
+  recommended_mode: 'practice' | 'exam' | 'mock';
+  action_type?: 'link' | 'random_mock';
   slot_label: string;
   match_score: number;
   reason: string;
@@ -43,6 +44,7 @@ export interface PersonalizedRoadmap {
   priority_skill: string;
   priority_reason: string;
   is_diagnostic: boolean;
+  milestones_anchor_source?: 'measured' | 'input';
   weakest_area: string;
   evidence_summary: string;
   exam_phase: 'foundation' | 'acceleration' | 'sprint';

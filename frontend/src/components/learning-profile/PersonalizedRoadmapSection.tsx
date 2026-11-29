@@ -1,11 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { Compass, Sparkles, ArrowRight, CheckCircle2, Clock, Award, ShieldAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { isAxiosError } from "axios";
+import { Compass, Sparkles, ArrowRight, CheckCircle2, Clock, Award, ShieldAlert, Timer, Loader2, Info } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import { BlurFadeCard, SpotlightCard, StaggerGrid } from "@/components/motion";
-import type { PersonalizedRoadmap, StudyMilestone } from "@/types/learning-profile";
+import { startRandomMock } from "@/services/student-test-practice";
+import type { JourneySkill, PersonalizedRoadmap, StudyMilestone } from "@/types/learning-profile";
 
 interface PersonalizedRoadmapSectionProps {
   roadmap?: PersonalizedRoadmap;
@@ -13,15 +16,34 @@ interface PersonalizedRoadmapSectionProps {
 }
 
 const PHASE_BADGE: Record<string, { label: string; cls: string }> = {
-  foundation: { label: "Giai đoạn 1: Xây nền & Sửa điểm nghẽn", cls: "bg-blue-50 text-blue-700 border-blue-200" },
-  acceleration: { label: "Giai đoạn 2: Tăng tốc & Ghép đề", cls: "bg-amber-50 text-amber-800 border-amber-200" },
+  foundation: { label: "Giai đoạn 1: Xây nền & Sửa điểm nghẽn", cls: "bg-blue-50 text-blue-800 border-blue-200" },
+  acceleration: { label: "Giai đoạn 2: Tăng tốc & Ghép đề", cls: "bg-amber-50 text-amber-900 border-amber-200" },
   sprint: { label: "Giai đoạn 3: Nước rút Phòng thi Mock", cls: "bg-red-50 text-[#932120] border-red-200" },
 };
 
 export function PersonalizedRoadmapSection({ roadmap, milestones = [] }: PersonalizedRoadmapSectionProps) {
   const prefersReduced = useReducedMotion();
+  const router = useRouter();
+  const [startingMock, setStartingMock] = useState(false);
+  const [mockError, setMockError] = useState<string | null>(null);
+
   if (!roadmap) return null;
   const phase = PHASE_BADGE[roadmap.exam_phase] || PHASE_BADGE.acceleration;
+
+  const handleStartRandomMock = async (skill: string) => {
+    if (startingMock) return;
+    setStartingMock(true);
+    setMockError(null);
+    try {
+      const sk = skill.toLowerCase() as JourneySkill;
+      const attempt = await startRandomMock(sk);
+      router.push(`/test-practice/${sk}/${attempt.test_id}?mode=exam`);
+    } catch (err) {
+      const detail = isAxiosError(err) ? err.response?.data?.detail : null;
+      setMockError(typeof detail === "string" ? detail : "Hiện chưa có đề Thi thử ngẫu nhiên khả dụng. Vui lòng thử lại.");
+      setStartingMock(false);
+    }
+  };
 
   return (
     <BlurFadeCard as="section">
@@ -32,16 +54,28 @@ export function PersonalizedRoadmapSection({ roadmap, milestones = [] }: Persona
               <Compass className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-black text-zinc-900 tracking-tight">
-                Lộ Trình Luyện Đề Cá Nhân Hóa (Adaptive BR-17)
-              </h2>
-              <p className="text-xs text-zinc-500 mt-0.5">{roadmap.priority_reason}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base sm:text-lg font-black text-zinc-900 tracking-tight">
+                  Lộ Trình Luyện Đề Cá Nhân Hóa (Adaptive BR-17)
+                </h2>
+                <span className="px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 border border-zinc-200 text-[10px] font-bold uppercase tracking-wider">
+                  Chiến lược theo chặng
+                </span>
+              </div>
+              <p className="text-xs text-zinc-600 mt-0.5">{roadmap.priority_reason}</p>
             </div>
           </div>
           <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border self-start sm:self-center ${phase.cls}`}>
             <Sparkles className="w-3.5 h-3.5" /> {phase.label}
           </span>
         </div>
+
+        {roadmap.milestones_anchor_source === "input" && (
+          <div className="flex items-center gap-2 rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-[11px] font-medium text-sky-900">
+            <Info className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+            <span>Các chặng bên dưới đang tạm neo theo Band đầu vào — hoàn thành đủ 4 kỹ năng để hệ thống chốt mốc từ Band thực tế.</span>
+          </div>
+        )}
 
         {milestones.length > 0 && (
           <StaggerGrid autoAnimate={false} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -117,10 +151,16 @@ export function PersonalizedRoadmapSection({ roadmap, milestones = [] }: Persona
           </div>
 
           <div className="lg:col-span-7 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <h3 className="text-sm font-black text-zinc-900">Bộ 3 Bài Luyện Đề Đề Xuất (EWMA + ZPD Utility)</h3>
-              <span className="text-[11px] text-zinc-500 font-semibold">Loại trừ đề đã làm {roadmap.recent_exclude_days ?? 14} ngày gần đây</span>
+              <span className="text-[11px] text-zinc-600 font-semibold">Loại trừ đề đã làm {roadmap.recent_exclude_days ?? 14} ngày gần đây</span>
             </div>
+
+            {mockError && (
+              <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2 font-medium">
+                {mockError}
+              </p>
+            )}
 
             {roadmap.recommended_tests.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-zinc-300 p-6 text-center text-xs text-zinc-500 space-y-2">
@@ -129,38 +169,60 @@ export function PersonalizedRoadmapSection({ roadmap, milestones = [] }: Persona
               </div>
             ) : (
               <StaggerGrid autoAnimate={false} className="space-y-3">
-                {roadmap.recommended_tests.map((test, idx) => (
-                  <BlurFadeCard key={test.id} index={idx}>
-                    <SpotlightCard
-                      tone="crimson"
-                      className="rounded-2xl border border-zinc-200 bg-white hover:border-[#932120]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs overflow-hidden"
-                    >
-                      <div className="space-y-1.5 min-w-0 relative z-10">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            {test.match_score}% Phù hợp
-                          </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">
-                            {test.slot_label}
-                          </span>
-                          <span className="text-[11px] text-zinc-500 inline-flex items-center gap-1">
-                            <Clock className="w-3 h-3" /> {test.duration_min}p
-                          </span>
-                        </div>
-                        <h4 className="text-sm font-bold text-zinc-900 truncate">{test.title}</h4>
-                        <p className="text-xs text-zinc-600">{test.reason}</p>
-                      </div>
-
-                      <Link
-                        href={test.link}
-                        className="relative z-10 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#932120] hover:bg-[#7a1a19] text-white text-xs font-bold whitespace-nowrap transition-all active:scale-[0.98] shrink-0"
+                {roadmap.recommended_tests.map((test, idx) => {
+                  const isRandomMock = test.action_type === "random_mock" || test.recommended_mode === "mock";
+                  const modeLabel = isRandomMock ? "Thi thử Mock" : test.recommended_mode === "exam" ? "Thi thử" : "Luyện tập";
+                  const modeCls = isRandomMock || test.recommended_mode === "exam"
+                    ? "bg-amber-50 text-amber-900 border-amber-200"
+                    : "bg-sky-50 text-sky-800 border-sky-200";
+                  return (
+                    <BlurFadeCard key={test.id} index={idx}>
+                      <SpotlightCard
+                        tone="crimson"
+                        className="rounded-2xl border border-zinc-200 bg-white hover:border-[#932120]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs overflow-hidden"
                       >
-                        <span>Vào luyện ngay</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </SpotlightCard>
-                  </BlurFadeCard>
-                ))}
+                        <div className="space-y-1.5 min-w-0 relative z-10">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              {test.match_score}% Phù hợp
+                            </span>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-800">
+                              {test.slot_label}
+                            </span>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${modeCls}`}>
+                              {modeLabel}
+                            </span>
+                            <span className="text-[11px] text-zinc-600 inline-flex items-center gap-1">
+                              <Clock className="w-3 h-3" /> {test.duration_min}p
+                            </span>
+                          </div>
+                          <h4 className="text-sm font-bold text-zinc-900 truncate">{test.title}</h4>
+                          <p className="text-xs text-zinc-600">{test.reason}</p>
+                        </div>
+
+                        {isRandomMock ? (
+                          <button
+                            type="button"
+                            disabled={startingMock}
+                            onClick={() => handleStartRandomMock(test.skill)}
+                            className="relative z-10 inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-xl bg-[#932120] hover:bg-[#7a1a19] disabled:opacity-60 text-white text-xs font-bold whitespace-nowrap transition-all active:scale-[0.98] shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#932120]"
+                          >
+                            {startingMock ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Timer className="w-3.5 h-3.5" />}
+                            <span>{startingMock ? "Đang bốc đề…" : "Bắt đầu Thi thử"}</span>
+                          </button>
+                        ) : (
+                          <Link
+                            href={test.link}
+                            className="relative z-10 inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-xl bg-[#932120] hover:bg-[#7a1a19] text-white text-xs font-bold whitespace-nowrap transition-all active:scale-[0.98] shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#932120]"
+                          >
+                            <span>{test.recommended_mode === "exam" ? "Thi thử ngay" : "Vào luyện ngay"}</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
+                        )}
+                      </SpotlightCard>
+                    </BlurFadeCard>
+                  );
+                })}
               </StaggerGrid>
             )}
           </div>
