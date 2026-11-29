@@ -44,7 +44,7 @@ jobs:
             build_args: "TORCH_VARIANT=cpu"
             smoke_env: "-e ALLOW_NO_SECRET=true -e SPEECH_PRELOAD_MODELS=false"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
 
@@ -55,10 +55,10 @@ jobs:
           IMAGE: ${{ matrix.image }}
         run: echo "ref=ghcr.io/${OWNER,,}/${IMAGE}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       # pull: luôn lấy base image mới nhất (bản vá OS) thay vì dùng bản cũ trong cache
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
           platforms: linux/amd64
@@ -89,7 +89,9 @@ jobs:
           docker rm -f "$cid" >/dev/null
 
       # Chặn CRITICAL đã có bản vá; lỗ hổng chưa có bản vá không chặn (không sửa được)
-      - uses: aquasecurity/trivy-action@0.28.0
+      # Ghim SHA, không ghim tag: trivy-action bị tấn công chuỗi cung ứng 3/2026 (tag bị ghi đè
+      # trỏ vào code độc), sau đó repo đổi mọi tag sang dạng v-prefix nên tag cũ 0.28.0 không còn.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.name.outputs.ref }}
           severity: CRITICAL
@@ -97,7 +99,7 @@ jobs:
           exit-code: "1"
           vuln-type: os,library
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -124,7 +126,7 @@ jobs:
       DEPLOY_USER: deploy
       IMAGE_TAG: ${{ inputs.image_tag != '' && inputs.image_tag || github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
 
