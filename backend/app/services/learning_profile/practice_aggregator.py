@@ -12,19 +12,21 @@ from .common import (
 )
 from .monthly_aggregator import compute_criterion_mastery, compute_monthly_progression
 from .question_type_aggregator import compute_question_type_accuracy
+from .valid_study_day import is_valid_scored_band_attempt, is_valid_study_attempt, load_attempt_quality_map
 
 
 def compute_learning_profile_test_practice(user_id: str) -> Dict[str, Any]:
     """Tổng hợp số liệu chi tiết cho Tab Test Practice, Criterion Mastery & Tiến độ Tháng."""
-    cache_key = f"practice_{user_id}"
+    cache_key = f"practice_v2_{user_id}"
     cached = get_from_cache(cache_key)
     if cached is not None:
         return cached
 
     attempts = get_user_attempts(user_id)
     goal = get_learner_goal(user_id)
-    daily_minutes = compute_daily_active_minutes(attempts)
-    scored = [a for a in attempts if a.get("band") is not None and a.get("status") == "scored"]
+    quality_map = load_attempt_quality_map(user_id, attempts)
+    daily_minutes = compute_daily_active_minutes(attempts, quality_map=quality_map)
+    scored = [a for a in attempts if is_valid_scored_band_attempt(a, quality_map)]
     now_vn = datetime.now(TZ_VN).date()
     one_week_ago_iso = (now_vn - timedelta(days=7)).isoformat()
     two_weeks_ago_iso = (now_vn - timedelta(days=14)).isoformat()
@@ -40,7 +42,7 @@ def compute_learning_profile_test_practice(user_id: str) -> Dict[str, Any]:
         delta = round((sum(recent_week) / len(recent_week)) - (sum(prev_week) / len(prev_week)), 1) if (recent_week and prev_week) else None
         skill_stats[sk.capitalize()] = {"average": avg_overall, "completed_tests": len(sk_attempts), "delta": delta}
 
-    scored_valid = [a for a in scored if float(a["band"]) > 0 or a.get("mode") in ("mock", "exam")] or scored
+    scored_valid = [a for a in scored if float(a["band"]) > 0]
     score_tracking = []
     for idx, a in enumerate(reversed(scored_valid[:30])):
         sk = str(a.get("skill", "")).lower()
@@ -53,9 +55,10 @@ def compute_learning_profile_test_practice(user_id: str) -> Dict[str, Any]:
             "date": str(a.get("submitted_at") or a.get("started_at") or "")[:10], sk: band,
         })
 
-    qtype_data = compute_question_type_accuracy(user_id, scored)
-    criterion_mastery = compute_criterion_mastery(user_id, attempts, goal)
-    monthly_bundle = compute_monthly_progression(user_id, attempts, daily_minutes, goal)
+    qtype_data = compute_question_type_accuracy(user_id, scored, quality_map=quality_map)
+    valid_ws_attempts = [a for a in attempts if a.get("status") in ("scored", "waiting_expert") and is_valid_study_attempt(a, quality_map)]
+    criterion_mastery = compute_criterion_mastery(user_id, valid_ws_attempts, goal)
+    monthly_bundle = compute_monthly_progression(user_id, attempts, daily_minutes, goal, quality_map=quality_map)
 
     # Nhận xét sư phạm dựa trên số liệu dạng bài / tiêu chí thật (thay cho mẫu câu chung chung)
     def build_data_note(sk_key: str, sk_label: str) -> str:

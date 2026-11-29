@@ -18,6 +18,7 @@ from app.services.learning_profile.common import (
 from app.services.learning_profile.overview_aggregator import compute_learning_profile_overview
 from app.services.learning_profile.practice_aggregator import compute_learning_profile_test_practice
 from app.services.learning_profile.roadmap_matcher import score_candidate_tests
+from app.services.learning_profile.valid_study_day import is_valid_scored_band_attempt, is_valid_study_attempt, load_attempt_quality_map
 
 VN_TZ = timezone(timedelta(hours=7))
 
@@ -32,27 +33,33 @@ def _fmt_vn(ts: Any) -> str:
         return str(ts)[:16]
 
 
-def _build_br12_proof(attempts: List[Dict[str, Any]], goal: Dict[str, Any], diag: Dict[str, Any], cfg: Dict[str, int]) -> Dict[str, Any]:
+def _build_br12_proof(
+    attempts: List[Dict[str, Any]],
+    goal: Dict[str, Any],
+    diag: Dict[str, Any],
+    cfg: Dict[str, int],
+    quality_map: Dict[str, Dict[str, int]] | None = None,
+) -> Dict[str, Any]:
     skills_proof: List[Dict[str, Any]] = []
     for sk in ("listening", "reading", "writing", "speaking"):
         d = diag[sk]
         sk_all = [a for a in attempts if str(a.get("skill", "")).lower() == sk]
-        scored = [a for a in sk_all if a.get("status") == "scored" and a.get("band") is not None and float(a["band"]) > 0]
+        scored = [a for a in sk_all if is_valid_scored_band_attempt(a, quality_map)]
         mocks = [a for a in scored if a.get("mode") in ("mock", "exam") and (sk in ("writing", "speaking") or (a.get("question_count") or 40) >= 30)]
 
         if mocks:
             used = mocks[: cfg["mock_window"]]
-            rule = f"Nhánh 1 (Chuẩn Mock): Trung bình {len(used)}/{cfg['mock_window']} bài Thi thử gần nhất"
+            rule = f"Nhánh 1 (Chuẩn Mock): Trung bình {len(used)}/{cfg['mock_window']} bài Thi thử hợp lệ"
             vals = [float(a["band"]) for a in used]
             formula = f"({' + '.join(f'{v:.1f}' for v in vals)}) / {len(vals)} = {sum(vals)/len(vals):.2f} → {d['current_band']:.1f}"
-        elif len(scored) >= cfg["min_attempts_confidence"]:
+        elif scored:
             used = scored[: cfg["practice_window"]]
-            rule = f"Nhánh 2 (Luyện tập): Trung bình {len(used)}/{cfg['practice_window']} bài Practice có điểm > 0"
+            rule = f"Nhánh 2 (Luyện tập): Trung bình {len(used)}/{cfg['practice_window']} bài Practice hợp lệ BR-28"
             vals = [float(a["band"]) for a in used]
             formula = f"({' + '.join(f'{v:.1f}' for v in vals)}) / {len(vals)} = {sum(vals)/len(vals):.2f} → {d['current_band']:.1f}"
         else:
             used = []
-            rule = f"Nhánh 3 (Chẩn đoán): Có {len(scored)} < {cfg['min_attempts_confidence']} bài đạt ngưỡng → Neo theo Input Band"
+            rule = "Nhánh 3 (Chẩn đoán): Chưa có bài hợp lệ BR-28 → Neo theo Input Band cho Roadmap"
             formula = f"Neo Input Band = {float(goal['input_band']):.1f}"
 
         used_ids = {a["id"] for a in used}
@@ -62,7 +69,15 @@ def _build_br12_proof(attempts: List[Dict[str, Any]], goal: Dict[str, Any], diag
                 "title": (a.get("tests") or {}).get("title") or sk.capitalize(),
                 "status": a.get("status"),
                 "band": a.get("band"),
-                "reason": "Đang chờ Expert" if a.get("status") == "waiting_expert" else ("Nộp trắng / 0.0" if (a.get("band") == 0 or a.get("status") != "scored") else "Ngoài cửa sổ gần nhất"),
+                "reason": (
+                    "Đang chờ Expert"
+                    if a.get("status") == "waiting_expert"
+                    else (
+                        "Nộp trắng / Band 0.0"
+                        if (a.get("band") == 0 or a.get("status") != "scored")
+                        else ("Không đạt BR-28 (< 5 câu / < 100 từ)" if not is_valid_study_attempt(a, quality_map) else "Ngoài cửa sổ gần nhất")
+                    )
+                ),
             }
             for a in sk_all[:8]
             if a["id"] not in used_ids
@@ -87,16 +102,22 @@ def _build_ewma_and_utility(
     overview: Dict[str, Any],
     practice: Dict[str, Any],
     cfg: Dict[str, int],
+    quality_map: Dict[str, Dict[str, int]] | None = None,
 ) -> Dict[str, Any]:
     roadmap = overview["roadmap"]
     pskill = roadmap["priority_skill"]
     p_diag = overview["skill_diagnostics"][pskill]
-    sk_atts = [a for a in attempts if str(a.get("skill", "")).lower() == pskill and a.get("status") in ("scored", "waiting_expert")][:8]
+    sk_atts = [
+        a for a in attempts
+        if str(a.get("skill", "")).lower() == pskill
+        and a.get("status") in ("scored", "waiting_expert")
+        and is_valid_study_attempt(a, quality_map)
+    ][:8]
     att_rank = {a["id"]: idx for idx, a in enumerate(sk_atts)}
     ewma_rows: List[Dict[str, Any]] = []
 
     if pskill in ("listening", "reading"):
-        scored_ids = [a["id"] for a in attempts if a.get("status") == "scored"]
+        scored_ids = [a["id"] for a in attempts if a.get("status") == "scored" and is_valid_study_attempt(a, quality_map)]
         answers = [x for x in get_user_answers_cached(user_id, scored_ids) if x.get("attempt_id") in att_rank]
         grouped: Dict[str, Dict[int, List[float]]] = {}
         for ans in answers:
@@ -157,10 +178,11 @@ def get_learner_whitebox_audit(user_id: str) -> Dict[str, Any]:
     attempts = get_user_attempts(user_id)
     goal = get_learner_goal(user_id)
     cfg = get_roadmap_config_cached()
-    daily_mins = compute_daily_active_minutes(attempts)
+    quality_map = load_attempt_quality_map(user_id, attempts)
+    daily_mins = compute_daily_active_minutes(attempts, quality_map=quality_map)
 
-    br12_proof = _build_br12_proof(attempts, goal, overview["skill_diagnostics"], cfg)
-    algo_proof = _build_ewma_and_utility(user_id, attempts, overview, practice, cfg)
+    br12_proof = _build_br12_proof(attempts, goal, overview["skill_diagnostics"], cfg, quality_map=quality_map)
+    algo_proof = _build_ewma_and_utility(user_id, attempts, overview, practice, cfg, quality_map=quality_map)
     daily_sessions = [{"date": d, "minutes": m, "hours": round(m / 60.0, 2)} for d, m in sorted(daily_mins.items(), reverse=True)[:14]]
     ledger = [
         {

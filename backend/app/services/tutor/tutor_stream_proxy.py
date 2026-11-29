@@ -32,15 +32,17 @@ def _build_engine_payload(
     body: Any,
     msg_clean: str,
     lang: str,
+    eff_target_q: Any = None,
 ) -> Dict[str, Any]:
     overrides = get_tutor_secret_overrides()
     max_hist = int(cfg["max_history_turns"]) * 2
+    engine_ctx = {k: v for k, v in ctx.items() if k not in ("resolved_scope", "effective_target_question_no")}
     return {
-        **ctx,
+        **engine_ctx,
         "user_answers": body.user_answers,
         "history": [{"role": m["role"], "content": m["content"]} for m in history_raw[-max_hist:] if m.get("role") in ("user", "assistant")],
         "message": msg_clean, "language": lang, "hint_tier": body.hint_tier,
-        "unlock_answer": body.unlock_answer, "target_question_no": body.target_question_no,
+        "unlock_answer": body.unlock_answer, "target_question_no": eff_target_q,
         "bot_name": cfg["bot_name"], "anti_spoiler_mode": cfg["anti_spoiler_mode"],
         "max_response_words": cfg["max_response_words"], "enable_reading_highlight": cfg["enable_reading_highlight"],
         "custom_system_instructions": cfg["custom_system_instructions"],
@@ -68,26 +70,31 @@ async def proxy_tutor_sse(
 ) -> AsyncIterator[str]:
     full_parts: list[str] = []
     meta = {"provider": cfg["primary_provider"], "model": cfg["primary_model"], "failover_used": False, "cached": False}
+    resolved_scope = ctx.get("resolved_scope") or None
+    eff_target_q = body.target_question_no if body.target_question_no is not None else ctx.get("effective_target_question_no")
+    eff_section_no = int(ctx.get("section_no") or body.section_no)
     try:
+        if resolved_scope:
+            yield f"event: scope\ndata: {json.dumps(resolved_scope, ensure_ascii=False)}\n\n"
         if cache_key:
             cached_text = await get_cached_chip_reply(redis, cache_key)
             if cached_text:
                 meta["cached"] = True
                 yield f"event: delta\ndata: {json.dumps({'text': cached_text}, ensure_ascii=False)}\n\n"
-                saved = await append_turn(redis, uid, body.attempt_id, msg_clean, cached_text, {**meta, "group_label": ctx["group_label"], "target_question_no": body.target_question_no, "unlocked": False})
+                saved = await append_turn(redis, uid, body.attempt_id, msg_clean, cached_text, {**meta, "group_label": ctx["group_label"], "target_question_no": eff_target_q, "unlocked": False})
                 await record_tutor_stat(redis, "turns", attempt["test_id"], ctx["test_title"], attempt["skill"])
                 await record_tutor_stat(redis, "cache_hits")
                 est_saved = max(750, len(str(ctx.get("context_text") or "")) // 4 + len(cached_text) // 4 + 280)
                 await record_llm_turn_telemetry(redis, namespace="tutor", data={
                     **meta, "message_id": saved["id"], "skill": attempt["skill"], "test_id": attempt["test_id"],
-                    "test_title": ctx["test_title"], "section_no": body.section_no, "target_question_no": body.target_question_no,
+                    "test_title": ctx["test_title"], "section_no": eff_section_no, "target_question_no": eff_target_q,
                     "hint_tier": body.hint_tier, "unlocked": False, "cached": True, "cached_tokens_saved": est_saved,
                     "question_preview": msg_clean[:100], "answer_preview": cached_text[:160],
                 })
-                yield f"event: done\ndata: {json.dumps({'message_id': saved['id'], 'quota': quota, **meta, 'unlocked': False}, ensure_ascii=False)}\n\n"
+                yield f"event: done\ndata: {json.dumps({'message_id': saved['id'], 'quota': quota, **meta, 'unlocked': False, 'resolved_scope': resolved_scope}, ensure_ascii=False)}\n\n"
                 return
 
-        payload = _build_engine_payload(cfg, ctx, history_raw, body, msg_clean, lang)
+        payload = _build_engine_payload(cfg, ctx, history_raw, body, msg_clean, lang, eff_target_q=eff_target_q)
         done_telemetry: Dict[str, Any] = {}
         timeout = httpx.Timeout(connect=10.0, read=float(cfg["timeout_seconds"]) + 15.0, write=15.0, pool=10.0)
         async with httpx.AsyncClient(timeout=timeout) as client:
@@ -123,7 +130,7 @@ async def proxy_tutor_sse(
                             return
         reply_text = "".join(full_parts).strip()
         if reply_text:
-            saved = await append_turn(redis, uid, body.attempt_id, msg_clean, reply_text, {**meta, "group_label": ctx["group_label"], "target_question_no": body.target_question_no, "unlocked": body.unlock_answer})
+            saved = await append_turn(redis, uid, body.attempt_id, msg_clean, reply_text, {**meta, "group_label": ctx["group_label"], "target_question_no": eff_target_q, "unlocked": body.unlock_answer})
             if cache_key:
                 await set_cached_chip_reply(redis, cache_key, reply_text, int(cfg["quick_chip_cache_ttl_sec"]))
             await record_tutor_stat(redis, "turns", attempt["test_id"], ctx["test_title"], attempt["skill"])
@@ -133,12 +140,12 @@ async def proxy_tutor_sse(
                 await record_tutor_stat(redis, "failovers")
             await record_llm_turn_telemetry(redis, namespace="tutor", data={
                 **done_telemetry, **meta, "message_id": saved["id"], "skill": attempt["skill"],
-                "test_id": attempt["test_id"], "test_title": ctx["test_title"], "section_no": body.section_no,
-                "target_question_no": body.target_question_no, "hint_tier": body.hint_tier,
+                "test_id": attempt["test_id"], "test_title": ctx["test_title"], "section_no": eff_section_no,
+                "target_question_no": eff_target_q, "hint_tier": body.hint_tier,
                 "unlocked": body.unlock_answer, "cached": False,
                 "question_preview": msg_clean[:100], "answer_preview": reply_text[:160],
             })
-            yield f"event: done\ndata: {json.dumps({'message_id': saved['id'], 'quota': quota, **meta, 'unlocked': body.unlock_answer}, ensure_ascii=False)}\n\n"
+            yield f"event: done\ndata: {json.dumps({'message_id': saved['id'], 'quota': quota, **meta, 'unlocked': body.unlock_answer, 'resolved_scope': resolved_scope}, ensure_ascii=False)}\n\n"
         else:
             await record_tutor_stat(redis, "errors")
             yield f"event: error\ndata: {json.dumps({'detail': 'Trợ lý AI không nhận được phản hồi, vui lòng thử lại'}, ensure_ascii=False)}\n\n"

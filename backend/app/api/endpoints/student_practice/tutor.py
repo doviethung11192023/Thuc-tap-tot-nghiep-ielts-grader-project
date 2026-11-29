@@ -1,6 +1,6 @@
 """Endpoints Trợ lý AI Luyện tập (Listening & Reading Practice Only) trên Core API (:8000)."""
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -36,6 +36,9 @@ class TutorStreamBody(BaseModel):
     section_no: int = 1
     question_group_id: Optional[str] = None
     target_question_no: Optional[int] = None
+    scope_mode: str = "auto"
+    allowed_section_nos: Optional[List[int]] = None
+    focused_question_no: Optional[int] = None
     message: str = Field(..., min_length=1, max_length=1200)
     language: str = "vi"
     hint_tier: int = Field(default=1, ge=1, le=3)
@@ -83,11 +86,28 @@ async def stream_tutor_chat(body: TutorStreamBody, request: Request, current_use
 
     redis = getattr(request.app.state, "redis", None)
     history_raw = await load_session_messages(redis, uid, body.attempt_id)
-    ctx = build_server_context_payload(attempt, uid, body.section_no, body.question_group_id, bool(cfg["enable_band_adaptive_tone"]))
+    ctx = build_server_context_payload(
+        attempt,
+        uid,
+        body.section_no,
+        body.question_group_id,
+        bool(cfg["enable_band_adaptive_tone"]),
+        message=msg_clean,
+        scope_mode=body.scope_mode,
+        allowed_section_nos=body.allowed_section_nos,
+        focused_question_no=body.focused_question_no,
+        requested_target_q=body.target_question_no,
+        unlock_answer=body.unlock_answer,
+    )
+    resolved_scope = ctx.get("resolved_scope") or {}
     if body.target_question_no is not None:
         valid_q_nums = {int(q.get("number") or 0) for q in ctx["questions"]}
         if int(body.target_question_no) not in valid_q_nums:
             raise HTTPException(status_code=400, detail="Số câu hỏi không thuộc nhóm câu hỏi hiện tại")
+        eff_target_q = int(body.target_question_no)
+    else:
+        eff_target_q = resolved_scope.get("target_question_no")
+    ctx["effective_target_question_no"] = eff_target_q
 
     if body.unlock_answer:
         if not cfg.get("allow_answer_unlock"):
@@ -118,10 +138,11 @@ async def stream_tutor_chat(body: TutorStreamBody, request: Request, current_use
     )
     verified_chip = body.is_quick_chip and (msg_clean in allowed_chips)
     can_cache = verified_chip and not body.unlock_answer and not body.user_answers and int(cfg["quick_chip_cache_ttl_sec"]) > 0
+    cache_group_key = f"{ctx['group_id']}:sec{ctx.get('section_no', body.section_no)}" if ctx.get("section_groups") else ctx["group_id"]
     cache_key = (
         make_chip_cache_key(
-            attempt["test_id"], ctx["group_id"], lang, msg_clean, cfg["anti_spoiler_mode"],
-            cfg["primary_model"], body.target_question_no, body.hint_tier,
+            attempt["test_id"], cache_group_key, lang, msg_clean, cfg["anti_spoiler_mode"],
+            cfg["primary_model"], eff_target_q, body.hint_tier,
         )
         if can_cache
         else ""

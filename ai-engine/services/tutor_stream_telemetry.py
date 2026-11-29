@@ -31,7 +31,7 @@ def _split_system_sections(sys_text: str) -> Dict[str, int]:
 def estimate_context_breakdown(messages: List[Dict[str, str]], req: Dict[str, Any]) -> Dict[str, int]:
     """Phân rã Input Tokens theo 5 thành phần ngữ cảnh: system, passage, questions, history, query."""
     sys_parts = _split_system_sections(messages[0]["content"] if messages else "")
-    ctx_tok = estimate_tokens(str(req.get("context_text") or "")[:9500])
+    ctx_tok = estimate_tokens(str(req.get("context_text") or "")[:12500])
     passage_tok = sys_parts["passage"] or ctx_tok
     hist_tok = sum(estimate_tokens(m.get("content", "")) for m in messages[1:-1] if m.get("role") in ("user", "assistant"))
     extra_sys_tok = sum(estimate_tokens(m.get("content", "")) for m in messages[1:-1] if m.get("role") == "system")

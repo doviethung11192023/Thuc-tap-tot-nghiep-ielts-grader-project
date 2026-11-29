@@ -1,13 +1,23 @@
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from app.services.practice import learning_profile_readers
 from .common import get_user_answers_cached
+from .valid_study_day import is_valid_study_attempt
 
 
-def compute_question_type_accuracy(user_id: str, scored_attempts: List[Dict[str, Any]]) -> Dict[str, Any]:
+def compute_question_type_accuracy(
+    user_id: str,
+    scored_attempts: List[Dict[str, Any]],
+    quality_map: Optional[Dict[str, Dict[str, int]]] = None,
+) -> Dict[str, Any]:
     """
     Tính độ chính xác theo dạng bài (Question Types) và 4 highlight sư phạm.
-    Cải tiến: 'most_improved' tính dựa trên chênh lệch (delta) giữa nửa gần đây và nửa trước đó.
+    Cải tiến: lọc bài đạt chuẩn BR-28 khi có quality_map & đo 'most_improved' theo delta nửa mới/cũ.
     """
+    if quality_map is not None:
+        scored_attempts = [
+            a for a in scored_attempts
+            if is_valid_study_attempt(a, quality_map) and (a.get("band") is None or float(a["band"]) > 0)
+        ]
     if not scored_attempts:
         return {"report": [], "highlights": _get_empty_highlights()}
 

@@ -96,12 +96,15 @@ def compute_adaptive_streak(
     daily_valid_ws: dict[str, int] = {}
     daily_lr_answers: dict[str, int] = {}
     attempt_dates_seen: set[str] = set()
+    today_invalid_attempts = 0
     today_grace_qualified = False
     for att in attempts:
         raw_ds = _to_vn_date(att.get("submitted_at") or att.get("started_at"))
         if raw_ds:
             attempt_dates_seen.add(raw_ds)
         if not is_valid_study_attempt(att, quality_map):
+            if raw_ds == today_iso and str(att.get("status") or "").lower() in ("scored", "waiting_expert", "grading"):
+                today_invalid_attempts += 1
             continue
         ds = raw_ds
         if not ds:
@@ -207,6 +210,13 @@ def compute_adaptive_streak(
     midnight_vn = datetime(today.year, today.month, today.day, 0, 0, tzinfo=TZ_VN) + timedelta(days=1)
     hours_left = round(max(0.0, (midnight_vn - now_vn).total_seconds() / 3600.0), 1)
 
+    today_blocked_reason = (
+        f"Hôm nay có {today_invalid_attempts} bài nộp chưa đạt chuẩn hợp lệ BR-28 "
+        "(cần điền >= 5 câu Reading/Listening hoặc >= 100 từ Writing) nên chưa được tính vào chuỗi."
+        if (not today_met and today_invalid_attempts > 0)
+        else None
+    )
+
     return {
         "current_streak": current_streak,
         "longest_streak": max(longest_streak, current_streak),
@@ -217,7 +227,9 @@ def compute_adaptive_streak(
         "today_minutes": today_mins,
         "today_completed": today_done,
         "today_met": today_met,
-        "today_progress_pct": 100 if today_met else min(100, round(today_mins / max(target_min, 1) * 100)),
+        "today_progress_pct": 100 if today_met else min(90, round(today_mins / max(target_min, 1) * 100)),
+        "today_invalid_attempts": today_invalid_attempts,
+        "today_blocked_reason": today_blocked_reason,
         "freezes_earned": freezes_earned,
         "freezes_used": freezes_used,
         "freezes_remaining": max(0, freezes_earned - freezes_used),
