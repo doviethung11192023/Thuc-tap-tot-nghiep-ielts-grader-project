@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
       "react-hooks/preserve-manual-memoization": "warn",
       "react-hooks/immutability": "warn",
       "react-hooks/refs": "warn",
+      // Đã dọn sạch 2026-11-30 (44 -> 0): nâng lên error để CI chặn biến/import thừa mới
+      "@typescript-eslint/no-unused-vars": "error",
     },
   },
   // Override default ignores of eslint-config-next.
