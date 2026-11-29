@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, GraduationCap, User as UserIcon, LogOut, ArrowLeft, ShieldAlert, ArrowRight, Loader2, Menu, Search, ClipboardList } from 'lucide-react';
+import { GraduationCap, User as UserIcon, LogOut, ShieldAlert, ArrowRight, Loader2, Menu, Search, ClipboardList } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { usePathname, useRouter } from 'next/navigation';
 import { NotificationBell } from '@/components/notifications/NotificationBell';

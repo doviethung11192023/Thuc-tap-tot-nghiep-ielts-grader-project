@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from 'react';
-import { ArrowLeft, CheckCircle2, XCircle, MinusCircle, Award, RotateCcw, Search, Eye } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, XCircle, MinusCircle, RotateCcw, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { ReadingTestData } from '@/types/exam';
 import { QuestionGroupRenderer } from '@/components/exam/renderers/QuestionGroupRenderer';
@@ -13,7 +13,7 @@ interface ReadingResultsViewProps {
   onRetake: () => void;
 }
 
-export function ReadingResultsView({ testData, userAnswers, mode, onRetake }: ReadingResultsViewProps) {
+export function ReadingResultsView({ testData, userAnswers, onRetake }: ReadingResultsViewProps) {
   const [activePassage, setActivePassage] = useState(0);
   const [filterMode, setFilterMode] = useState<'all' | 'incorrect'>('all');
   const [highlightedEvidence, setHighlightedEvidence] = useState<{ paragraph: string; quote: string } | null>(null);

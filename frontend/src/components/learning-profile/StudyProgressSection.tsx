@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Trophy, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Trophy, ArrowRight } from "lucide-react";
 import type { StudyMilestone } from "@/types/learning-profile";
 
 interface StudyProgressSectionProps {

@@ -1,6 +1,6 @@
 import apiClient from "@/lib/api-client";
 
-import type { ExamCollection, SingleTestItem, PublishedTestItem } from "@/types/test-practice";
+import type { ExamCollection, PublishedTestItem } from "@/types/test-practice";
 
 export interface GetPublishedTestsParams {
   page?: number;

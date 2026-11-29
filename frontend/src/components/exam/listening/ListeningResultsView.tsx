@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { ArrowLeft, CheckCircle2, XCircle, MinusCircle, Play, RotateCcw, Volume2, FileText, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, XCircle, MinusCircle, Play, RotateCcw, Volume2, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { ListeningTestData } from "@/types/exam-listening";
 import { QuestionGroupRenderer } from '@/components/exam/renderers/QuestionGroupRenderer';
@@ -13,7 +13,7 @@ interface ListeningResultsViewProps {
   onRetake: () => void;
 }
 
-export function ListeningResultsView({ testData, userAnswers, mode, onRetake }: ListeningResultsViewProps) {
+export function ListeningResultsView({ testData, userAnswers, onRetake }: ListeningResultsViewProps) {
   const [activeSection, setActiveSection] = useState<number>(0);
   const [playbackTime, setPlaybackTime] = useState<string>('00:00');
   const [isPlayingSnippet, setIsPlayingSnippet] = useState<boolean>(false);

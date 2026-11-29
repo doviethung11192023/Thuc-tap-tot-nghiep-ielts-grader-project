@@ -21,7 +21,6 @@ export const TableCompletionRenderer: React.FC<BaseRendererProps> = ({
   mode,
   userAnswers,
   onAnswerChange,
-  onSelectEvidence,
 }) => {
   const isReview = mode === 'review';
   const tableData = group.table_data;

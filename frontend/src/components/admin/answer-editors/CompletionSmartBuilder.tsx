@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { toast } from "sonner";
-import { Sparkles, HelpCircle, Plus, Trash2 } from "lucide-react";
+import { Sparkles, Plus, Trash2 } from "lucide-react";
 
 interface CompletionSmartBuilderProps {
   prompt: string;

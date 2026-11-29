@@ -22,7 +22,7 @@ export const SpeakingIntroModal: React.FC<SpeakingIntroModalProps> = ({
     if (dontShowAgain) {
       try {
         localStorage.setItem('moonlab_speaking_intro_dismissed', 'true');
-      } catch (e) {
+      } catch {
         // ignore
       }
     }

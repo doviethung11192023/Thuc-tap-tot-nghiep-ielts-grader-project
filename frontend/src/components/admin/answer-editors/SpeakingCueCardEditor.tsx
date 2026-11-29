@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Mic, Lightbulb, Volume2, Plus, Trash2 } from "lucide-react";
 
 interface SpeakingCueCardEditorProps {

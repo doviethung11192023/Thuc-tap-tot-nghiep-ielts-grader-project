@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { InlineAnnotation, CriteriaDetail, GradingResult } from "@/types";
 import { KeyPointChecklist } from "./result-extras/KeyPointChecklist";
 import { SampleEssayPanel } from "./result-extras/SampleEssayPanel";
 import { SubLevelBadge } from "./result-extras/SubLevelBadge";
-import { AlertCircle, Sparkles, TrendingUp, ChevronRight, CheckCircle2, BookOpen, Quote } from "lucide-react";
+import { AlertCircle, Sparkles, ChevronRight, CheckCircle2, BookOpen, Quote } from "lucide-react";
 import { DualEvaluationComparisonCard } from "@/components/exam/summary/DualEvaluationComparisonCard";
 
 export type CriterionTab = "OVERALL" | "TR" | "CC" | "LR" | "GRA" | "KEYPOINTS" | "SAMPLE";

@@ -2,16 +2,11 @@
 
 import React, { useState } from "react";
 import { 
-  Sparkles, 
   BookOpen, 
-  AlertTriangle, 
-  Check, 
-  HelpCircle,
-  ChevronDown,
-  Info
+  AlertTriangle
 } from "lucide-react";
 import type { CriterionScoreDetail } from "@/types";
-import { loadExpertSnippets, SnippetItem } from "@/lib/expert-snippets";
+import { loadExpertSnippets } from "@/lib/expert-snippets";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 
 interface Props {
@@ -61,7 +56,7 @@ export default function CriterionScoringPanel({
     .filter(({ crit }) => activeTaskNo === undefined || !crit.task_no || crit.task_no === activeTaskNo);
   // Autocomplete popup state for "/"
   const [activeSlashIndex, setActiveSlashIndex] = useState<number | null>(null);
-  const [slashQuery, setSlashQuery] = useState("");
+  const [, setSlashQuery] = useState("");
   const rawSnippets = loadExpertSnippets();
   const allowedBySkill =
     skill === "writing"

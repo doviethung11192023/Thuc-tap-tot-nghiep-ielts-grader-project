@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useEffect, useRef, useMemo } from "react";
+import React, { useMemo } from "react";
 import type { InlineAnnotation } from "@/types";
 
 interface EssayHighlighterProps {

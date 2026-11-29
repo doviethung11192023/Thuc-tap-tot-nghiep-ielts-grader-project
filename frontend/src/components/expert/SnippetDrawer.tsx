@@ -8,7 +8,6 @@ import {
   Trash2, 
   Download, 
   Upload, 
-  Check,
   Search
 } from "lucide-react";
 import { 
@@ -98,7 +97,7 @@ export default function SnippetDrawer({
           setSnippets(parsed);
           toast.success(`Đã nạp ${parsed.length} nhận xét mẫu thành công!`);
         }
-      } catch (err) {
+      } catch {
         toast.error("File JSON không hợp lệ");
       }
     };

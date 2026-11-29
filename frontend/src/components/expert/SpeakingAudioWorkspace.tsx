@@ -11,7 +11,6 @@ import {
   Trash2, 
   Sparkles,
   Clock,
-  CheckCircle2,
   AlertCircle
 } from "lucide-react";
 import type { WorkspaceQuestionItem, WorkspaceAnnotation } from "@/types";

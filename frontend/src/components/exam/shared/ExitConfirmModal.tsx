@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { AlertTriangle, Save, X, ArrowLeft, LogOut } from 'lucide-react';
+import { AlertTriangle, Save, X, LogOut } from 'lucide-react';
 
 interface ExitConfirmModalProps {
   isOpen: boolean;
