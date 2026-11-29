@@ -1,5 +1,5 @@
 """
-Task 2 reference flow: classify, select a band ladder, grade once, rewrite.
+Task 2 reference flow: classify, select a band ladder, grade once, apply ceilings, rewrite.
 
 The model judges against the Band Descriptors and graded examples. Tool metrics go
 in as information only. Overall band stays in code (AllAgentOutputs.overall_band).
@@ -10,22 +10,37 @@ import asyncio
 import json
 import logging
 import time
+from dataclasses import dataclass
 
 from handlers.lexical_stats import compute as compute_lexical
 from schemas.input import EssayInput
+from schemas.llm_output import AllAgentOutputs
+from schemas.task_type import TaskTypeResult
+from services.langfuse.prompt_manager import CompiledPrompt
 from services.writing.holistic_grader import grade_all_criteria
 from services.llm.prompt_builder import build_grade_prompt, get_prompt_manager
-from services.writing.reference_corpus import select_ladder
+from services.writing.reference_corpus import BandLadder, select_ladder
 from services.writing.synthesis_service import SynthesisService
 from services.writing.task_type_classifier import classify_task_type
-from settings.config import get_settings
+from services.writing.writing_band_ceilings import WritingCeilings, cap_graded_essay
 from utils.preprocessor import preprocess
 
 logger = logging.getLogger(__name__)
 
 
-async def run_task2_reference_pipeline(title: str, essay: str) -> dict:
-    started = time.perf_counter()
+@dataclass(frozen=True)
+class Task2Grading:
+    """Everything the grading stage produced, before synthesis and rewrite."""
+    task_type: TaskTypeResult
+    ladder: BandLadder
+    compiled: CompiledPrompt
+    results: AllAgentOutputs        # bands already capped by `ceilings`
+    ceilings: WritingCeilings
+
+
+async def grade_task2_with_ceilings(title: str, essay: str) -> Task2Grading:
+    """Classify, select the ladder, grade once, then apply the code-owned ceilings.
+    Shared by the pipeline and scripts/evaluate_grading_leniency.py so the eval matches production."""
     processed = await asyncio.to_thread(preprocess, EssayInput(title=title, essay=essay))
     task_type, lex_result = await asyncio.gather(
         asyncio.to_thread(classify_task_type, processed.title),
@@ -42,6 +57,15 @@ async def run_task2_reference_pipeline(title: str, essay: str) -> dict:
         task_type.task_type, task_type.classifier,
         results.ta.band, results.cc.band, results.lr.band, results.gra.band,
     )
+    # Code-owned ceilings before synthesis, so feedback and rewrite see the capped bands (spec 009).
+    ceilings = cap_graded_essay("task2", processed, results)
+    return Task2Grading(task_type, ladder, compiled, results, ceilings)
+
+
+async def run_task2_reference_pipeline(title: str, essay: str) -> dict:
+    started = time.perf_counter()
+    graded = await grade_task2_with_ceilings(title, essay)
+    task_type, ladder, compiled, results = graded.task_type, graded.ladder, graded.compiled, graded.results
 
     synthesis = SynthesisService(prompt_manager=get_prompt_manager())
     final_json = await synthesis.synthesize_and_rewrite(
@@ -56,6 +80,7 @@ async def run_task2_reference_pipeline(title: str, essay: str) -> dict:
         "reference_gaps": list(ladder.gaps),
         "model": compiled.model,
         "prompt_versions": {"grade": getattr(compiled.langfuse_prompt, "version", None)},
+        "ceilings": graded.ceilings.as_dict(),
     })
     logger.info(
         "Reference flow completed in %.1fs: overall band %.1f | references %s",

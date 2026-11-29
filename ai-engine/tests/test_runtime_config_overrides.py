@@ -12,7 +12,7 @@ from services.runtime_config import request_runtime_config as rrc
 from services.runtime_config.runtime_config_model import RuntimeConfig
 from settings.config import Settings
 
-GRADE, REWRITE, CHART, TA2 = "writing/task2/grade", "writing/task2/rewrite", "writing/task1/chart", "writing/task2/ta"
+GRADE, REWRITE, CHART, TA1 = "writing/task2/grade", "writing/task2/rewrite", "writing/task1/chart", "writing/task1/ta"
 PART1, FC = "speaking/part1/feedback", "speaking/common/fc"
 
 
@@ -31,21 +31,21 @@ def values(params):
 def test_no_override_keeps_the_old_rules():
     s = settings(rewrite_llm_model="env-rewrite", grade_llm_model="env-grade", vision_llm_model="env-vision")
     config = {"model": "lf-model", "temperature": 0.3, "max_tokens": 1234}
-    assert values(resolve_prompt_params(TA2, config, s))["model"] == ("lf-model", "langfuse")
+    assert values(resolve_prompt_params(TA1, config, s))["model"] == ("lf-model", "langfuse")
     assert values(resolve_prompt_params(REWRITE, config, s))["model"] == ("env-rewrite", "env")
     assert values(resolve_prompt_params(GRADE, config, s))["model"] == ("env-grade", "env")
     assert values(resolve_prompt_params(CHART, config, s))["model"] == ("env-vision", "env")
-    assert values(resolve_prompt_params(TA2, config, s))["temperature"] == (0.3, "langfuse")
-    assert values(resolve_prompt_params(TA2, config, s))["max_tokens"] == (1234, "langfuse")
+    assert values(resolve_prompt_params(TA1, config, s))["temperature"] == (0.3, "langfuse")
+    assert values(resolve_prompt_params(TA1, config, s))["max_tokens"] == (1234, "langfuse")
 
 
 def test_defaults_and_their_sources():
     s = settings()
-    assert values(resolve_prompt_params(TA2, {}, s)) == {
+    assert values(resolve_prompt_params(TA1, {}, s)) == {
         "model": ("qwen-flash", "default"), "temperature": (0.0, "default"), "max_tokens": (2000, "default")}
     assert values(resolve_prompt_params(REWRITE, {}, s))["max_tokens"] == (4000, "default")
     assert values(resolve_prompt_params(CHART, {}, s))["max_tokens"] == (1500, "default")
-    assert values(resolve_prompt_params(TA2, {}, settings(default_llm_model="x")))["model"] == ("x", "env")
+    assert values(resolve_prompt_params(TA1, {}, settings(default_llm_model="x")))["model"] == ("x", "env")
 
 
 def test_speaking_reports_keep_using_the_default_model_unless_overridden():
@@ -60,13 +60,13 @@ def test_app_override_wins_over_env_and_langfuse_only_for_its_step():
     rt = runtime(steps={"writing_rewrite": {"model": "app-model", "temperature": 0.0, "max_tokens": 777}})
     rewrite = values(resolve_prompt_params(REWRITE, {"model": "lf"}, s, rt))
     assert rewrite == {"model": ("app-model", "app"), "temperature": (0.0, "app"), "max_tokens": (777, "app")}
-    other = values(resolve_prompt_params(TA2, {"model": "lf"}, s, rt))
+    other = values(resolve_prompt_params(TA1, {"model": "lf"}, s, rt))
     assert other["model"] == ("lf", "langfuse")
 
 
 def test_partial_override_changes_only_the_given_fields():
     rt = runtime(steps={"writing_criteria": {"temperature": 0.5}})
-    params = values(resolve_prompt_params(TA2, {"model": "lf", "temperature": 0.1}, settings(), rt))
+    params = values(resolve_prompt_params(TA1, {"model": "lf", "temperature": 0.1}, settings(), rt))
     assert params["model"] == ("lf", "langfuse") and params["temperature"] == (0.5, "app")
 
 
@@ -95,7 +95,7 @@ def test_prompt_manager_applies_the_override_and_records_sources(manager):
         manager.get_agent_prompt("cc", title="t", essay="e")
     assert compiled.model == "app-model" and compiled.sources["model"] == "app"
     assert compiled.max_tokens == 900                      # untouched fields stay as before
-    assert rt.used_models == {"writing/task2/ta": "app-model", "writing/common/cc": "app-model"}
+    assert rt.used_models == {"writing/task1/ta": "app-model", "writing/common/cc": "app-model"}
 
 
 def test_prompt_manager_reads_override_after_the_ttl_change_only_through_the_snapshot(manager):

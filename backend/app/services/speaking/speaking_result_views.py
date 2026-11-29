@@ -148,6 +148,8 @@ def build_speaking_summary(attempt: dict[str, Any]) -> dict[str, Any]:
             "coverage": output.get("coverage"),     # trần theo số câu đã trả lời (BR-23); bài cũ: None
             "intelligibility": output.get("intelligibility"),   # trần khi âm thanh khớp kém transcript (BR-24)
             "length": output.get("length"),     # trần khi Part 2 quá ngắn hoặc cả bài quá ít từ (BR-25)
+            "fluency": output.get("fluency"),   # trần FC theo số đo âm thanh và độ ngập ngừng (BR-29)
+            "transcript_trust": output.get("transcript_trust"),  # trần LR/GRA khi Whisper nhận dạng kém tin cậy (BR-30)
         },
     }
 

@@ -6,11 +6,12 @@ import json
 from schemas.llm_output import AllAgentOutputs
 from services.langfuse.prompt_manager import CompiledPrompt
 from services.llm.llm_client import llm_extra_body, strip_markdown_fence
-from services.llm.llm_evaluator import call_llm_json, validate_criterion
+from services.llm.llm_evaluator import call_llm_json, read_task_flags, validate_criterion
 
 
 def parse_all_criteria(raw_text: str) -> AllAgentOutputs:
-    """A missing or malformed criterion raises, which sends the output back for a retry."""
+    """A missing or malformed criterion raises, which sends the output back for a retry.
+    The optional top-level `task_flags` object is kept for the code-owned ceilings (spec 009)."""
     data = json.loads(strip_markdown_fence(raw_text))
     if not isinstance(data, dict):
         raise ValueError("JSON must be an object")
@@ -22,6 +23,7 @@ def parse_all_criteria(raw_text: str) -> AllAgentOutputs:
         cc=validate_criterion(data["cc"]),
         lr=validate_criterion(data["lr"]),
         gra=validate_criterion(data["gra"]),
+        task_flags=read_task_flags(data),
     )
 
 

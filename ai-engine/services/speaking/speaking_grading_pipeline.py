@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import time
 from dataclasses import dataclass
 
@@ -122,13 +123,8 @@ def _criterion_payload(output: AgentCriterionOutput) -> dict:
 
 
 def _ielts_round(value: float) -> float:
-    whole = int(value)
-    rem = value - whole
-    if rem < 0.25:
-        return float(whole)
-    if rem < 0.75:
-        return float(whole) + 0.5
-    return float(whole) + 1.0
+    """IELTS overall rounding: .25 rounds up to .5 and .75 up to the next whole band."""
+    return math.floor(value * 2 + 0.5) / 2
 
 
 async def run_speaking_pipeline(title: str, inputs: list[SpeakingAnswerInput],
@@ -146,8 +142,8 @@ async def run_speaking_pipeline(title: str, inputs: list[SpeakingAnswerInput],
     metrics = combine_metrics(spoken)
     word_count = int(metrics.get("word_count", 0))
     comparison = combine_comparison(spoken)
-    assessment = assess_pronunciation(comparison, combine_quality(spoken),
-                                      mean_word_confidence([a.transcript for a in spoken]),
+    word_confidence = mean_word_confidence([a.transcript for a in spoken])
+    assessment = assess_pronunciation(comparison, combine_quality(spoken), word_confidence,
                                       metrics.get("pitch_range_semitones", 0.0), metrics.get("rhythm_npvi", 0.0))
     weak_words = likely_mispronounced([word for a in spoken for word in a.word_results]) \
         if assessment.phoneme_usable else []
@@ -176,7 +172,7 @@ async def run_speaking_pipeline(title: str, inputs: list[SpeakingAnswerInput],
         off_topic = len(spoken_numbers & set(fc_full.off_topic_answers))   # an off-topic answer counts as unanswered
         # before the reports, so their text matches the final bands
         ceilings = apply_ceilings({"fc": fc, "lr": lr, "gra": gra, "pr": pr}, spoken, len(answers) + len(unanswered),
-                                  off_topic, comparison, word_count)
+                                  off_topic, comparison, word_count, metrics, word_confidence)
         feedback, anchoring = build_response_feedback(
             spoken, gra_full.edits, lr_full.edits, lr_full.strength_spans + gra_full.strength_spans,
             assessment.phoneme_usable)
@@ -198,6 +194,8 @@ async def run_speaking_pipeline(title: str, inputs: list[SpeakingAnswerInput],
         "coverage": ceilings.coverage.as_dict(),
         "intelligibility": ceilings.intelligibility.as_dict(),
         "length": ceilings.length.as_dict(),
+        "fluency": ceilings.fluency.as_dict(),
+        "transcript_trust": ceilings.transcript_trust.as_dict(),
         "speech_metrics": metrics,
         "parts": parts,
         "overall": overall,

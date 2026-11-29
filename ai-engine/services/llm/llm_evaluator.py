@@ -27,6 +27,18 @@ def _parse_and_validate(raw_text: str) -> AgentCriterionOutput:
     return validate_criterion(json.loads(strip_markdown_fence(raw_text)))
 
 
+def read_task_flags(data: object) -> dict | None:
+    """The optional `task_flags` object of an LLM reply; anything that is not an object is ignored."""
+    flags = data.get("task_flags") if isinstance(data, dict) else None
+    return flags if isinstance(flags, dict) else None
+
+
+def _parse_with_task_flags(raw_text: str) -> tuple[AgentCriterionOutput, dict | None]:
+    """Task 1 TA carries `task_flags` inside its own object (validate_criterion drops unknown keys)."""
+    data = json.loads(strip_markdown_fence(raw_text))
+    return validate_criterion(data), read_task_flags(data)
+
+
 def validate_criterion(data: object) -> AgentCriterionOutput:
     """Check required keys + basic types; band snapped to [0, 9] / 0.5."""
     if not isinstance(data, dict):
@@ -121,11 +133,11 @@ async def evaluate_criterion(
 
 
 async def evaluate_all_criteria(prompts: CriterionPrompts) -> AllAgentOutputs:
-    """Run all 4 LLM calls in parallel."""
-    ta_out, cc_out, lr_out, gra_out = await asyncio.gather(
-        evaluate_criterion("ta", prompts.ta),
+    """Run all 4 LLM calls in parallel; the TA reply's `task_flags` go on the result."""
+    (ta_out, task_flags), cc_out, lr_out, gra_out = await asyncio.gather(
+        call_llm_json("ta", prompts.ta, _parse_with_task_flags, prompts.ta.model),
         evaluate_criterion("cc", prompts.cc),
         evaluate_criterion("lr", prompts.lr),
         evaluate_criterion("gra", prompts.gra),
     )
-    return AllAgentOutputs(ta=ta_out, cc=cc_out, lr=lr_out, gra=gra_out)
+    return AllAgentOutputs(ta=ta_out, cc=cc_out, lr=lr_out, gra=gra_out, task_flags=task_flags)

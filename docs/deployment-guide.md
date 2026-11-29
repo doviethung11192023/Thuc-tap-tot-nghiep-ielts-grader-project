@@ -27,6 +27,7 @@ Ký hiệu: ⛔ bỏ qua là có lỗ hổng hoặc hỏng chức năng · ⚠�
 | ⛔ `AI_ENGINE_SECRET` | Giống Core | Như trên |
 | ⛔ `ALLOW_NO_SECRET` | Không đặt / `false` | `true` mở `/grade` cho mọi người gọi được tới engine |
 | ⚠️ `CORE_API_URL` | Địa chỉ Core **trong mạng nội bộ** (vd. `http://fastapi:8000`) | Engine kéo cấu hình runtime (có API key đã giải mã) từ `/internal/ai-engine/runtime-config` |
+| ⛔ Kho tham chiếu Task 2 | Mount `${ENV_DIR}/reference_corpus` vào `/app/data/reference_corpus:ro` (đã có trong `compose.prod.yml`); dựng bằng `scripts/build_reference_corpus.py` | Từ 2026-11-30 Task 2 không còn luồng dự phòng: thiếu `references.jsonl` thì mọi bài Task 2 trả 503. Biến `WRITING_TASK2_PIPELINE` đã bỏ |
 
 ### Frontend (build-time, `frontend/.env.local` hoặc biến lúc `next build`)
 

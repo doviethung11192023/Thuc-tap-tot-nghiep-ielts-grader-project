@@ -118,6 +118,17 @@ Nhóm tải audio demo công khai của PREP (WAV 16 kHz, 73 s) và chạy qua p
 
 **Tự nêu giới hạn:** nhãn của bộ đo chưa kiểm chứng; p90 74,4 s, vượt mục tiêu 60 s.
 
+## 2a. Chặn AI chấm quá nhẹ bằng trần điểm do code đặt (🔧 2026-11-30, spec 009, BR-26 đến BR-30)
+
+- Phát hiện bằng đo, không bằng cảm giác: bộ 10 bài tự soạn (1 bài tốt và 9 bản làm hỏng có kiểm soát: cắt ngang, chỉ mở bài, dày lỗi, đảo câu, lạc đề, văn mẫu rỗng), mỗi bài có trần điểm biết trước nên không cần nhãn ngoài. Luồng đang chạy thật đạt 1/10 case: bài chỉ có mở bài 55 từ được 8.0.
+- Nguyên nhân gốc: (1) Task 2 thực tế chạy luồng legacy vì biến cấu hình mặc định `legacy`, lệch với tài liệu; (2) Writing không có trần nào do code đặt, nên LLM chấm chất lượng của mẩu đã viết rồi lấy trung bình.
+- Cách sửa giống Speaking: LLM chỉ báo sự kiện (lạc đề, thiếu kết luận/overview); code áp trần theo số từ, câu dở, chia đoạn; band tổng tính lại trong code.
+- Sau sửa (eval live 2026-11-30, sau hai lần siết: bài dở dang/không kết luận thêm trần CC 5.0; bậc r<0,8 hạ CC/LR/GRA còn 5.5, bậc r<0,3 còn 3.5; lạc đề hoàn toàn hạ CC/LR/GRA còn 3.0): mở bài 55 từ 8.0 → 3.5; bài lạc đề 6.0 → 2.0; bài 90 từ 6.0 → 4.5; bài 167 từ cắt giữa thân bài 6.0 → 5.5. Đạt **8/10** case (1/10 trước sửa; 5/10 rồi 6/10 qua hai lần siết).
+- Còn trượt: bài không kết luận 6.5 (giới hạn 6.0; LR 7, GRA 8 không bị trần); bài dày lỗi 5.5 (giới hạn 5.0, LLM vẫn nhẹ, không có trần nào áp). Bài đảo câu một đoạn đạt ở lượt này (5.5) nhưng lượt trước được 6.5 do LLM dao động, chưa phải nhờ trần.
+- Speaking: không tin tuyệt đối transcript Whisper. FC có trần theo số đo âm thanh (tỉ lệ ngắt nghỉ, độ dài cụm nói); LR/GRA có trần khi độ tin cậy nhận dạng thấp.
+
+**Tự nêu giới hạn:** ngưỡng là tạm thời, chưa có điểm giáo viên để hiệu chỉnh; bài tốt tự soạn được 9.0, có dấu hiệu chấm cao ở band trên.
+
 ## 2b. Writing Task 1: chấm theo đáp án đã duyệt, đo được hơn PREP ở số liệu (✅ code, 📏 cần đo nhiều đề, ADR-30)
 
 **Vấn đề:** model đọc ảnh mô tả biểu đồ ở mỗi lần chấm. Đọc sai một con số thì TA chấm sai mà không ai biết, và bước này chậm.

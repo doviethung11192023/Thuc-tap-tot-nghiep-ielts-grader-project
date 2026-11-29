@@ -259,7 +259,7 @@ export const SpeakingSummaryResult: React.FC<SpeakingSummaryResultProps> = ({
                   <span className="text-[11px] font-semibold text-red-100">Thang điểm 9.0</span>
                 </div>
               </div>
-              {/* Trần điểm: trả lời thiếu (BR-23), nghe không rõ (BR-24), Part 2 hoặc cả bài quá ngắn (BR-25) */}
+              {/* Trần điểm: trả lời thiếu (BR-23), nghe không rõ (BR-24), Part 2 hoặc cả bài quá ngắn (BR-25), ngập ngừng (BR-29), transcript kém tin cậy (BR-30) */}
               {speaking.coverage?.note && (
                 <p className="text-xs font-semibold text-amber-800 bg-amber-50 rounded-xl px-3 py-2 mt-4">
                   {speaking.coverage.note} Hãy trả lời đủ các câu để được chấm đầy đủ.
@@ -273,6 +273,16 @@ export const SpeakingSummaryResult: React.FC<SpeakingSummaryResultProps> = ({
               {speaking.length?.note && (
                 <p className="text-xs font-semibold text-amber-800 bg-amber-50 rounded-xl px-3 py-2 mt-3">
                   {speaking.length.note}
+                </p>
+              )}
+              {speaking.fluency?.note && (
+                <p className="text-xs font-semibold text-amber-800 bg-amber-50 rounded-xl px-3 py-2 mt-3">
+                  {speaking.fluency.note}
+                </p>
+              )}
+              {speaking.transcript_trust?.note && (
+                <p className="text-xs font-semibold text-amber-800 bg-amber-50 rounded-xl px-3 py-2 mt-3">
+                  {speaking.transcript_trust.note}
                 </p>
               )}
             </section>

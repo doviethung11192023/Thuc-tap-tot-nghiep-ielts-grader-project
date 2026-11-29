@@ -17,24 +17,25 @@ from services.langfuse.prompt_registry import (
 )
 from settings.config import get_settings
 
+# Bump when code-owned grading rules change the bands, so cached results are graded again.
+# 2: Writing band ceilings (spec 009) and Task 2 always on the reference flow.
+_CODE_RULES_VERSION = 2
 
-def prompt_names_for(task: str, task2_pipeline: str) -> list[str]:
-    shared = [PROMPT_NAMES["cc"], PROMPT_NAMES["lr"], PROMPT_NAMES["gra"]]
+
+def prompt_names_for(task: str) -> list[str]:
     if task == "task1":
-        return [TASK1_PROMPT_NAMES["ta"], *shared, REWRITE_PROMPT_NAMES["task1"], CHART_PROMPT_NAME,
-                VISUAL_CLASSIFY_PROMPT_NAME, KEYCHECK_PROMPT_NAME]
-    if task2_pipeline == "reference":
-        return [CLASSIFY_PROMPT_NAME, GRADE_PROMPT_NAME, REWRITE_PROMPT_NAMES["task2"]]
-    return [PROMPT_NAMES["ta"], *shared, CLASSIFY_PROMPT_NAME, REWRITE_PROMPT_NAMES["task2"]]
+        return [TASK1_PROMPT_NAMES["ta"], PROMPT_NAMES["cc"], PROMPT_NAMES["lr"], PROMPT_NAMES["gra"],
+                REWRITE_PROMPT_NAMES["task1"], CHART_PROMPT_NAME, VISUAL_CLASSIFY_PROMPT_NAME, KEYCHECK_PROMPT_NAME]
+    return [CLASSIFY_PROMPT_NAME, GRADE_PROMPT_NAME, REWRITE_PROMPT_NAMES["task2"]]
 
 
 def grading_fingerprint(task: str, pm: PromptManager) -> str:
     """Raises PromptFetchError when Langfuse is down: then nobody can grade, and nothing is reused."""
     s = get_settings()
-    names = prompt_names_for(task, s.writing_task2_pipeline)
+    names = prompt_names_for(task)
     setup = {
         "task": task,
-        "task2_pipeline": s.writing_task2_pipeline if task == "task2" else None,
+        "code_rules": _CODE_RULES_VERSION,
         "models": [s.default_llm_model, s.vision_llm_model, s.rewrite_llm_model, s.grade_llm_model,
                    s.essay_classifier],
         "prompts": {name: pm._fetch(name).version for name in names},

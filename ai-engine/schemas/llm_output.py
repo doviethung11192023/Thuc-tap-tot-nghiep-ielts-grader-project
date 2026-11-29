@@ -25,6 +25,9 @@ class AllAgentOutputs:
     cc: AgentCriterionOutput
     lr: AgentCriterionOutput
     gra: AgentCriterionOutput
+    # Facts only the LLM can see (off-topic, missing conclusion/overview), read by the Writing
+    # ceilings (spec 009). None when the prompt sent none or sent an invalid value.
+    task_flags: dict | None = None
 
     @property
     def overall_band(self) -> float:

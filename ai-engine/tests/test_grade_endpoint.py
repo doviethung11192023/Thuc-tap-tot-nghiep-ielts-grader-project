@@ -60,6 +60,18 @@ def test_prompt_fetch_error_maps_to_502(client, monkeypatch):
     assert "TA_TASK1" in res.json()["detail"]
 
 
+def test_missing_reference_corpus_maps_to_503(client, monkeypatch):
+    """Task 2 has no fallback flow: without the corpus the route answers 503."""
+    from services.writing.reference_corpus import ReferenceCorpusError
+
+    async def no_corpus(**kwargs):
+        raise ReferenceCorpusError("reference corpus missing")
+    monkeypatch.setattr(grading_routes, "run_grading_pipeline", no_corpus)
+    res = client.post("/grade", json={"title": "x", "essay": "Text.", "task_type": "task2"})
+    assert res.status_code == 503
+    assert "corpus" in res.json()["detail"]
+
+
 def test_wrong_secret_is_forbidden(client):
     res = client.post("/grade", json={"title": "t", "essay": "Text."}, headers={"X-AI-Engine-Secret": "nope"})
     assert res.status_code == 403

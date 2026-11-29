@@ -89,15 +89,15 @@ def build_criterion_prompts(
     processed: ProcessedEssay,
     task_type: TaskTypeResult,
     lex_result: LexicalStatsResult,
-    task: WritingTask = "task2",
+    task: WritingTask = "task1",
     visual_description: str = "",
 ) -> CriterionPrompts:
     """
-    Build one CompiledPrompt per criterion by assembling variables
-    and calling PromptManager.get_agent_prompt().
+    Build one CompiledPrompt per criterion for the Task 1 criterion agents
+    (Task 2 grades in one call, see build_grade_prompt).
 
-    Task 1: TA uses the dedicated `TA_TASK1` prompt (+ visual description);
-    CC / LR / GRA reuse the Task 2 prompts with a Task 1 context header.
+    TA uses the Task 1 prompt (+ visual description); the shared CC / LR / GRA
+    prompts get a Task 1 context header.
     """
     pm = get_prompt_manager()
     annotated_essay = format_annotated_essay(processed)

@@ -11,7 +11,7 @@ import main
 from services.langfuse import prompt_admin as pa
 from services.langfuse.prompt_registry import ALL_PROMPT_NAMES
 
-NAME = "writing/task2/ta"
+NAME = "writing/task1/ta"
 SECRET = "test-engine-secret"
 
 

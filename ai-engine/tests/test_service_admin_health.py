@@ -99,7 +99,7 @@ def test_config_sync_error_with_an_older_good_config(monkeypatch, settings):
 
 # ── effective config ─────────────────────────────────────────────────────────
 class FakeManager:
-    configs = {"writing/task2/ta": {"model": "lf-ta"}, "writing/common/cc": {"model": "lf-cc", "temperature": 0.4}}
+    configs = {"writing/task1/ta": {"model": "lf-ta"}, "writing/common/cc": {"model": "lf-cc", "temperature": 0.4}}
 
     def _fetch(self, name):
         if name == "writing/task1/keycheck":

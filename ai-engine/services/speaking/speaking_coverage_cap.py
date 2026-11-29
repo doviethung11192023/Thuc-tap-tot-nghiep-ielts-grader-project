@@ -5,13 +5,16 @@ The LLM judges only what was said, so one fluent answer out of seven would other
 full test. A rater cannot credit range or sustained speech that was never produced, so code caps
 every criterion by the share of questions that got a spoken answer on the question asked: FC names
 the off-topic answers, which count as unanswered. Code owns this ceiling, the same way it owns band P.
+
+PROVISIONAL table, tightened 2026-11-30 (spec 009): the old one let a learner answer 4 of 7
+questions and still reach 6.0, and nothing below 4.0 existed for a test answered in one question.
 """
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
 # (minimum share of questions answered, highest band allowed), highest share first.
-_CEILINGS = ((0.8, None), (0.5, 6.0), (0.25, 5.0), (0.0, 4.0))
+_CEILINGS = ((0.85, None), (0.65, 6.0), (0.45, 5.0), (0.25, 4.0), (0.0, 3.0))
 
 
 @dataclass(frozen=True)
@@ -46,6 +49,3 @@ def measure_coverage(answered: int, total: int, off_topic: int = 0) -> Coverage:
     ceiling = next(limit for floor, limit in _CEILINGS if share >= floor)
     return Coverage(answered, total, ceiling, off_topic)
 
-
-def capped(band: float, coverage: Coverage) -> float:
-    return band if coverage.max_band is None else min(band, coverage.max_band)

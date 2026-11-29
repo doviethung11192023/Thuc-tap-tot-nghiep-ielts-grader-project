@@ -63,6 +63,10 @@ export interface SpeakingAttemptSummary {
     intelligibility?: { max_band: number | null; note: string | null } | null;
     /** Trần khi Part 2 quá ngắn hoặc cả bài quá ít từ (BR-25); bài cũ: null. */
     length?: { note: string | null } | null;
+    /** Trần FC theo ngắt nghỉ, độ dài cụm nói và độ ngập ngừng (BR-29); bài cũ: null. */
+    fluency?: { note: string | null } | null;
+    /** Trần LR/GRA khi Whisper nhận dạng từ kém tin cậy (BR-30); bài cũ: null. */
+    transcript_trust?: { note: string | null } | null;
   };
 }
 

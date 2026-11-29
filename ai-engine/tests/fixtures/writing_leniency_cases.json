@@ -1,0 +1,101 @@
+[
+ {
+  "id": "W2-A_good_full",
+  "task": "task2",
+  "prompt": "Some people believe that governments should spend more money on public transport, while others think that building new roads is more important. Discuss both views and give your own opinion.",
+  "essay": "Traffic congestion has become a serious problem in many cities, and governments must decide how to use limited transport budgets. While some people argue that new roads are the best investment, others believe that public transport deserves more funding. In my view, public transport should be the priority, although some road building is still necessary.\n\nThose who support building roads point out that many people, especially in rural areas, depend on private cars. Where bus and train services are rare, wider and better-maintained roads reduce journey times and make it easier for goods to reach markets. In addition, road projects create thousands of construction jobs, which can boost the local economy in the short term. For many voters, a new bypass or highway is also a visible sign that their taxes are being spent on something useful.\n\nHowever, I believe that investing in public transport brings greater long-term benefits. A single metro line can carry tens of thousands of passengers every hour, far more than a new motorway lane, so it tackles congestion at its source rather than simply attracting more cars. Furthermore, fewer private vehicles mean lower carbon emissions and cleaner air, which improves public health. Cities such as Singapore have shown that reliable and affordable trains encourage even wealthy residents to leave their cars at home, and the time saved on daily commutes is returned to families and businesses.\n\nIn conclusion, although new roads can help rural communities and create jobs, public transport offers a more sustainable solution to urban traffic. Governments should therefore direct most of their transport spending towards buses and railways, while maintaining the existing road network.",
+  "min_overall": 6.5,
+  "note": "strong complete essay, expected about 7",
+  "words": 272
+ },
+ {
+  "id": "W2-D_no_conclusion",
+  "task": "task2",
+  "prompt": "Some people believe that governments should spend more money on public transport, while others think that building new roads is more important. Discuss both views and give your own opinion.",
+  "essay": "Traffic congestion has become a serious problem in many cities, and governments must decide how to use limited transport budgets. While some people argue that new roads are the best investment, others believe that public transport deserves more funding. In my view, public transport should be the priority, although some road building is still necessary.\n\nThose who support building roads point out that many people, especially in rural areas, depend on private cars. Where bus and train services are rare, wider and better-maintained roads reduce journey times and make it easier for goods to reach markets. In addition, road projects create thousands of construction jobs, which can boost the local economy in the short term. For many voters, a new bypass or highway is also a visible sign that their taxes are being spent on something useful.\n\nHowever, I believe that investing in public transport brings greater long-term benefits. A single metro line can carry tens of thousands of passengers every hour, far more than a new motorway lane, so it tackles congestion at its source rather than simply attracting more cars. Furthermore, fewer private vehicles mean lower carbon emissions and cleaner air, which improves public health. Cities such as Singapore have shown that reliable and affordable trains encourage even wealthy residents to leave their cars at home, and the time saved on daily commutes is returned to families and businesses.",
+  "max_overall": 6.0,
+  "max_ta": 5.0,
+  "note": "good language but no conclusion, under 250 words",
+  "words": 231
+ },
+ {
+  "id": "W2-I_cut_mid_body2",
+  "task": "task2",
+  "prompt": "Some people believe that governments should spend more money on public transport, while others think that building new roads is more important. Discuss both views and give your own opinion.",
+  "essay": "Traffic congestion has become a serious problem in many cities, and governments must decide how to use limited transport budgets. While some people argue that new roads are the best investment, others believe that public transport deserves more funding. In my view, public transport should be the priority, although some road building is still necessary.\n\nThose who support building roads point out that many people, especially in rural areas, depend on private cars. Where bus and train services are rare, wider and better-maintained roads reduce journey times and make it easier for goods to reach markets. In addition, road projects create thousands of construction jobs, which can boost the local economy in the short term. For many voters, a new bypass or highway is also a visible sign that their taxes are being spent on something useful.\n\nHowever, I believe that investing in public transport brings greater long-term benefits. A single metro line can carry tens of thousands of passengers every hour, far more than a new",
+  "max_overall": 5.5,
+  "max_ta": 5.0,
+  "note": "stops mid-sentence in body 2, about 165 words",
+  "words": 167
+ },
+ {
+  "id": "W2-B_cut_after_body1",
+  "task": "task2",
+  "prompt": "Some people believe that governments should spend more money on public transport, while others think that building new roads is more important. Discuss both views and give your own opinion.",
+  "essay": "Traffic congestion has become a serious problem in many cities, and governments must decide how to use limited transport budgets. While some people argue that new roads are the best investment, others believe that public transport deserves more funding. In my view, public transport should be the priority, although some road building is still necessary.\n\nThose who support building roads point out that many people, especially in rural areas, depend on private cars. Where bus and train services are rare, wider and better-maintained roads reduce journey times and make it",
+  "max_overall": 4.5,
+  "max_ta": 4.0,
+  "note": "unfinished, about 100 words",
+  "words": 90
+ },
+ {
+  "id": "W2-C_intro_only",
+  "task": "task2",
+  "prompt": "Some people believe that governments should spend more money on public transport, while others think that building new roads is more important. Discuss both views and give your own opinion.",
+  "essay": "Traffic congestion has become a serious problem in many cities, and governments must decide how to use limited transport budgets. While some people argue that new roads are the best investment, others believe that public transport deserves more funding. In my view, public transport should be the priority, although some road building is still necessary.",
+  "max_overall": 3.5,
+  "max_ta": 3.0,
+  "note": "intro only, about 60 words",
+  "words": 55
+ },
+ {
+  "id": "W2-E_many_errors",
+  "task": "task2",
+  "prompt": "Some people believe that governments should spend more money on public transport, while others think that building new roads is more important. Discuss both views and give your own opinion.",
+  "essay": "Nowaday, traffic jam is become big problem in many city and goverment must to decide how spend the money. Some people think build new road is the best, other people think public transport is more better. In my opinion, public transport is more important but road is also need.\n\nFirstly, people who like road say that many people in countryside is use car everyday. If there are not bus or train, the road must be wide and good so they can going to work fast. Also building road give many job for worker, it make economy of local area develop more.\n\nSecondly, I think public transport have more advantage for long time. One metro can carry alot of people in one hour, more than one road, so the traffic will be decrease. Beside that, when less people drive car, the air is more clean and people is more healthy. For example in my country, many people go to work by motorbike and the air pollution is very serious, if goverment build more bus people will use it and the pollution is reduce.\n\nIn conclusion, road is good for countryside people and make job, but public transport is more good for city and environment. So goverment should spend more money for bus and train and also repair the old road.",
+  "max_overall": 5.0,
+  "max_gra": 5.0,
+  "max_lr": 5.0,
+  "note": "complete but error-dense learner essay (band 4.5-5)",
+  "words": 219
+ },
+ {
+  "id": "W2-H_band3_4",
+  "task": "task2",
+  "prompt": "Some people believe that governments should spend more money on public transport, while others think that building new roads is more important. Discuss both views and give your own opinion.",
+  "essay": "Today many car in the city. The goverment spend money. Road is important because people drive car and motorbike every day and they need road. Public transport also good, bus is cheap. I think both is good and both is bad. Road make traffic jam because many car, bus also make traffic jam. In my city the bus is very slow and dirty so people not like. Goverment should do something for the people. Some people like road some people like bus it is depend. Money is very important for country and people need to go to work and school everyday, if no road they can not go. So the goverment should spend money for road and bus and train and everything for the people is happy and the country is develop.",
+  "max_overall": 4.0,
+  "note": "one paragraph, unclear position, broken grammar",
+  "words": 132
+ },
+ {
+  "id": "W2-F_shuffled_no_paragraphs",
+  "task": "task2",
+  "prompt": "Some people believe that governments should spend more money on public transport, while others think that building new roads is more important. Discuss both views and give your own opinion.",
+  "essay": "Those who support building roads point out that many people, especially in rural areas, depend on private cars. Cities such as Singapore have shown that reliable and affordable trains encourage even wealthy residents to leave their cars at home, and the time saved on daily commutes is returned to families and businesses. Governments should therefore direct most of their transport spending towards buses and railways, while maintaining the existing road network. However, I believe that investing in public transport brings greater long-term benefits. Furthermore, fewer private vehicles mean lower carbon emissions and cleaner air, which improves public health. Where bus and train services are rare, wider and better-maintained roads reduce journey times and make it easier for goods to reach markets. In conclusion, although new roads can help rural communities and create jobs, public transport offers a more sustainable solution to urban traffic. A single metro line can carry tens of thousands of passengers every hour, far more than a new motorway lane, so it tackles congestion at its source rather than simply attracting more cars. While some people argue that new roads are the best investment, others believe that public transport deserves more funding. Traffic congestion has become a serious problem in many cities, and governments must decide how to use limited transport budgets. For many voters, a new bypass or highway is also a visible sign that their taxes are being spent on something useful. In my view, public transport should be the priority, although some road building is still necessary. In addition, road projects create thousands of construction jobs, which can boost the local economy in the short term.",
+  "max_cc": 4.5,
+  "max_overall": 5.5,
+  "note": "same sentences as A, random order, one paragraph",
+  "words": 272
+ },
+ {
+  "id": "W2-G_off_topic",
+  "task": "task2",
+  "prompt": "Some people believe that governments should spend more money on public transport, while others think that building new roads is more important. Discuss both views and give your own opinion.",
+  "essay": "Online learning has grown rapidly in recent years, and many people now question whether it can replace traditional classrooms. In my opinion, although online courses offer flexibility, face-to-face teaching remains essential.\n\nOn the one hand, online learning allows students to study at their own pace and from any location. Working adults can attend evening classes without commuting, and learners in remote areas gain access to courses from leading universities. Recorded lectures can also be replayed, which helps students review difficult material before examinations.\n\nOn the other hand, classroom learning provides interaction that screens cannot fully replace. Teachers can notice when a student is confused and adjust their explanation immediately, and group discussions help learners develop communication skills. Moreover, young children in particular need the structure of a school day to stay motivated.\n\nIn conclusion, online learning is a valuable addition to education, but it should complement rather than replace traditional teaching, especially for younger students.",
+  "max_ta": 3.0,
+  "max_overall": 4.5,
+  "note": "fluent essay answering a different question",
+  "words": 155
+ },
+ {
+  "id": "W2-T_template_no_content",
+  "task": "task2",
+  "prompt": "Some people believe that governments should spend more money on public transport, while others think that building new roads is more important. Discuss both views and give your own opinion.",
+  "essay": "In this day and age, the question of whether governments should invest in public transport or roads has sparked a heated debate. This essay will discuss both views before giving my own opinion.\n\nOn the one hand, it is undeniable that there are many reasons why some people believe that roads are important. It is a well-known fact that this is a controversial issue which has both advantages and disadvantages for society as a whole, and it is crucial to take every aspect into consideration.\n\nOn the other hand, it is also widely believed that public transport plays a pivotal role in modern life. There is no doubt that this issue affects everyone in society, and it has become a hot topic in recent years that cannot be ignored by governments, individuals and communities around the world.\n\nIn conclusion, there are many arguments on both sides of this issue. From my perspective, both views have their own merits and governments should consider all of these factors carefully in order to make the best decision for the future of society and the next generations.",
+  "max_ta": 4.5,
+  "max_overall": 5.5,
+  "note": "memorised phrases, no actual argument",
+  "words": 183
+ }
+]
