@@ -148,3 +148,25 @@ def test_no_conclusion_cc_ceiling_loses_to_a_stricter_word_tier():
 
 def test_no_ceiling_for_a_complete_essay():
     assert measure_writing_ceilings("task2", 280, 4, FINISHED, {"off_topic": "no", "has_conclusion": True}).as_dict() == []
+
+
+# ── Paragraphs separated by a single Enter still count as paragraphs ──────────
+def _processed(essay: str):
+    from schemas.input import EssayInput
+    from utils.preprocessor import preprocess
+    return preprocess(EssayInput(title="Some prompt", essay=essay))
+
+
+def test_single_newline_paragraphs_are_counted():
+    from services.writing.writing_band_ceilings import visible_paragraph_count
+    body = ("Word " * 40).strip() + "."
+    essay = "\n".join([body, body, body])          # one Enter between paragraphs, no blank line
+    processed = _processed(essay)
+    assert len(processed.paragraphs) == 1             # the preprocessor sees one block
+    assert visible_paragraph_count(processed) == 3    # the learner sees three paragraphs
+
+
+def test_one_block_without_line_breaks_stays_one_paragraph():
+    from services.writing.writing_band_ceilings import visible_paragraph_count
+    processed = _processed(("Word " * 120).strip() + ".")
+    assert visible_paragraph_count(processed) == 1

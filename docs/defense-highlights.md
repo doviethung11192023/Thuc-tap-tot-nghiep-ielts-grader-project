@@ -127,7 +127,9 @@ Nhóm tải audio demo công khai của PREP (WAV 16 kHz, 73 s) và chạy qua p
 - Còn trượt: bài không kết luận 6.5 (giới hạn 6.0; LR 7, GRA 8 không bị trần); bài dày lỗi 5.5 (giới hạn 5.0, LLM vẫn nhẹ, không có trần nào áp). Bài đảo câu một đoạn đạt ở lượt này (5.5) nhưng lượt trước được 6.5 do LLM dao động, chưa phải nhờ trần.
 - Speaking: không tin tuyệt đối transcript Whisper. FC có trần theo số đo âm thanh (tỉ lệ ngắt nghỉ, độ dài cụm nói); LR/GRA có trần khi độ tin cậy nhận dạng thấp.
 
-**Tự nêu giới hạn:** ngưỡng là tạm thời, chưa có điểm giáo viên để hiệu chỉnh; bài tốt tự soạn được 9.0, có dấu hiệu chấm cao ở band trên.
+- Kiểm chiều ngược lại trên 12 bài thi mẫu chính thức có điểm giám khảo (band 4–8.5, 2026-11-30): AI vẫn chấm **thấp hơn** giám khảo, lệch −1,00 band, MAE 1,00 (trước khi có trần: −0,96 / 1,04). Trần mới không làm lệch thêm, và cũng không có dấu hiệu AI chấm cao ở band trên. Task 1 lệch nhiều nhất (−1,21), band 7–8.5 bị chấm thấp 1,5–2,5.
+
+**Tự nêu giới hạn:** ngưỡng là tạm thời, chưa có điểm giáo viên để hiệu chỉnh. Bài tốt tự soạn được 9.0, nhưng đó là một bài, trái với kết quả trên bộ thi mẫu. Transcript bộ thi mẫu do AI chép từ chữ viết tay, chưa được giáo viên kiểm lại (2 bài mất dấu xuống dòng).
 
 ## 2b. Writing Task 1: chấm theo đáp án đã duyệt, đo được hơn PREP ở số liệu (✅ code, 📏 cần đo nhiều đề, ADR-30)
 

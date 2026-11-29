@@ -161,8 +161,16 @@ def apply_writing_ceilings(outputs: AllAgentOutputs, ceilings: WritingCeilings) 
                                  for item in ceilings.items))
 
 
+def visible_paragraph_count(processed: ProcessedEssay) -> int:
+    """Paragraphs as the learner sees them. The preprocessor splits only on blank lines, but many
+    learners press Enter once between paragraphs; counting non-empty lines too keeps the
+    single-paragraph ceiling from capping an essay that is visibly paragraphed."""
+    lines = [line for line in processed.essay_raw.splitlines() if line.strip()]
+    return max(len(processed.paragraphs), len(lines))
+
+
 def cap_graded_essay(task: str, processed: ProcessedEssay, outputs: AllAgentOutputs) -> WritingCeilings:
     """Pipeline entry: measure from the preprocessed essay and the LLM flags, then cap `outputs`."""
-    ceilings = measure_writing_ceilings(task, processed.word_count, len(processed.paragraphs),
+    ceilings = measure_writing_ceilings(task, processed.word_count, visible_paragraph_count(processed),
                                         processed.essay_raw, outputs.task_flags)
     return apply_writing_ceilings(outputs, ceilings)
