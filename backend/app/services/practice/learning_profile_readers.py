@@ -82,7 +82,7 @@ def published_tests() -> list[dict[str, Any]]:
     rows = (
         db()
         .table("tests")
-        .select("id, title, skill, duration_minutes, difficulty, source_name, allowed_mode")
+        .select("id, title, skill, duration_minutes, difficulty, source_name, allowed_mode, is_placement")
         .eq("status", "published")
         .execute()
         .data
@@ -126,6 +126,7 @@ def published_tests() -> list[dict[str, Any]]:
             "difficulty": r.get("difficulty") or "medium",
             "source_name": r.get("source_name") or "",
             "allowed_mode": r.get("allowed_mode") or "both",
+            "is_placement": bool(r.get("is_placement", False)),
             "question_types": sorted(qtypes_by_test.get(r["id"], set())),
             "question_type_counts": qtype_counts_by_test.get(r["id"], {}),
             "total_questions": total_q_by_test.get(r["id"], 0),
@@ -139,7 +140,9 @@ def learner_goal_row(user_id: str) -> dict[str, Any]:
     if not _valid_uuids([user_id]):
         return {}
     rows = db().table("learner_profiles").select(
-        "input_band, target_overall, target_listening, target_reading, target_writing, target_speaking, test_date"
+        "input_band, baseline_source, baseline_listening, baseline_reading, baseline_writing, baseline_speaking, "
+        "baseline_verified_at, baseline_verified_by, target_overall, target_listening, target_reading, "
+        "target_writing, target_speaking, test_date"
     ).eq("user_id", user_id).execute().data
     return rows[0] if rows else {}
 

@@ -13,26 +13,27 @@ from app.core.domain_errors import ForbiddenError, InvalidRequestError
 
 from app.db.supabase import db
 
-GOAL_FIELDS = ("input_band", "target_overall", "target_listening", "target_reading", "target_writing", "target_speaking", "test_date")
-BAND_GOAL_FIELDS = ("input_band", "target_overall", "target_listening", "target_reading", "target_writing", "target_speaking")
+GOAL_FIELDS = (
+    "input_band", "baseline_source", "baseline_listening", "baseline_reading",
+    "baseline_writing", "baseline_speaking", "baseline_verified_at",
+    "target_overall", "target_listening", "target_reading", "target_writing", "target_speaking", "test_date",
+)
+STUDENT_EDITABLE_BAND_FIELDS = ("target_overall", "target_listening", "target_reading", "target_writing", "target_speaking")
 VN_TZ = timezone(timedelta(hours=7))
 
 
 def _validate_goal_payload(goals: dict[str, Any]) -> dict[str, Any]:
-    """Kiểm duyệt chặt band (bội 0.5, chống hack huy hiệu) và ngày thi hợp lệ (GMT+7)."""
+    """Kiểm duyệt band mục tiêu (bội 0.5) và ngày thi hợp lệ (GMT+7); input_band không do Học viên tự chỉnh."""
     payload: dict[str, Any] = {}
-    for k in BAND_GOAL_FIELDS:
+    for k in STUDENT_EDITABLE_BAND_FIELDS:
         if k not in goals or goals[k] is None:
             continue
         raw = float(goals[k])
         if not math.isfinite(raw):
             raise InvalidRequestError(f"Giá trị {k} không hợp lệ")
-        lo = 1.0 if k == "input_band" else 4.0
-        if raw < lo or raw > 9.0:
-            raise InvalidRequestError(f"{k} phải nằm trong khoảng {lo:.1f} đến 9.0")
+        if raw < 4.0 or raw > 9.0:
+            raise InvalidRequestError(f"{k} phải nằm trong khoảng 4.0 đến 9.0")
         payload[k] = round(raw * 2.0) / 2.0
-    if "input_band" in payload and "target_overall" in payload and payload["target_overall"] < payload["input_band"]:
-        raise InvalidRequestError("Mục tiêu tổng (target_overall) không thể thấp hơn trình độ đầu vào (input_band)")
     if "test_date" in goals and goals["test_date"] is not None:
         raw_d = str(goals["test_date"]).strip()
         if raw_d == "":

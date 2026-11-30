@@ -21,7 +21,6 @@ router = APIRouter()
 
 
 class GoalUpdateRequest(BaseModel):
-    input_band: Optional[float] = Field(default=None, ge=1.0, le=9.0)
     target_overall: Optional[float] = Field(default=None, ge=4.0, le=9.0)
     target_listening: Optional[float] = Field(default=None, ge=4.0, le=9.0)
     target_reading: Optional[float] = Field(default=None, ge=4.0, le=9.0)
@@ -72,8 +71,8 @@ def get_learning_profile_test_practice(current_user: User = Depends(get_current_
 
 @router.put("/learning-profile/goals")
 def update_student_goals(req: GoalUpdateRequest, current_user: User = Depends(get_current_user)):
-    """Cập nhật band mục tiêu và ngày thi dự kiến."""
-    payload = {f: getattr(req, f) for f in ("input_band", "target_overall", "target_listening", "target_reading",
+    """Cập nhật band mục tiêu và ngày thi dự kiến (baseline đầu vào chỉ đo từ dữ liệu)."""
+    payload = {f: getattr(req, f) for f in ("target_overall", "target_listening", "target_reading",
                                             "target_writing", "target_speaking", "test_date")
                if getattr(req, f) is not None}
     saved = save_goals(current_user.id, payload)

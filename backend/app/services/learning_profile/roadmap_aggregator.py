@@ -9,6 +9,7 @@ from .common import (
     round_to_ielts_band,
     to_vn_date_str,
 )
+from .baseline_service import is_verified_baseline
 from .roadmap_matcher import resolve_exam_phase, select_smart_practice_trio
 from .roadmap_strategies import get_strategy_for_weakness
 from .valid_study_day import is_valid_scored_band_attempt, is_valid_study_attempt
@@ -136,7 +137,18 @@ def compute_personalized_roadmap(
     quality_map: Optional[Dict[str, Dict[str, int]]] = None,
 ) -> Dict[str, Any]:
     cfg = get_roadmap_config_cached()
-    input_band = round_to_ielts_band(goal["input_band"])
+    has_explicit_source = "baseline_source" in goal
+    raw_input = goal.get("input_band")
+    verified_input = (
+        round_to_ielts_band(float(raw_input))
+        if (
+            raw_input is not None
+            and float(raw_input) > 0
+            and (not has_explicit_source or is_verified_baseline(goal.get("baseline_source")))
+        )
+        else None
+    )
+    input_band = verified_input if verified_input is not None else 4.0
     skill_diagnostics: Dict[str, Dict[str, Any]] = {}
     ranked_skills: List[Tuple[int, float, float, int, str]] = []
 
@@ -157,7 +169,9 @@ def compute_personalized_roadmap(
                 conf_label = "Chuẩn Thi Thử (Mock)" if conf == "high" else "Ước lượng Luyện tập"
                 unmeasured = False
             else:
-                cur_band, conf, conf_label = input_band, "insufficient", "Cần làm bài Chẩn đoán"
+                sk_base = goal.get(f"baseline_{sk}") if is_verified_baseline(goal.get("baseline_source")) else None
+                cur_band = round_to_ielts_band(float(sk_base)) if (sk_base is not None and float(sk_base) > 0) else input_band
+                conf, conf_label = "insufficient", "Cần làm bài Chẩn đoán"
                 unmeasured = True
         elif mocks:
             cur_band = round_to_ielts_band(sum(float(a["band"]) for a in mocks[:cfg["mock_window"]]) / len(mocks[:cfg["mock_window"]]))
@@ -168,7 +182,9 @@ def compute_personalized_roadmap(
             conf, conf_label = "low", "Ước lượng Luyện tập"
             unmeasured = False
         else:
-            cur_band, conf, conf_label = input_band, "insufficient", "Cần làm bài Chẩn đoán"
+            sk_base = goal.get(f"baseline_{sk}") if is_verified_baseline(goal.get("baseline_source")) else None
+            cur_band = round_to_ielts_band(float(sk_base)) if (sk_base is not None and float(sk_base) > 0) else input_band
+            conf, conf_label = "insufficient", "Cần làm bài Chẩn đoán"
             unmeasured = True
 
         t_band = round_to_ielts_band(float(goal.get(f"target_{sk}") or goal["target_overall"]))

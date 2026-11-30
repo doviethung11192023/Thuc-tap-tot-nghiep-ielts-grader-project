@@ -3,11 +3,12 @@ import json
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request, status
+from pydantic import BaseModel, Field
 
 from app.core.security import User, require_admin
 from app.schemas.admin import AdminAssignReviewRequest, AdminCreateAdminRequest, UserStatusUpdate
 from app.schemas.expert import AdminCreateExpertRequest, AdminWaivePenaltyRequest
-from app.services.admin import expert_kpi_service, learner_audit_service, learner_audit_trace, staff_accounts, system_statistics, user_admin
+from app.services.admin import expert_kpi_service, learner_audit_service, learner_audit_trace, learner_baseline_admin, staff_accounts, system_statistics, user_admin
 from app.services.expert.admin_review_dispatch_service import (
     admin_assign_review_request,
     list_admin_reviews,
@@ -129,10 +130,33 @@ def get_admin_learners_analytics(
     return {"meta": {"code": 200}, "data": learner_audit_service.list_learners_analytics(page, limit, search)}
 
 
+class LearnerBaselineCalibrateRequest(BaseModel):
+    mode: str = Field(..., description="sync_br12 | set_verified | reset_unmeasured")
+    input_band: Optional[float] = Field(default=None, ge=1.0, le=9.0)
+    reason: str = Field(..., min_length=5, max_length=500)
+
+
 @router.get("/learners/{user_id}/audit")
 def get_admin_learner_audit(user_id: str, current_user: User = Depends(require_admin)):
     """Hồ sơ Minh chứng Trắng 360° cho mọi số liệu hiển thị của một học viên."""
     return {"meta": {"code": 200}, "data": learner_audit_trace.get_learner_whitebox_audit(user_id)}
+
+
+@router.put("/learners/{user_id}/baseline")
+def calibrate_admin_learner_baseline(
+    user_id: str,
+    payload: LearnerBaselineCalibrateRequest,
+    current_user: User = Depends(require_admin),
+):
+    """Admin đồng bộ hoặc xác thực lại trình độ đầu vào (Baseline Provenance) kèm Audit Log."""
+    data = learner_baseline_admin.calibrate_learner_baseline(
+        admin_id=current_user.id,
+        user_id=user_id,
+        mode=payload.mode,
+        reason=payload.reason,
+        input_band=payload.input_band,
+    )
+    return {"meta": {"code": 200, "message": "Đã hiệu chỉnh Baseline đầu vào thành công"}, "data": data}
 
 
 @router.get("/experts/performance")

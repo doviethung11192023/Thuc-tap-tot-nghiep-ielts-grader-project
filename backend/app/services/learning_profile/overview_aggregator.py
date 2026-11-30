@@ -12,6 +12,11 @@ from .common import (
     round_to_ielts_band,
     to_vn_date_str,
 )
+from .baseline_service import (
+    compute_placement_eligibility,
+    is_verified_baseline,
+    resolve_effective_baseline,
+)
 from .roadmap_aggregator import compute_personalized_roadmap
 from .monthly_aggregator import compute_monthly_progression
 from .adaptive_streak_service import compute_adaptive_streak
@@ -60,6 +65,12 @@ def compute_learning_profile_overview(user_id: str) -> Dict[str, Any]:
     l_score, r_score, w_score, s_score = (cb[s]["band"] or 0.0 for s in SKILLS)
     predicted_band = cb["overall"]
 
+    had_raw_source = "baseline_source" in goal
+    goal = resolve_effective_baseline(user_id, goal, enriched_attempts, cb, quality_map)
+    can_retake_placement = bool(goal.get("placement_enabled", True))
+    if had_raw_source:
+        can_retake_placement, _, _ = compute_placement_eligibility(user_id, goal)
+
     roadmap_bundle = compute_personalized_roadmap(user_id, enriched_attempts, goal, current_bands=cb, quality_map=quality_map)
     monthly_bundle = compute_monthly_progression(user_id, enriched_attempts, daily_minutes, goal, quality_map=quality_map)
     sk_diag = roadmap_bundle["skill_diagnostics"]
@@ -83,8 +94,14 @@ def compute_learning_profile_overview(user_id: str) -> Dict[str, Any]:
     waiting_expert_total = sum(d["waiting_expert_count"] for d in sk_diag.values())
 
     prog_pct = 0
-    if predicted_band is not None and goal["target_overall"] > goal["input_band"]:
-        prog_pct = min(100, max(0, round(((predicted_band - goal["input_band"]) / (goal["target_overall"] - goal["input_band"])) * 100)))
+    if (
+        predicted_band is not None
+        and is_verified_baseline(goal.get("baseline_source"))
+        and goal.get("input_band") is not None
+        and goal["target_overall"] > float(goal["input_band"])
+    ):
+        inp_val = float(goal["input_band"])
+        prog_pct = min(100, max(0, round(((predicted_band - inp_val) / (goal["target_overall"] - inp_val)) * 100)))
 
     all_dates = [
         d for d in (
@@ -182,7 +199,16 @@ def compute_learning_profile_overview(user_id: str) -> Dict[str, Any]:
         },
         "recent_submissions": recent_submissions,
         "goals": {
-            "input_band": goal["input_band"], "predicted_band": predicted_band,
+            "input_band": goal.get("input_band"), "predicted_band": predicted_band,
+            "baseline_source": goal.get("baseline_source", "unmeasured"),
+            "baseline_verified_at": goal.get("baseline_verified_at"),
+            "baseline_listening": goal.get("baseline_listening"),
+            "baseline_reading": goal.get("baseline_reading"),
+            "baseline_writing": goal.get("baseline_writing"),
+            "baseline_speaking": goal.get("baseline_speaking"),
+            "baseline_needs_calibration": bool(goal.get("baseline_needs_calibration", True)),
+            "placement_enabled": bool(goal.get("placement_enabled", True)),
+            "can_retake_placement": can_retake_placement,
             "target_band": goal["target_overall"],
             "target_listening": goal.get("target_listening", goal["target_overall"]),
             "target_reading": goal.get("target_reading", goal["target_overall"]),

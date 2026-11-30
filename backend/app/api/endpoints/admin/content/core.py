@@ -18,6 +18,11 @@ from app.services.expert.expert_policy_config import (
     DEFAULT_EXPERT_RPS_CONFIG,
     validate_expert_setting,
 )
+from app.services.learning_profile.baseline_service import (
+    DEFAULT_PLACEMENT_CONFIG,
+    invalidate_placement_config_cache,
+    validate_placement_config,
+)
 from app.services.learning_profile.common import clear_all_profile_cache
 from app.services.learning_profile.gamification_config import DEFAULT_LEARNER_GAMIFICATION_CONFIG
 from app.services.practice.learning_profile_readers import DEFAULT_ROADMAP_CONFIG
@@ -29,6 +34,7 @@ from app.services.tutor.tutor_config_store import (
 
 ALLOWED_UPSERT_SETTINGS = {
     "roadmap_config",
+    "placement_config",
     "ai_tutor_config",
     "expert_completeness_rules",
     "expert_rps_config",
@@ -38,6 +44,7 @@ ALLOWED_UPSERT_SETTINGS = {
 }
 _DEFAULT_SETTINGS_INJECT: tuple[tuple[str, dict, str], ...] = (
     ("roadmap_config", DEFAULT_ROADMAP_CONFIG, "Tham số cá nhân hóa lộ trình học tập"),
+    ("placement_config", DEFAULT_PLACEMENT_CONFIG, "Cấu hình kiểm tra đầu vào nhanh (Quick Placement) và khóa Baseline"),
     ("ai_tutor_config", DEFAULT_AI_TUTOR_CONFIG, "Cấu hình Trợ lý AI luyện tập Reading/Listening"),
     ("expert_completeness_rules", DEFAULT_EXPERT_COMPLETENESS_RULES, "Ngưỡng kiểm tra độ đầy đủ bài chấm Chuyên gia (Pillar 1)"),
     ("expert_rps_config", DEFAULT_EXPERT_RPS_CONFIG, "Trọng số & ngưỡng hạng Review Performance Score 30 ngày (Pillar 2)"),
@@ -201,6 +208,8 @@ def _save_system_setting(key: str, data: SystemSettingUpdate, current_user: User
     try:
         if key == "ai_tutor_config":
             value = validate_tutor_config(data.value)
+        elif key == "placement_config":
+            value = validate_placement_config(data.value)
         elif key in ("expert_completeness_rules", "expert_cooldown_min_active_pool"):
             value = validate_expert_setting(key, data.value)
         else:
@@ -216,8 +225,10 @@ def _save_system_setting(key: str, data: SystemSettingUpdate, current_user: User
     res = db().table("system_settings").upsert({"key": key, **payload}).execute()
     if not res.data:
         raise HTTPException(status_code=500, detail="Không thể lưu cấu hình")
-    if key in ("roadmap_config", "learner_gamification_config"):
+    if key in ("roadmap_config", "learner_gamification_config", "placement_config"):
         clear_all_profile_cache()
+    if key == "placement_config":
+        invalidate_placement_config_cache()
     before_val = {"value": existing[0]["value"]} if existing else None
     if key == "ai_tutor_config":
         invalidate_tutor_config_cache()
@@ -229,7 +240,7 @@ def _save_system_setting(key: str, data: SystemSettingUpdate, current_user: User
             before=before_val,
             after={"model": value.get("primary_model"), "enabled": value.get("enabled"), "hourly_quota": value.get("hourly_quota")},
         )
-    elif key in ("expert_completeness_rules", "expert_rps_config", "expert_penalty_config", "expert_cooldown_min_active_pool", "learner_gamification_config"):
+    elif key in ("expert_completeness_rules", "expert_rps_config", "expert_penalty_config", "expert_cooldown_min_active_pool", "learner_gamification_config", "placement_config"):
         write_audit(str(current_user.id), f"update_{key}", "system_settings", key, before=before_val, after=value)
     else:
         write_audit(

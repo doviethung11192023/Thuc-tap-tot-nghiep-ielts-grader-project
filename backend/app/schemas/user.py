@@ -51,6 +51,12 @@ class LearnerGoalUpdate(BaseModel):
 class LearnerGoalResponse(BaseModel):
     user_id: str
     input_band: Optional[float] = None
+    baseline_source: Optional[str] = None
+    baseline_listening: Optional[float] = None
+    baseline_reading: Optional[float] = None
+    baseline_writing: Optional[float] = None
+    baseline_speaking: Optional[float] = None
+    baseline_verified_at: Optional[datetime] = None
     target_overall: Optional[float] = None
     target_listening: Optional[float] = None
     target_reading: Optional[float] = None
