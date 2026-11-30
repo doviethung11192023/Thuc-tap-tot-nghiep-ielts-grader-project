@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { Award, BookOpen, Camera, Clock, Flame, Loader2, Medal, Mic } from 'lucide-react';
 import type { User } from '@/types';
 import type { AdaptiveStreakData, LearnerBadgesData } from '@/types/learning-profile';
+import { AchievementBadgeIcon } from '@/components/learning-profile/AchievementBadgeIcon';
+import { BadgeQuickPickerPopover } from './BadgeQuickPickerPopover';
 
 export interface ProfileAchievementStats {
   totalCompleted: number;
@@ -21,6 +23,7 @@ interface ProfileStatsSidebarProps {
   onToggleVoiceConsent: () => void;
   streak?: AdaptiveStreakData;
   badges?: LearnerBadgesData;
+  onBadgesUpdated?: (next: LearnerBadgesData) => void;
 }
 
 export function ProfileStatsSidebar({
@@ -32,8 +35,11 @@ export function ProfileStatsSidebar({
   onToggleVoiceConsent,
   streak,
   badges,
+  onBadgesUpdated,
 }: ProfileStatsSidebarProps) {
   const initial = user.full_name ? user.full_name.charAt(0).toUpperCase() : 'U';
+  const equippedBadge = badges?.equipped_badge;
+  const unlockedBadges = badges?.badges.filter((b) => b.unlocked) || [];
 
   return (
     <div className="space-y-6">
@@ -46,13 +52,27 @@ export function ProfileStatsSidebar({
             <Camera className="w-6 h-6 text-white" />
           </div>
         </div>
-        <h2 className="text-lg font-bold text-zinc-900">{user.full_name || 'Học viên'}</h2>
+        <div className="inline-flex items-center justify-center gap-2 flex-wrap">
+          <h2 className="text-lg font-bold text-zinc-900">{user.full_name || 'Học viên'}</h2>
+          {equippedBadge && (
+            <span data-testid="profile-equipped-badge" className="inline-flex items-center">
+              <AchievementBadgeIcon
+                badgeId={equippedBadge.id}
+                size={24}
+                surface="light"
+                title={`Huy hiệu đang ghim: ${equippedBadge.title}`}
+              />
+            </span>
+          )}
+        </div>
         <p className="text-sm text-zinc-500">{user.email}</p>
 
         <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 bg-[#932120]/10 text-[#932120] text-xs font-bold rounded-full capitalize">
           <span className="w-2 h-2 rounded-full bg-[#932120]" />
           {user.role} Active
         </div>
+
+        {badges && <BadgeQuickPickerPopover badges={badges} onBadgesUpdated={onBadgesUpdated} />}
       </div>
 
       <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
@@ -100,13 +120,28 @@ export function ProfileStatsSidebar({
                     </div>
                   )}
                   {badges && (
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="flex items-center gap-2 text-zinc-600">
-                        <Medal className="w-4 h-4 text-amber-500" /> Huy hiệu đạt được
-                      </span>
-                      <Link href="/learning-profile" className="font-bold text-zinc-900 hover:text-[#932120] underline-offset-2 hover:underline">
-                        {badges.summary.unlocked_count}/{badges.summary.total_count}
-                      </Link>
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="flex items-center gap-2 text-zinc-600">
+                          <Medal className="w-4 h-4 text-amber-500" /> Huy hiệu đạt được
+                        </span>
+                        <Link href="/learning-profile" className="font-bold text-zinc-900 hover:text-[#932120] underline-offset-2 hover:underline">
+                          {badges.summary.unlocked_count}/{badges.summary.total_count}
+                        </Link>
+                      </div>
+                      {unlockedBadges.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                          {unlockedBadges.map((b) => (
+                            <AchievementBadgeIcon
+                              key={b.id}
+                              badgeId={b.id}
+                              size={22}
+                              surface="light"
+                              title={b.title}
+                            />
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

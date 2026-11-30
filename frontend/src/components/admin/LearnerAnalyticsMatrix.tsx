@@ -2,14 +2,16 @@
 
 import React from "react";
 import { Loader2, SearchCheck, Zap, Clock, Compass, CheckCircle2, SlidersHorizontal } from "lucide-react";
-import type { BaselineSource } from "@/types/learning-profile";
+import type { BaselineSource, EquippedBadgeSummary } from "@/types/learning-profile";
 import { getBaselineMeta } from "@/components/learning-profile/baseline-meta";
+import { AchievementBadgeIcon } from "@/components/learning-profile/AchievementBadgeIcon";
 
 export interface LearnerAnalyticsRow {
   id: string;
   full_name: string;
   email: string;
   is_active: boolean;
+  equipped_badge?: EquippedBadgeSummary | null;
   input_band: number | null;
   baseline_source?: BaselineSource;
   baseline_verified_at?: string | null;
@@ -94,7 +96,17 @@ export function LearnerAnalyticsMatrix({
                 return (
                 <tr key={row.id} className="hover:bg-zinc-50/70 transition-colors">
                   <td className="px-5 py-3.5">
-                    <div className="font-bold text-zinc-900">{row.full_name}</div>
+                    <div className="flex items-center gap-1.5 font-bold text-zinc-900">
+                      {row.equipped_badge && (
+                        <AchievementBadgeIcon
+                          badgeId={row.equipped_badge.id}
+                          size={18}
+                          surface="light"
+                          title={`Huy hiệu: ${row.equipped_badge.title}`}
+                        />
+                      )}
+                      <span>{row.full_name}</span>
+                    </div>
                     <div className="text-xs text-zinc-500">{row.email}</div>
                   </td>
                   <td className="px-5 py-3.5">

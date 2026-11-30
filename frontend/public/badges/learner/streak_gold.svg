@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Bậc thầy Thói quen (Vàng)">
+  <!-- MoonLab IELTS Minimalist Badge · streak_gold · Bậc thầy Thói quen -->
+  <defs>
+    <linearGradient id="rim_streak_gold" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f6d365"/>
+      <stop offset="50%" stop-color="#d49a1a"/>
+      <stop offset="100%" stop-color="#8a5a00"/>
+    </linearGradient>
+    <linearGradient id="glyph_streak_gold" x1="40" y1="34" x2="88" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#932120"/>
+      <stop offset="100%" stop-color="#b92b27"/>
+    </linearGradient>
+  </defs>
+  <!-- Frame: Academic Shield Crest (Gold / Cấp Vàng MoonLab) -->
+  <g id="frame-gold">
+    <path d="M 26 15 L 102 15 Q 112 15 112 25 L 112 63 C 112 91 88 109 64 118 C 40 109 16 91 16 63 L 16 25 Q 16 15 26 15 Z" fill="url(#rim_streak_gold)" stroke="#784900" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M 31 25 L 97 25 Q 102 25 102 30 L 102 62 C 102 84.5 83 99.5 64 107.5 C 45 99.5 26 84.5 26 62 L 26 30 Q 26 25 31 25 Z" fill="#fffdf5"/>
+    <path d="M 34 29.5 L 94 29.5 Q 97.5 29.5 97.5 33 L 97.5 61.5 C 97.5 81 80.5 94.5 64 102 C 47.5 94.5 30.5 81 30.5 61.5 L 30.5 33 Q 30.5 29.5 34 29.5 Z" fill="none" stroke="#e2b23b" stroke-width="1.6" opacity="0.9"/>
+    <!-- 3 Crown Pips in MoonLab Crimson -->
+    <circle cx="52" cy="20" r="2.4" fill="#932120"/>
+    <circle cx="64" cy="19.5" r="3.1" fill="#932120"/>
+    <circle cx="76" cy="20" r="2.4" fill="#932120"/>
+  </g>
+  <!-- Glyph: Eternal Tri-Flame (Bậc thầy Thói quen — 30 ngày) -->
+  <g id="glyph-streak-gold">
+    <!-- Side wings -->
+    <path d="M 46 53 C 38 61 38 74 46 82 C 49 85 53 86.5 56 86.5 C 50 79 49 67 53 58 C 50 56 48 54.5 46 53 Z" fill="#f59e0b"/>
+    <path d="M 82 53 C 90 61 90 74 82 82 C 79 85 75 86.5 72 86.5 C 78 79 79 67 75 58 C 78 56 80 54.5 82 53 Z" fill="#f59e0b"/>
+    <!-- Main MoonLab Crimson flame -->
+    <path d="M 64 35 C 64 35 81 51 81 67 C 81 78.2 73.5 86.5 64 86.5 C 54.5 86.5 47 78.2 47 67 C 47 51 64 35 64 35 Z" fill="url(#glyph_streak_gold)"/>
+    <!-- Inner golden spark diamond -->
+    <path d="M 64 55 L 72 67.5 L 64 80 L 56 67.5 Z" fill="#fffdf5"/>
+    <path d="M 64 61 L 68.5 67.5 L 64 74 L 59.5 67.5 Z" fill="#f59e0b"/>
+  </g>
+</svg>

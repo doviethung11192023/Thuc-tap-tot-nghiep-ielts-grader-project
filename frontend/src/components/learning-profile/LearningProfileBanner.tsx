@@ -5,17 +5,20 @@ import Link from "next/link";
 import { Calendar, Edit3, HelpCircle, Bot, ShieldCheck, Hourglass, Compass, ArrowRight } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import { BlurFadeCard, SpotlightCard } from "@/components/motion";
-import type { LearningProfileGoals, WeeklyPacingSummary } from "@/types/learning-profile";
+import type { EquippedBadgeSummary, LearningProfileGoals, WeeklyPacingSummary } from "@/types/learning-profile";
+import { BADGE_TIER_STYLE, isValidBadgeId } from "@/lib/badge-assets";
+import { AchievementBadgeIcon } from "./AchievementBadgeIcon";
 import { getBaselineMeta } from "./baseline-meta";
 
 interface LearningProfileBannerProps {
   userName: string;
   goals: LearningProfileGoals;
   weeklyPacing?: WeeklyPacingSummary;
+  equippedBadge?: EquippedBadgeSummary | null;
   onOpenGoalModal: () => void;
 }
 
-export function LearningProfileBanner({ userName, goals, weeklyPacing, onOpenGoalModal }: LearningProfileBannerProps) {
+export function LearningProfileBanner({ userName, goals, weeklyPacing, equippedBadge, onOpenGoalModal }: LearningProfileBannerProps) {
   const prefersReduced = useReducedMotion();
   const skillPills = [
     { label: "L", val: goals.target_listening ?? goals.target_band },
@@ -54,18 +57,33 @@ export function LearningProfileBanner({ userName, goals, weeklyPacing, onOpenGoa
             </m.div>
             <div className="space-y-2">
               <div>
-                <h1 className="text-xl sm:text-2xl font-black text-zinc-900 tracking-tight inline-block relative">
-                  Hi, {userName}
-                  {!prefersReduced && (
-                    <m.span
-                      aria-hidden="true"
-                      initial={{ scaleX: 0 }}
-                      animate={{ scaleX: 1 }}
-                      transition={{ duration: 0.6, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                      className="block h-1 rounded-full bg-[#932120]/30 origin-left mt-0.5"
-                    />
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="text-xl sm:text-2xl font-black text-zinc-900 tracking-tight inline-block relative">
+                    Hi, {userName}
+                    {!prefersReduced && (
+                      <m.span
+                        aria-hidden="true"
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 0.6, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                        className="block h-1 rounded-full bg-[#932120]/30 origin-left mt-0.5"
+                      />
+                    )}
+                  </h1>
+                  {equippedBadge && isValidBadgeId(equippedBadge.id) && (
+                    <span
+                      data-testid="banner-equipped-badge"
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-extrabold shadow-2xs ${
+                        BADGE_TIER_STYLE[equippedBadge.tier as "bronze" | "silver" | "gold"]?.pillClass ||
+                        "bg-white/95 border-zinc-200 text-zinc-800"
+                      }`}
+                      title={`Huy hiệu đang ghim: ${equippedBadge.title}`}
+                    >
+                      <AchievementBadgeIcon badgeId={equippedBadge.id} size={20} surface="light" />
+                      <span>{equippedBadge.title}</span>
+                    </span>
                   )}
-                </h1>
+                </div>
                 <p className="text-xs sm:text-sm text-zinc-600 mt-0.5 font-medium">
                   Lộ trình luyện đề thích ứng được tính động từ dữ liệu thi & mục tiêu của bạn.
                 </p>

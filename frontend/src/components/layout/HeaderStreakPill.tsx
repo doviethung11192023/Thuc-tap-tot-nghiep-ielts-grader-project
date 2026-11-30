@@ -2,23 +2,16 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import { Flame, Snowflake, CalendarCheck2, RotateCcw, ArrowRight, Clock } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { getStreakSummary } from "@/services/learning-profile";
+import { useStreakSummary } from "@/hooks/useStreakSummary";
 
 export function HeaderStreakPill() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
-  const { data: streak } = useQuery({
-    queryKey: ["student-streak-summary", user?.id],
-    queryFn: getStreakSummary,
-    enabled: Boolean(user?.id),
-    staleTime: 60_000,
-    retry: 0,
-  });
+  const { data: streak } = useStreakSummary();
 
   useEffect(() => {
     if (!open) return;

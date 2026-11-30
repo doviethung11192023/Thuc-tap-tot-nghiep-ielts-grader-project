@@ -2,10 +2,13 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { BookOpen, LayoutDashboard, Library, User, LogOut, Menu, Search } from "lucide-react";
+import { GraduationCap, LayoutDashboard, Library, User, LogOut, Menu, Search } from "lucide-react";
 import { m } from "motion/react";
 import { AuthGuard } from "@/components/guards/AuthGuard";
+import { MoonLabLogo } from "@/components/brand/MoonLabLogo";
+import { AchievementBadgeIcon } from "@/components/learning-profile/AchievementBadgeIcon";
 import { useAuth } from "@/hooks/useAuth";
+import { useStreakSummary } from "@/hooks/useStreakSummary";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { HeaderStreakPill } from "@/components/layout/HeaderStreakPill";
 import { openCommandPalette } from "@/components/ui/command-palette";
@@ -36,6 +39,9 @@ export function StudentPageLayout({ children }: { children: React.ReactNode }) {
     router.push("/login");
   };
 
+  const { data: streakSummary } = useStreakSummary();
+  const equippedBadge = streakSummary?.equipped_badge;
+  const displayName = user?.full_name || user?.email?.split("@")[0] || "Học viên";
   const initials = (user?.full_name || user?.email || "U").substring(0, 2).toUpperCase();
 
   const navItems = [
@@ -66,7 +72,7 @@ export function StudentPageLayout({ children }: { children: React.ReactNode }) {
               onClick={() => mobile && setMobileMenuOpen(false)}
               className="flex items-center gap-3 px-4 py-3 text-amber-800 bg-amber-50 border border-amber-200 rounded-xl hover:bg-amber-100 transition-colors font-bold shadow-2xs"
             >
-              <BookOpen className="w-5 h-5 text-amber-700" />
+              <GraduationCap className="w-5 h-5 text-amber-700" />
               Cổng Chuyên gia
             </Link>
           </div>
@@ -126,11 +132,8 @@ export function StudentPageLayout({ children }: { children: React.ReactNode }) {
                   >
                     <Menu className="w-5 h-5" />
                   </button>
-                  <Link href="/learning-profile" className="flex items-center gap-3">
-                    <div className="bg-white p-1.5 rounded-lg shadow-2xs">
-                      <BookOpen className="w-5 h-5 text-[#932120]" />
-                    </div>
-                    <span className="font-extrabold text-lg tracking-wide">MoonLab</span>
+                  <Link href="/learning-profile" className="flex items-center shrink-0">
+                    <MoonLabLogo variant="on-crimson" size="md" />
                   </Link>
                 </div>
 
@@ -153,10 +156,34 @@ export function StudentPageLayout({ children }: { children: React.ReactNode }) {
                   <NotificationBell />
                   <Link
                     href="/profile"
-                    className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-xs font-bold text-white border border-white/30 transition-colors"
-                    title={user?.full_name || user?.email || "Hồ sơ cá nhân"}
+                    data-testid="header-user-profile-link"
+                    className={`inline-flex items-center gap-2 rounded-full transition-colors border ${
+                      equippedBadge
+                        ? "bg-white/15 hover:bg-white/25 border-white/25 py-0.5 pl-1 pr-1"
+                        : "bg-white/20 hover:bg-white/30 border-white/30 p-0"
+                    }`}
+                    title={
+                      equippedBadge
+                        ? `${displayName} · Huy hiệu: ${equippedBadge.title}`
+                        : user?.full_name || user?.email || "Hồ sơ cá nhân"
+                    }
                   >
-                    {initials}
+                    {equippedBadge && (
+                      <AchievementBadgeIcon
+                        badgeId={equippedBadge.id}
+                        size={18}
+                        surface="crimson"
+                        title={`Huy hiệu đang ghim: ${equippedBadge.title}`}
+                      />
+                    )}
+                    {equippedBadge && (
+                      <span className="hidden md:inline text-xs font-bold text-white max-w-[120px] truncate pl-0.5">
+                        {displayName}
+                      </span>
+                    )}
+                    <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/20 flex items-center justify-center text-xs font-bold text-white shrink-0">
+                      {initials}
+                    </span>
                   </Link>
                 </div>
               </div>

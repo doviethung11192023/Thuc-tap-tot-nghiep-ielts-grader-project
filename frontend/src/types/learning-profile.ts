@@ -212,6 +212,14 @@ export interface StreakSummaryData {
   broken_streak_backup: number;
   repair_deadline_at: string | null;
   repair_progress: { completed: number; required: number };
+  equipped_badge?: EquippedBadgeSummary | null;
+}
+
+export interface EquippedBadgeSummary {
+  id: string;
+  pillar: 'streak' | 'mastery' | 'breakthrough' | string;
+  tier: 'bronze' | 'silver' | 'gold' | string;
+  title: string;
 }
 
 export interface StudyPlanUpdatePayload {
@@ -240,6 +248,8 @@ export interface LearnerBadgesData {
     bronze_count: number;
   };
   badges: LearnerBadgeItem[];
+  equipped_badge_id?: string | null;
+  equipped_badge?: EquippedBadgeSummary | null;
 }
 
 export interface LearningProfileOverviewData {

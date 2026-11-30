@@ -74,6 +74,7 @@ function OverviewContent({ userName, data, onOpenGoalModal, onRefresh }: Omit<Ov
         userName={userName}
         goals={goals}
         weeklyPacing={roadmap?.weekly_pacing}
+        equippedBadge={badges?.equipped_badge}
         onOpenGoalModal={onOpenGoalModal}
       />
 
@@ -99,7 +100,7 @@ function OverviewContent({ userName, data, onOpenGoalModal, onRefresh }: Omit<Ov
       <OverviewChartsSection radarData={radar_data} donutData={donut_data} totalTests={kpis.total_tests_taken} />
 
       {/* 6. Huy hiệu Thành tích 3 Tầng (Động lực duy trì dài hạn) */}
-      <LearnerBadgesShowcase badges={badges} />
+      <LearnerBadgesShowcase badges={badges} onEquipChange={onRefresh} />
 
       {/* 7. Bài làm gần đây */}
       <RecentSubmissionsList submissions={recent_submissions} />

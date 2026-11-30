@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Bước nhảy Đầu tiên (Đồng)">
+  <!-- MoonLab IELTS Minimalist Badge · breakthrough_bronze · Bước nhảy Đầu tiên -->
+  <defs>
+    <linearGradient id="rim_breakthrough_bronze" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e6a26d"/>
+      <stop offset="50%" stop-color="#c27138"/>
+      <stop offset="100%" stop-color="#8c4a1c"/>
+    </linearGradient>
+    <linearGradient id="glyph_breakthrough_bronze" x1="40" y1="34" x2="88" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8f3f14"/>
+      <stop offset="100%" stop-color="#c76b2c"/>
+    </linearGradient>
+  </defs>
+  <!-- Frame: Circle Seal (Bronze / Cấp Đồng) -->
+  <g id="frame-bronze">
+    <circle cx="64" cy="64" r="54" fill="url(#rim_breakthrough_bronze)" stroke="#7c3a14" stroke-width="2.5"/>
+    <circle cx="64" cy="64" r="43" fill="#fff8f2"/>
+    <circle cx="64" cy="64" r="39" fill="none" stroke="#dfa070" stroke-width="1.5" opacity="0.85"/>
+    <circle cx="64" cy="112" r="3.2" fill="#fff7ed"/>
+  </g>
+  <!-- Glyph: Ascending Step Arrow (Bước nhảy Đầu tiên +0.5 Band) -->
+  <g id="glyph-breakthrough-bronze">
+    <path d="M 64 37 L 86 60 L 74 60 L 74 82 L 54 82 L 54 60 L 42 60 Z" fill="url(#glyph_breakthrough_bronze)" stroke-linejoin="round"/>
+    <rect x="44" y="86.5" width="40" height="4.5" rx="2.25" fill="#f3c199"/>
+  </g>
+</svg>

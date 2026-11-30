@@ -9,6 +9,7 @@ import type {
   PlacementStatusData,
   PlacementSessionStart,
   PlacementSubmitResult,
+  EquippedBadgeSummary,
 } from "@/types/learning-profile";
 
 export async function getLearningProfileOverview(): Promise<LearningProfileOverviewData> {
@@ -96,4 +97,14 @@ export async function submitPlacementSession(
     payload
   );
   return res.data.data;
+}
+
+export async function updateEquippedBadge(
+  badgeId: string | null
+): Promise<{ equipped_badge_id: string; equipped_badge: EquippedBadgeSummary | null; message?: string }> {
+  const res = await apiClient.put<{
+    meta: { code: number; message?: string };
+    data: { equipped_badge_id: string; equipped_badge: EquippedBadgeSummary | null };
+  }>("/api/v1/test-practice/learning-profile/equipped-badge", { badge_id: badgeId });
+  return { ...res.data.data, message: res.data.meta?.message };
 }
