@@ -246,7 +246,7 @@ def test_fix_10_admin_analytics_and_whitebox_audit_parity(monkeypatch):
     cur_ym = datetime.now(TZ_VN).strftime("%Y-%m")
     tables = {
         "profiles": [{"id": "u1", "email": "u1@test.com", "full_name": "U1", "is_active": True, "created_at": "2026-10-01T00:00:00Z"}],
-        "learner_profiles": [{"user_id": "u1", "input_band": 5.0, "target_overall": 7.0, "test_date": "2027-02-01"}],
+        "learner_profiles": [{"user_id": "u1", "input_band": 5.0, "baseline_source": "placement_test", "target_overall": 7.0, "test_date": "2027-02-01"}],
         "attempt_results": [
             {"attempt_id": uid_r_blank, "learner_id": "u1", "skill": "reading", "mode": "mock", "status": "scored", "band": 0.0, "question_count": 40, "raw_score": 0, "started_at": f"{cur_ym}-05T10:00:00+07:00", "submitted_at": f"{cur_ym}-05T10:05:00+07:00"},
             {"attempt_id": uid_r_short, "learner_id": "u1", "skill": "reading", "mode": "practice", "status": "scored", "band": 4.0, "question_count": 40, "raw_score": 2, "started_at": f"{cur_ym}-04T10:00:00+07:00", "submitted_at": f"{cur_ym}-04T10:20:00+07:00"},
