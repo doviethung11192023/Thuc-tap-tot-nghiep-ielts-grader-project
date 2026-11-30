@@ -19,8 +19,9 @@ import { User } from "@/types";
 import { UserTable } from "@/components/admin/users/UserTable";
 import { UserPagination } from "@/components/admin/users/UserPagination";
 import { UserCreateModal } from "@/components/admin/users/UserCreateModal";
-import { LearnerAnalyticsMatrix } from "@/components/admin/LearnerAnalyticsMatrix";
+import { LearnerAnalyticsMatrix, type LearnerAnalyticsRow } from "@/components/admin/LearnerAnalyticsMatrix";
 import { LearnerWhiteBoxAuditModal } from "@/components/admin/LearnerWhiteBoxAuditModal";
+import { AdminBaselineCalibrateModal } from "@/components/admin/AdminBaselineCalibrateModal";
 
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth();
@@ -35,6 +36,7 @@ export default function AdminUsersPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalRole, setModalRole] = useState<"admin" | "expert">("expert");
   const [auditUserId, setAuditUserId] = useState<string | null>(null);
+  const [calibrateTarget, setCalibrateTarget] = useState<LearnerAnalyticsRow | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -204,6 +206,7 @@ export default function AdminUsersPage() {
             queryCount={analyticsData?.query_count}
             onOpenAudit={(uid) => setAuditUserId(uid)}
             onPrefetchAudit={handlePrefetchAudit}
+            onOpenCalibrate={(row) => setCalibrateTarget(row)}
           />
         ) : (
           <UserTable
@@ -224,6 +227,14 @@ export default function AdminUsersPage() {
 
       <UserCreateModal isOpen={isModalOpen} initialRole={modalRole} onClose={() => setIsModalOpen(false)} onSuccess={() => { setIsModalOpen(false); queryClient.invalidateQueries({ queryKey: ["admin-users"] }); }} />
       <LearnerWhiteBoxAuditModal userId={auditUserId} onClose={() => setAuditUserId(null)} />
+      <AdminBaselineCalibrateModal
+        target={calibrateTarget}
+        onClose={() => setCalibrateTarget(null)}
+        onSuccess={(uid) => {
+          queryClient.invalidateQueries({ queryKey: ["admin-learners-analytics"] });
+          queryClient.invalidateQueries({ queryKey: ["admin-learner-audit", uid] });
+        }}
+      />
     </div>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
-import { Calendar, Edit3, HelpCircle, Bot, ShieldCheck, Hourglass } from "lucide-react";
+import Link from "next/link";
+import { Calendar, Edit3, HelpCircle, Bot, ShieldCheck, Hourglass, Compass, ArrowRight } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import { BlurFadeCard, SpotlightCard } from "@/components/motion";
 import type { LearningProfileGoals, WeeklyPacingSummary } from "@/types/learning-profile";
+import { getBaselineMeta } from "./baseline-meta";
 
 interface LearningProfileBannerProps {
   userName: string;
@@ -25,6 +27,7 @@ export function LearningProfileBanner({ userName, goals, weeklyPacing, onOpenGoa
   const weekTarget = weeklyPacing?.weekly_target_tests ?? 3;
   const weekDone = weeklyPacing?.completed_this_week ?? 0;
   const weekPct = Math.min(100, Math.round((weekDone / Math.max(1, weekTarget)) * 100));
+  const baselineMeta = getBaselineMeta(goals.baseline_source);
 
   return (
     <BlurFadeCard inView={false}>
@@ -98,6 +101,24 @@ export function LearningProfileBanner({ userName, goals, weeklyPacing, onOpenGoa
                   <span>{goals.waiting_expert_count} bài Mock đang chờ Giảng viên chấm (có điểm sơ bộ AI)</span>
                 </div>
               )}
+
+              {goals.baseline_needs_calibration && goals.placement_enabled !== false && (
+                <div className="flex flex-wrap items-center gap-2 bg-white/90 border border-amber-200 px-3 py-2 rounded-xl text-[11px] text-amber-950 shadow-2xs">
+                  <Compass className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <span className="font-medium">
+                    {goals.baseline_source === "legacy_self_reported"
+                      ? "Đầu vào đang là mức tự khai cũ — hãy làm Quick Placement để khóa chuẩn dữ liệu & mở huy hiệu Bứt phá."
+                      : "Chưa đo trình độ đầu vào — làm Quick Placement (~12 phút) để thuật toán gợi ý đúng ZPD."}
+                  </span>
+                  <Link
+                    href="/learning-profile/placement"
+                    className="inline-flex items-center gap-1 font-bold text-[#932120] hover:underline ml-auto"
+                  >
+                    <span>Đo đầu vào ngay</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
 
@@ -123,9 +144,14 @@ export function LearningProfileBanner({ userName, goals, weeklyPacing, onOpenGoa
                 )}
               </div>
               <div className="grid grid-cols-3 gap-6 sm:gap-8 items-center text-center divide-x divide-zinc-100">
-                <div className="pr-2">
+                <div className="pr-2 flex flex-col items-center">
                   <span className="text-[11px] text-zinc-500 font-medium block">Đầu vào</span>
-                  <span className="text-lg font-black text-zinc-900 tabular-nums">{goals.input_band.toFixed(1)}</span>
+                  <span className="text-lg font-black text-zinc-900 tabular-nums">
+                    {goals.input_band !== null && goals.input_band !== undefined ? goals.input_band.toFixed(1) : "Chưa đo"}
+                  </span>
+                  <span className={`mt-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold border ${baselineMeta.badgeClass}`}>
+                    {baselineMeta.shortLabel}
+                  </span>
                 </div>
                 <div className="px-2">
                   <span className="text-[11px] text-zinc-500 font-medium inline-flex items-center justify-center gap-1">

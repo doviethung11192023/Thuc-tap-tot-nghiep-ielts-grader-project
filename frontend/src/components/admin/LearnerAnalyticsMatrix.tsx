@@ -1,14 +1,18 @@
 "use client";
 
 import React from "react";
-import { Loader2, SearchCheck, Zap, Clock, Compass, CheckCircle2 } from "lucide-react";
+import { Loader2, SearchCheck, Zap, Clock, Compass, CheckCircle2, SlidersHorizontal } from "lucide-react";
+import type { BaselineSource } from "@/types/learning-profile";
+import { getBaselineMeta } from "@/components/learning-profile/baseline-meta";
 
 export interface LearnerAnalyticsRow {
   id: string;
   full_name: string;
   email: string;
   is_active: boolean;
-  input_band: number;
+  input_band: number | null;
+  baseline_source?: BaselineSource;
+  baseline_verified_at?: string | null;
   predicted_band: number;
   target_band: number;
   confidence_label: string;
@@ -31,6 +35,7 @@ interface LearnerAnalyticsMatrixProps {
   queryCount?: number;
   onOpenAudit: (userId: string) => void;
   onPrefetchAudit: (userId: string) => void;
+  onOpenCalibrate?: (row: LearnerAnalyticsRow) => void;
 }
 
 export function LearnerAnalyticsMatrix({
@@ -41,6 +46,7 @@ export function LearnerAnalyticsMatrix({
   queryCount,
   onOpenAudit,
   onPrefetchAudit,
+  onOpenCalibrate,
 }: LearnerAnalyticsMatrixProps) {
   if (loading && items.length === 0) {
     return (
@@ -83,21 +89,24 @@ export function LearnerAnalyticsMatrix({
                 </td>
               </tr>
             ) : (
-              items.map((row) => (
+              items.map((row) => {
+                const bMeta = getBaselineMeta(row.baseline_source);
+                return (
                 <tr key={row.id} className="hover:bg-zinc-50/70 transition-colors">
                   <td className="px-5 py-3.5">
                     <div className="font-bold text-zinc-900">{row.full_name}</div>
                     <div className="text-xs text-zinc-500">{row.email}</div>
                   </td>
                   <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-2 font-black text-sm">
-                      <span className="text-zinc-600">{row.input_band.toFixed(1)}</span>
+                    <div className="flex flex-wrap items-center gap-2 font-black text-sm tabular-nums">
+                      <span className="text-zinc-700">{row.input_band !== null && row.input_band !== undefined ? row.input_band.toFixed(1) : "Chưa đo"}</span>
+                      <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold border ${bMeta.badgeClass}`}>{bMeta.shortLabel}</span>
                       <span className="text-zinc-300">→</span>
                       <span className="text-blue-600">{row.predicted_band.toFixed(1)}</span>
                       <span className="text-zinc-300">→</span>
                       <span className="text-[#932120]">{row.target_band.toFixed(1)}</span>
                     </div>
-                    <div className="text-[11px] text-zinc-500 mt-0.5">
+                    <div className="text-[11px] text-zinc-500 mt-0.5 tabular-nums">
                       L:{row.skill_bands.listening?.toFixed(1)} • R:{row.skill_bands.reading?.toFixed(1)} • W:{row.skill_bands.writing?.toFixed(1)} • S:{row.skill_bands.speaking?.toFixed(1)}
                     </div>
                   </td>
@@ -122,17 +131,30 @@ export function LearnerAnalyticsMatrix({
                     )}
                   </td>
                   <td className="px-5 py-3.5 text-center">
-                    <button
-                      type="button"
-                      onMouseEnter={() => onPrefetchAudit(row.id)}
-                      onClick={() => onOpenAudit(row.id)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      <SearchCheck className="w-4 h-4" /> Xem Minh Chứng
-                    </button>
+                    <div className="inline-flex items-center gap-1.5">
+                      {onOpenCalibrate && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenCalibrate(row)}
+                          className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-700 text-xs font-bold shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+                          title="Hiệu chỉnh Baseline đầu vào"
+                        >
+                          <SlidersHorizontal className="w-3.5 h-3.5 text-[#932120]" /> Baseline
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onMouseEnter={() => onPrefetchAudit(row.id)}
+                        onClick={() => onOpenAudit(row.id)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <SearchCheck className="w-4 h-4" /> Minh Chứng
+                      </button>
+                    </div>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>

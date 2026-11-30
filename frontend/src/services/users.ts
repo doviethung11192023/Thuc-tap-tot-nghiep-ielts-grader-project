@@ -121,3 +121,16 @@ export async function getAdminLearnerWhiteBoxAudit(userId: string) {
   const res = await apiClient.get(`/api/v1/admin/learners/${userId}/audit`);
   return res.data.data;
 }
+
+// API: Admin hiệu chỉnh Baseline đầu vào cho Học viên (BR-12 / Admin Verified / Reset)
+export async function calibrateLearnerBaseline(
+  userId: string,
+  payload: {
+    mode: "sync_br12" | "set_verified" | "reset_unmeasured";
+    input_band?: number;
+    reason: string;
+  }
+) {
+  const res = await apiClient.put(`/api/v1/admin/learners/${userId}/baseline`, payload);
+  return res.data.data;
+}

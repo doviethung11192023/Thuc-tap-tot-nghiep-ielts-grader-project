@@ -63,6 +63,7 @@ export interface TestItem {
   version: number;
   duration_min?: number | null;
   difficulty?: TestDifficulty;
+  is_placement?: boolean;
   origin: string;
   source_name?: string | null;
   created_at: string;

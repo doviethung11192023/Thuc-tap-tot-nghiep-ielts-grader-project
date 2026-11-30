@@ -32,8 +32,24 @@ export interface LearningProfileKPIs {
   total_exercises_studied: number;
 }
 
+export type BaselineSource =
+  | "unmeasured"
+  | "placement_test"
+  | "auto_first_valid"
+  | "admin_verified"
+  | "legacy_self_reported";
+
 export interface LearningProfileGoals {
-  input_band: number;
+  input_band: number | null;
+  baseline_source?: BaselineSource;
+  baseline_verified_at?: string | null;
+  baseline_listening?: number | null;
+  baseline_reading?: number | null;
+  baseline_writing?: number | null;
+  baseline_speaking?: number | null;
+  baseline_needs_calibration?: boolean;
+  placement_enabled?: boolean;
+  can_retake_placement?: boolean;
   /** Overall theo BR-02; null khi chưa đủ band 4 kỹ năng */
   predicted_band: number | null;
   target_band: number;
@@ -331,11 +347,140 @@ export interface LearningProfileTestPracticeData {
 }
 
 export interface GoalUpdatePayload {
-  input_band?: number;
   target_overall?: number;
   target_listening?: number;
   target_reading?: number;
   target_writing?: number;
   target_speaking?: number;
   test_date?: string;
+}
+
+export interface PlacementConfig {
+  enabled: boolean;
+  retake_cooldown_days: number;
+  listening_questions_target: number;
+  reading_questions_target: number;
+  min_answered_ratio: number;
+  duration_minutes: number;
+  auto_lock_first_valid_attempt: boolean;
+}
+
+export interface OptionalPlacementLink {
+  id: string;
+  title: string;
+  skill: "writing" | "speaking" | string;
+  duration_minutes: number;
+  is_placement: boolean;
+  url: string;
+}
+
+export interface PlacementQuestionOption {
+  key?: string;
+  text?: string;
+  diagram_coordinate?: string;
+}
+
+export interface PlacementQuestion {
+  id: string;
+  number: number;
+  prompt: string | null;
+  options?: PlacementQuestionOption[] | null;
+  max_words?: number | null;
+}
+
+export interface PlacementQuestionGroup {
+  id: string;
+  order_no: number;
+  question_type: string;
+  instructions?: string | null;
+  image_key?: string | null;
+  content?: {
+    ui_question_type?: string | null;
+    template?: string | null;
+    options_pool?: PlacementQuestionOption[] | null;
+    diagram_image_url?: string | null;
+    select_count?: number | null;
+    allow_reuse?: boolean | null;
+    max_words?: number | null;
+  };
+  questions: PlacementQuestion[];
+}
+
+export interface PlacementSectionPayload {
+  id: string;
+  order_no: number;
+  title?: string | null;
+  test_id: string;
+  test_title: string;
+  skill: "listening" | "reading";
+  passage_text?: string | null;
+  audio_key?: string | null;
+  question_groups: PlacementQuestionGroup[];
+}
+
+export interface PlacementSessionStart {
+  session_id: string;
+  duration_minutes: number;
+  min_answered_ratio: number;
+  listening_section: PlacementSectionPayload;
+  reading_section: PlacementSectionPayload;
+}
+
+export interface PlacementWeakQType {
+  question_type: string;
+  correct: number;
+  total: number;
+  accuracy: number;
+}
+
+export interface PlacementSkillBreakdown {
+  raw: number;
+  total: number;
+  scaled_40: number;
+  base_band: number;
+  avg_b: number;
+  irt_delta: number;
+  calibrated_questions: number;
+  band: number;
+}
+
+export interface PlacementSubmitResult {
+  session_id: string;
+  status: string;
+  listening_band: number;
+  reading_band: number;
+  overall_band: number;
+  listening_raw: number;
+  listening_total: number;
+  reading_raw: number;
+  reading_total: number;
+  irt_theta: number | null;
+  breakdown?: {
+    time_spent_sec?: number | null;
+    listening?: PlacementSkillBreakdown;
+    reading?: PlacementSkillBreakdown;
+    question_type_breakdown?: PlacementWeakQType[];
+  };
+  completed_at?: string | null;
+  optional_writing_test?: OptionalPlacementLink | null;
+  optional_speaking_test?: OptionalPlacementLink | null;
+}
+
+export interface PlacementStatusData {
+  enabled: boolean;
+  config: PlacementConfig;
+  baseline: {
+    input_band: number | null;
+    baseline_source: BaselineSource;
+    baseline_verified_at?: string | null;
+    listening?: number | null;
+    reading?: number | null;
+    writing?: number | null;
+    speaking?: number | null;
+  };
+  can_retake: boolean;
+  next_retake_at?: string | null;
+  latest_session?: PlacementSubmitResult | null;
+  optional_writing_test?: OptionalPlacementLink | null;
+  optional_speaking_test?: OptionalPlacementLink | null;
 }
