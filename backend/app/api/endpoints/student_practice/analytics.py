@@ -8,6 +8,7 @@ from app.core.security import User, get_current_user
 from app.services.learner_journey.next_step_builder import compute_next_step
 from app.services.learning_profile.common import _cache
 from app.services.learning_profile.common import invalidate_user_profile_cache
+from app.services.learning_profile.equipped_badge_service import equip_learner_badge
 from app.services.learning_profile.gamification_state_store import update_study_plan
 from app.services.learning_profile.streak_summary_service import claim_streak_repair, get_streak_summary
 from app.services.learning_profile.learning_profile_aggregator import (
@@ -103,3 +104,19 @@ def repair_student_streak(current_user: User = Depends(get_current_user)):
     """Khôi phục chuỗi >= 5 ngày bị đứt trong cửa sổ 48h sau khi hoàn thành nhiệm vụ 2x (UC-47, BR-29)."""
     res = claim_streak_repair(current_user.id)
     return {"meta": {"code": 200, "message": "Khôi phục chuỗi học thành công!"}, "data": res}
+
+
+class EquippedBadgeUpdateRequest(BaseModel):
+    badge_id: Optional[str] = Field(default=None, max_length=40)
+
+
+@router.put("/learning-profile/equipped-badge")
+def update_student_equipped_badge(req: EquippedBadgeUpdateRequest, current_user: User = Depends(get_current_user)):
+    """Ghim 1 huy hiệu đã mở khóa cạnh tên (hoặc truyền null/'none' để ẩn)."""
+    saved = equip_learner_badge(current_user.id, req.badge_id)
+    msg = (
+        "Đã ẩn huy hiệu cạnh tên"
+        if saved["equipped_badge"] is None
+        else f"Đã ghim huy hiệu: {saved['equipped_badge']['title']}"
+    )
+    return {"meta": {"code": 200, "message": msg}, "data": saved}

@@ -21,6 +21,7 @@ from .roadmap_aggregator import compute_personalized_roadmap
 from .monthly_aggregator import compute_monthly_progression
 from .adaptive_streak_service import compute_adaptive_streak
 from .learner_badges_service import compute_learner_badges
+from .equipped_badge_service import resolve_equipped_badge
 from .gamification_state_store import get_gamification_state, sync_new_badge_notifications
 from .question_type_aggregator import compute_question_type_accuracy
 from .valid_study_day import (
@@ -186,6 +187,8 @@ def compute_learning_profile_overview(user_id: str) -> Dict[str, Any]:
         quality_map=quality_map,
     )
     sync_new_badge_notifications(user_id, badges, gstate)
+    badges["equipped_badge_id"] = gstate.get("equipped_badge_id")
+    badges["equipped_badge"] = resolve_equipped_badge(badges, gstate.get("equipped_badge_id"))
 
     result = {
         "kpis": {

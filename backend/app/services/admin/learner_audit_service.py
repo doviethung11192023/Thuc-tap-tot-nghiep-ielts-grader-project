@@ -5,6 +5,7 @@ from time import perf_counter
 from typing import Any, Dict, List, Optional
 from app.db.supabase import db
 from app.services.learning_profile.baseline_service import is_verified_baseline
+from app.services.learning_profile.equipped_badge_service import resolve_equipped_badge
 from app.services.learning_profile.common import (
     compute_daily_active_minutes,
     get_all_published_tests,
@@ -102,11 +103,20 @@ def _summarize_one_learner(
         except Exception:
             pass
 
+    raw_gs = goal_row.get("learner_gamification_state")
+    gs = raw_gs[0] if isinstance(raw_gs, list) and raw_gs else (raw_gs if isinstance(raw_gs, dict) else {})
+    equipped_badge = resolve_equipped_badge(
+        None,
+        gs.get("equipped_badge_id"),
+        gs.get("notified_badge_codes"),
+    )
+
     return {
         "id": profile["id"],
         "full_name": profile.get("full_name") or "Chưa đặt tên",
         "email": profile.get("email") or "",
         "is_active": bool(profile.get("is_active", True)),
+        "equipped_badge": equipped_badge,
         "input_band": input_band,
         "baseline_source": baseline_source,
         "baseline_verified_at": goal_row.get("baseline_verified_at"),
@@ -128,7 +138,7 @@ def _summarize_one_learner(
 def list_learners_analytics(page: int = 1, limit: int = 10, search: Optional[str] = None) -> Dict[str, Any]:
     """Lấy danh sách + thống kê tổng hợp mọi học viên đồng bộ BR-28 với White-Box & Student."""
     t0 = perf_counter()
-    cache_key = f"admin_learners_analytics_v3:{page}:{limit}:{(search or '').strip().lower()}"
+    cache_key = f"admin_learners_analytics_v4:{page}:{limit}:{(search or '').strip().lower()}"
     cached = get_from_cache(cache_key)
     if cached is not None:
         return {**cached, "cache_hit": True, "elapsed_ms": round((perf_counter() - t0) * 1000, 1)}
@@ -149,7 +159,8 @@ def list_learners_analytics(page: int = 1, limit: int = 10, search: Optional[str
     if uids:
         g_rows = db().table("learner_profiles").select(
             "user_id, input_band, baseline_source, baseline_verified_at, target_overall, "
-            "target_listening, target_reading, target_writing, target_speaking, test_date"
+            "target_listening, target_reading, target_writing, target_speaking, test_date, "
+            "learner_gamification_state(equipped_badge_id, notified_badge_codes)"
         ).in_("user_id", uids).execute().data or []
         goals_map = {g["user_id"]: g for g in g_rows}
 
