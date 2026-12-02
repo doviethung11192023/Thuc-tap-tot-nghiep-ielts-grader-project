@@ -21,7 +21,7 @@ __all__ = [
 
 VN_TZ = timezone(timedelta(hours=7))
 TTL_14_DAYS = 14 * 86400
-MAX_RECENT_TRACES = 40
+MAX_RECENT_TRACES = 200
 
 _io_lock = asyncio.Lock()
 _mem_daily: Dict[str, Dict[str, Any]] = {}
@@ -58,7 +58,7 @@ async def _save_json(rc: Any, key: str, val: Any, mem_store: Dict[str, Any]) -> 
 
 
 async def record_llm_turn_telemetry(rc: Any, *, namespace: str = "tutor", data: Dict[str, Any]) -> None:
-    """Ghi nhận 1 lượt gọi AI (SSE stream hoặc cache hit) vào bộ đếm ngày & ring-buffer 40 trace gần nhất."""
+    """Ghi nhận 1 lượt gọi AI (SSE stream hoặc cache hit) vào bộ đếm ngày & ring-buffer 200 trace gần nhất."""
     day = _today_vn()
     d_key, t_key = f"llm:telemetry:{namespace}:{day}", f"llm:traces:{namespace}:recent"
     cached = bool(data.get("cached"))
@@ -184,5 +184,5 @@ async def get_llm_telemetry_report(rc: Any, namespace: str = "tutor") -> Dict[st
         "tier_turns": b["tier_turns"],
         "context_share_pct": {k: round((int(v) / ctx_tot) * 100.0, 1) if sum(int(x) for x in b["context_tokens"].values()) > 0 else 0.0 for k, v in b["context_tokens"].items()},
         "models_breakdown": sorted(b["models"].values(), key=lambda x: -int(x.get("total_tokens", 0))),
-        "recent_traces": traces[:30],
+        "recent_traces": traces,
     }

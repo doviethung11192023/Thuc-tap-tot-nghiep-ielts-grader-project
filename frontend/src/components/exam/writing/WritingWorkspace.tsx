@@ -7,7 +7,7 @@ import { useExamCountdown } from '@/hooks/useExamCountdown';
 import { mockWritingExamDataset } from "@/data/fallback/writing-exam";
 import { ExitConfirmModal } from '@/components/exam/shared/ExitConfirmModal';
 import { WritingPromptColumn, type WritingTaskItem } from '@/components/exam/writing/WritingPromptColumn';
-import { WritingIncompleteModal } from '@/components/exam/writing/WritingIncompleteModal';
+import { WritingIncompleteModal, type WritingTaskSummary } from '@/components/exam/writing/WritingIncompleteModal';
 import { WritingWorkspaceHeader } from '@/components/exam/writing/WritingWorkspaceHeader';
 
 export interface WritingExamDataInput {
@@ -96,14 +96,23 @@ export function WritingWorkspace({
     onSubmit(taskEssays[2] || taskEssays[1] || '', taskEssays[1], taskEssays[2]);
   };
 
+  const taskSummaries: WritingTaskSummary[] = availableTasks.map((taskNum) => {
+    const trimmed = (taskEssays[taskNum] || '').trim();
+    const minWords =
+      (taskNum === 1 ? activeDataset.task1.min_words : activeDataset.task2.min_words) ||
+      (taskNum === 1 ? 150 : 250);
+    return {
+      taskNum,
+      wordCount: trimmed ? trimmed.split(/\s+/).length : 0,
+      charCount: trimmed.length,
+      minWords,
+    };
+  });
+
   const handleSubmitAll = () => {
-    if (mode === 'exam' && (!parts || parts === '1,2')) {
-      const hasTask1 = (taskEssays[1] || '').trim().length > 10;
-      const hasTask2 = (taskEssays[2] || '').trim().length > 10;
-      if (!hasTask1 || !hasTask2) {
-        setShowIncompleteWarning(true);
-        return;
-      }
+    if (taskSummaries.some((t) => t.wordCount === 0 || t.wordCount < t.minWords)) {
+      setShowIncompleteWarning(true);
+      return;
     }
     doFinalSubmit();
   };
@@ -157,8 +166,8 @@ export function WritingWorkspace({
       />
       <WritingIncompleteModal
         isOpen={showIncompleteWarning}
-        task1HasContent={(taskEssays[1] || '').trim().length > 10}
-        task2HasContent={(taskEssays[2] || '').trim().length > 10}
+        mode={mode}
+        tasks={taskSummaries}
         onCancel={() => setShowIncompleteWarning(false)}
         onConfirm={doFinalSubmit}
       />

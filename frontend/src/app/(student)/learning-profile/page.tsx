@@ -6,14 +6,14 @@ import { useLearningProfile } from '@/hooks/useLearningProfile';
 import { OverviewTab } from '@/components/learning-profile/OverviewTab';
 import { TestPracticeTab } from '@/components/learning-profile/TestPracticeTab';
 import { GoalSetterModal } from '@/components/learning-profile/GoalSetterModal';
-import { Target, TrendingUp, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Target, TrendingUp, RefreshCw } from 'lucide-react';
 
 export default function LearningProfilePage() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'overview' | 'test-practice'>('overview');
   const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
 
-  const { overview, practice, loading, savingGoal, saveGoals, refresh } = useLearningProfile();
+  const { overview, practice, loading, savingGoal, error, saveGoals, refresh } = useLearningProfile();
 
   return (
     <div className="w-full space-y-6">
@@ -32,6 +32,29 @@ export default function LearningProfilePage() {
           <span>Làm mới</span>
         </button>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3 shadow-2xs"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">Không thể làm mới dữ liệu</p>
+              <p className="text-xs text-amber-900/90 mt-0.5">{error}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={loading}
+            className="px-3 py-1.5 rounded-lg bg-[#932120] hover:bg-[#7a1a19] disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+          >
+            Thử lại
+          </button>
+        </div>
+      )}
       
       <div className="flex space-x-1.5 bg-zinc-100 p-1 rounded-xl w-fit border border-zinc-200">
         <button 

@@ -47,7 +47,9 @@ export function useLearningProfile() {
       await Promise.all([ovPromise, prPromise]);
     } catch (err: any) {
       console.warn("Lỗi tải Learning Profile:", err);
-      setError(err?.response?.data?.detail || "Không thể tải dữ liệu Learning Profile");
+      const fallbackMsg =
+        "Không thể làm mới dữ liệu do lỗi kết nối hoặc máy chủ. Số liệu bên dưới có thể chưa phải mới nhất.";
+      setError(!err?.response ? fallbackMsg : err?.response?.data?.detail || fallbackMsg);
     } finally {
       setLoading(false);
     }

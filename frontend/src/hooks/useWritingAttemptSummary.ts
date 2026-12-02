@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { getAttemptSummary } from "@/services/student-test-practice";
+import { ATTEMPT_SUMMARY_KEY, REVIEW_STALE_TIME_MS } from "@/lib/attempt-query-keys";
 
 // Shape of `data.writing` returned by GET /api/v1/test-practice/attempts/{id}/summary
 export interface WritingTaskSummary {
@@ -46,65 +48,79 @@ export interface WritingAttemptSummary {
   tasks: WritingTaskSummary[];
 }
 
+interface RawWritingSummaryResponse {
+  title?: string;
+  status?: string;
+  mode?: string;
+  overall_band?: number | null;
+  submitted_at?: string;
+  evaluator_type?: string | null;
+  evaluation_status?: string | null;
+  expert_feedback?: string | null;
+  expert_review_status?: string | null;
+  expert_review_due_at?: string | null;
+  ai_evaluation?: { overall_band: number } | null;
+  expert_review?: { overall_band: number; feedback?: string | null } | null;
+  writing?: {
+    grading_done?: boolean;
+    evaluator_type?: string | null;
+    expert_feedback?: string | null;
+    tasks?: WritingTaskSummary[];
+  };
+}
+
 const POLL_INTERVAL_MS = 5000;
 
+function mapWritingSummary(res: RawWritingSummaryResponse): WritingAttemptSummary {
+  const writing = res?.writing ?? { grading_done: false, tasks: [] };
+  return {
+    title: res?.title ?? "",
+    status: res?.status ?? "",
+    mode: res?.mode,
+    overallBand: Number(res?.overall_band ?? 0),
+    submittedAt: res?.submitted_at,
+    gradingDone: Boolean(writing.grading_done) && res?.status !== "grading",
+    gradingFailed: res?.status === "grading_failed",
+    evaluatorType: writing.evaluator_type ?? res?.evaluator_type ?? null,
+    evaluationStatus: res?.evaluation_status ?? null,
+    expertFeedback: writing.expert_feedback ?? res?.expert_feedback ?? null,
+    expertReviewStatus: res?.expert_review_status ?? null,
+    expertReviewDueAt: res?.expert_review_due_at ?? null,
+    aiEvaluation: res?.ai_evaluation ?? null,
+    expertReview: res?.expert_review ?? null,
+    tasks: writing.tasks ?? [],
+  };
+}
+
 /**
- * Loads the Writing attempt summary and keeps polling while the AI is still grading
- * (each task takes ~1 minute and tasks are graded one after another).
+ * Loads the Writing attempt summary with React Query cache and keeps polling
+ * only while AI grading is still in progress.
  */
 export function useWritingAttemptSummary(attemptId?: string) {
-  const [data, setData] = useState<WritingAttemptSummary | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadNonce, setReloadNonce] = useState(0);
+  const query = useQuery<RawWritingSummaryResponse>({
+    queryKey: ATTEMPT_SUMMARY_KEY(attemptId),
+    queryFn: () => getAttemptSummary(attemptId!),
+    enabled: Boolean(attemptId),
+    staleTime: REVIEW_STALE_TIME_MS,
+    refetchInterval: (q) => {
+      const raw = q.state.data;
+      if (!raw) return false;
+      const mapped = mapWritingSummary(raw);
+      return mapped.gradingDone ? false : POLL_INTERVAL_MS;
+    },
+  });
+
+  const data = useMemo(
+    () => (query.data ? mapWritingSummary(query.data) : null),
+    [query.data]
+  );
+
+  const error = query.error ? "Không tải được kết quả chấm. Đang thử lại..." : null;
+  const isLoading = Boolean(attemptId) && !data && query.isPending;
 
   const reload = useCallback(() => {
-    setReloadNonce((n) => n + 1);
-  }, []);
+    void query.refetch();
+  }, [query]);
 
-  useEffect(() => {
-    if (!attemptId) return;
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    const load = async () => {
-      try {
-        const res = await getAttemptSummary(attemptId);
-        if (cancelled) return;
-        const writing = res?.writing ?? { grading_done: false, tasks: [] };
-        const next: WritingAttemptSummary = {
-          title: res?.title ?? "",
-          status: res?.status ?? "",
-          mode: res?.mode,
-          overallBand: Number(res?.overall_band ?? 0),
-          submittedAt: res?.submitted_at,
-          gradingDone: Boolean(writing.grading_done) && res?.status !== "grading",
-          gradingFailed: res?.status === "grading_failed",
-          evaluatorType: writing.evaluator_type ?? res?.evaluator_type ?? null,
-          evaluationStatus: res?.evaluation_status ?? null,
-          expertFeedback: writing.expert_feedback ?? res?.expert_feedback ?? null,
-          expertReviewStatus: res?.expert_review_status ?? null,
-          expertReviewDueAt: res?.expert_review_due_at ?? null,
-          aiEvaluation: res?.ai_evaluation ?? null,
-          expertReview: res?.expert_review ?? null,
-          tasks: writing.tasks ?? [],
-        };
-        setData(next);
-        setError(null);
-        if (!next.gradingDone) timer = setTimeout(load, POLL_INTERVAL_MS);
-      } catch (err) {
-        if (cancelled) return;
-        console.warn("Could not load writing attempt summary:", err);
-        setError("Không tải được kết quả chấm. Đang thử lại...");
-        timer = setTimeout(load, POLL_INTERVAL_MS);
-      }
-    };
-
-    load();
-    return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
-    };
-  }, [attemptId, reloadNonce]);
-
-  return { data, error, reload };
+  return { data, isLoading, error, reload };
 }

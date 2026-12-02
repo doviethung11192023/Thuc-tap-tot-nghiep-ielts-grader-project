@@ -1,8 +1,9 @@
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Compass } from 'lucide-react';
 import { BaseRendererProps, ReviewEvidenceAccordion } from './shared';
+import { ExamDiagramImage } from './ExamDiagramImage';
 
 export const DiagramLabellingRenderer: React.FC<BaseRendererProps> = ({
   group,
@@ -13,6 +14,7 @@ export const DiagramLabellingRenderer: React.FC<BaseRendererProps> = ({
   const isReview = mode === 'review';
   const options = group.options_pool || [];
   const hasCoordinates = group.questions.some((q) => !!q.diagram_coordinate);
+  const [imgFailed, setImgFailed] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -40,14 +42,15 @@ export const DiagramLabellingRenderer: React.FC<BaseRendererProps> = ({
       {/* Diagram Image Container */}
       {group.diagram_image_url ? (
         <div className="relative inline-block w-full border border-zinc-200 rounded-xl overflow-hidden bg-zinc-50 shadow-sm">
-          <img
+          <ExamDiagramImage
             src={group.diagram_image_url}
             alt="IELTS Diagram or Map"
+            onErrorStateChange={setImgFailed}
             className="w-full h-auto object-contain block mx-auto max-h-[550px]"
           />
 
-          {/* Hotspot Pins (When coordinates exist) */}
-          {hasCoordinates &&
+          {/* Hotspot Pins (When coordinates exist and image loaded cleanly) */}
+          {!imgFailed && hasCoordinates &&
             group.questions.map((q) => {
               if (!q.diagram_coordinate) return null;
               const answer = (userAnswers[q.question_number] as string) || '';

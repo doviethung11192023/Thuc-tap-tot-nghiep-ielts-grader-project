@@ -141,14 +141,34 @@ def _build_criteria_analysis(raw: dict[str, Any], comments: dict[str, str], is_e
 
 
 def build_attempt_summary(attempt: dict[str, Any]) -> dict[str, Any]:
-    test = db().table("tests").select("title").eq("id", attempt["test_id"]).execute().data
-    current, ai_eval = _load_evaluations(attempt["id"])
-    scores_map, comments_map = _task_scores_and_comments(current["id"]) if current else ({}, {})
-    cur_runs = _runs(current["id"]) if current else {}
-    ai_runs = _runs(ai_eval["id"]) if ai_eval and (not current or ai_eval["id"] != current["id"]) else {}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        f_test = pool.submit(lambda: db().table("tests").select("title").eq("id", attempt["test_id"]).execute().data)
+        f_evals = pool.submit(_load_evaluations, attempt["id"])
+        f_essays = pool.submit(_essays_with_task, attempt["id"])
+        f_rev = pool.submit(_review_request_meta, attempt["id"])
+
+        current, ai_eval = f_evals.result()
+        need_ai_diff = bool(ai_eval and (not current or ai_eval["id"] != current["id"]))
+        f_scores = pool.submit(_task_scores_and_comments, current["id"]) if current else None
+        f_cur_runs = pool.submit(_runs, current["id"]) if current else None
+        f_ai_runs = pool.submit(_runs, ai_eval["id"]) if need_ai_diff else None
+        f_ai_scores = (
+            pool.submit(_task_scores_and_comments, ai_eval["id"])
+            if need_ai_diff and ai_eval and ai_eval.get("status") == "done"
+            else None
+        )
+
+        test = f_test.result()
+        essay_rows = f_essays.result()
+        rev_status, rev_due_at = f_rev.result()
+        scores_map, _comments_map = f_scores.result() if f_scores else ({}, {})
+        cur_runs = f_cur_runs.result() if f_cur_runs else {}
+        ai_runs = f_ai_runs.result() if f_ai_runs else {}
+        ai_scores_diff = f_ai_scores.result()[0] if f_ai_scores else None
+
     is_expert = bool(current and current.get("evaluator_type") == "expert")
     tasks = []
-    for e in _essays_with_task(attempt["id"]):
+    for e in essay_rows:
         tno = e["task_no"]
         wt = e.get("writing_tasks") or {}
         run = cur_runs.get(tno) or ai_runs.get(tno) or {}
@@ -172,12 +192,7 @@ def build_attempt_summary(attempt: dict[str, Any]) -> dict[str, Any]:
     done = bool(tasks) and current is not None and current["status"] in ("done", "failed")
     eval_type = (current or {}).get("evaluator_type")
     expert_fb = (current or {}).get("feedback") if is_expert else None
-    rev_status, rev_due_at = _review_request_meta(attempt["id"])
-    ai_scores_map = (
-        _task_scores_and_comments(ai_eval["id"])[0]
-        if ai_eval and (not current or ai_eval["id"] != current["id"]) and ai_eval.get("status") == "done"
-        else scores_map
-    )
+    ai_scores_map = ai_scores_diff if ai_scores_diff is not None else scores_map
     ai_eval_payload = (
         {
             "overall_band": float(ai_eval["overall_band"]),
@@ -219,7 +234,7 @@ def build_essay_result(essay_id: str, user_id: str, is_admin: bool) -> Optional[
         return None
     essay = rows[0]
     attempt_id = essay["attempt_id"]
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         f_owner = pool.submit(
             lambda: db().table("attempts").select("learner_id, test_id, tests(title)").eq("id", attempt_id).execute().data
         )
@@ -235,6 +250,10 @@ def build_essay_result(essay_id: str, user_id: str, is_admin: bool) -> Optional[
         wt = essay.get("writing_tasks") or {}
         task_type = wt.get("task_type") or "task2"
         task_no = 1 if task_type == "task1" else 2
+        is_expert_candidate = bool(
+            current and current.get("evaluator_type") == "expert"
+            and ai_eval and ai_eval.get("status") == "done" and ai_eval["id"] != current["id"]
+        )
 
         f_scores = pool.submit(_task_scores_and_comments, current["id"]) if current else None
         f_cur_runs = pool.submit(_runs, current["id"]) if current else None
@@ -243,6 +262,8 @@ def build_essay_result(essay_id: str, user_id: str, is_admin: bool) -> Optional[
             if ai_eval and (not current or ai_eval["id"] != current["id"])
             else None
         )
+        f_ai_scores = pool.submit(_task_scores_and_comments, ai_eval["id"]) if is_expert_candidate and ai_eval else None
+        f_sample = pool.submit(approved_sample, essay["section_id"]) if essay.get("section_id") else None
         f_anns = (
             pool.submit(
                 lambda: db().table("annotations").select("*").eq("evaluation_id", current["id"])
@@ -254,6 +275,8 @@ def build_essay_result(essay_id: str, user_id: str, is_admin: bool) -> Optional[
         scores_map, comments_map = f_scores.result() if f_scores else ({}, {})
         cur_runs = f_cur_runs.result() if f_cur_runs else {}
         ai_runs = f_ai_runs.result() if f_ai_runs else {}
+        ai_scores_diff = f_ai_scores.result()[0] if f_ai_scores else None
+        sample_essay_data = f_sample.result() if f_sample else None
         ann_rows = f_anns.result() if f_anns else []
 
     scores = scores_map.get(task_no) or {}
@@ -263,11 +286,7 @@ def build_essay_result(essay_id: str, user_id: str, is_admin: bool) -> Optional[
     result, annotations = None, []
     if status == "completed" and len(scores) >= 4:
         output = run.get("output") or {}
-        ai_scores_for_task = (
-            (_task_scores_and_comments(ai_eval["id"])[0].get(task_no) or {})
-            if is_expert and ai_eval and ai_eval.get("status") == "done" and ai_eval["id"] != (current or {}).get("id")
-            else scores
-        )
+        ai_scores_for_task = (ai_scores_diff.get(task_no) or {}) if ai_scores_diff is not None else scores
         ai_side = (
             {
                 "overall_band": ai_scores_for_task.get("overall_band") or float(ai_eval.get("overall_band") or 0.0),
@@ -305,7 +324,7 @@ def build_essay_result(essay_id: str, user_id: str, is_admin: bool) -> Optional[
             "ai_evaluation": ai_side,
             "expert_review": expert_side,
             # spec 006: bài mẫu đã duyệt, danh sách ý chính (Task 1 có đáp án), nguồn số liệu biểu đồ
-            "sample_essay": approved_sample(essay["section_id"]) if essay.get("section_id") else None,
+            "sample_essay": sample_essay_data,
             "key_point_check": output.get("key_point_check"),
             "chart_source": output.get("chart_source"),
         }

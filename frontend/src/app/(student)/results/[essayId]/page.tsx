@@ -9,6 +9,8 @@ import { EssayHighlighter, HighlightLegend } from '@/components/workspace/EssayH
 import { ScoreSidebar, CriterionTab } from '@/components/workspace/ScoreSidebar';
 import { InlineAnnotation } from '@/types';
 import { getEssayResults } from '@/services/essays';
+import { getAttemptSummary } from '@/services/student-test-practice';
+import { ATTEMPT_SUMMARY_KEY, ESSAY_RESULT_KEY, REVIEW_STALE_TIME_MS } from '@/lib/attempt-query-keys';
 import { mapApiResultToGradingResult } from '@/lib/adapters';
 
 export default function ResultsPage({ params }: { params: Promise<{ essayId: string }> }) {
@@ -20,9 +22,9 @@ export default function ResultsPage({ params }: { params: Promise<{ essayId: str
   const [activeTypes, setActiveTypes] = useState<string[]>(['error', 'logic_issue', 'upgrade', 'strength']);
 
   const { data: resData, isLoading: loading, error: queryError } = useQuery({
-    queryKey: ['essay-result', essayId],
+    queryKey: ESSAY_RESULT_KEY(essayId),
     queryFn: () => getEssayResults(essayId),
-    staleTime: 60_000,
+    staleTime: REVIEW_STALE_TIME_MS,
     retry: 1,
   });
 
@@ -37,13 +39,20 @@ export default function ResultsPage({ params }: { params: Promise<{ essayId: str
     siblingList.forEach((sib) => {
       if (sib.essay_id && sib.essay_id !== essayId) {
         queryClient.prefetchQuery({
-          queryKey: ['essay-result', sib.essay_id],
+          queryKey: ESSAY_RESULT_KEY(sib.essay_id),
           queryFn: () => getEssayResults(sib.essay_id),
-          staleTime: 60_000,
+          staleTime: REVIEW_STALE_TIME_MS,
         });
       }
     });
-  }, [result?.sibling_essays, essayId, queryClient]);
+    if (result?.attempt_id) {
+      queryClient.prefetchQuery({
+        queryKey: ATTEMPT_SUMMARY_KEY(result.attempt_id),
+        queryFn: () => getAttemptSummary(result.attempt_id!),
+        staleTime: REVIEW_STALE_TIME_MS,
+      });
+    }
+  }, [result?.sibling_essays, result?.attempt_id, essayId, queryClient]);
 
   const handleAnnotationClick = useCallback((ann: InlineAnnotation) => {
     setActiveCriterion(ann.category);

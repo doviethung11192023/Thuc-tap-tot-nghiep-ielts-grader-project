@@ -9,6 +9,7 @@ import {
   Clock,
   GraduationCap,
   Loader2,
+  MicOff,
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
@@ -119,9 +120,13 @@ export const SpeakingSummaryResult: React.FC<SpeakingSummaryResultProps> = ({
           </div>
           <Link
             href={returnUrl || '/test-practice'}
-            className="px-4 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
+            className={`px-4 py-1.5 rounded-full font-bold text-xs transition-colors cursor-pointer ${
+              data?.status === 'no_speech'
+                ? 'bg-amber-100 hover:bg-amber-200 text-amber-900'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            }`}
           >
-            Hoàn thành
+            {data?.status === 'no_speech' ? 'Chưa phát hiện giọng nói' : 'Hoàn thành'}
           </Link>
         </div>
       </header>
@@ -145,10 +150,26 @@ export const SpeakingSummaryResult: React.FC<SpeakingSummaryResultProps> = ({
           />
         )}
         {data?.status === 'no_speech' && (
-          <StatusCard
-            title="Không phát hiện giọng nói"
-            message="Bài này không có câu trả lời nào nghe được nên chưa thể chấm. Hãy kiểm tra micro rồi làm lại."
-          />
+          <div className="bg-white rounded-3xl border border-amber-200/90 p-8 shadow-sm text-center space-y-4 max-w-xl mx-auto mt-6">
+            <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+              <MicOff className="w-6 h-6" />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-lg font-bold text-slate-800">Không phát hiện giọng nói</h2>
+              <p className="text-sm text-slate-600">
+                Bài này không có câu trả lời nào nghe được nên chưa thể chấm. Hãy kiểm tra micro rồi làm lại.
+              </p>
+            </div>
+            {testId && data?.mode !== 'mock' && (
+              <Link
+                href={`/test-practice/speaking/${testId}${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ''}`}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#932120] hover:bg-[#7a1a19] text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>Làm lại bài</span>
+              </Link>
+            )}
+          </div>
         )}
         {data?.status === 'grading_failed' && (
           <div className="bg-white rounded-3xl border border-slate-200/90 p-8 shadow-sm text-center space-y-4 max-w-xl mx-auto">

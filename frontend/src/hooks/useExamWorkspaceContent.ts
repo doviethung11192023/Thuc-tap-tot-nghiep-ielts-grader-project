@@ -53,6 +53,7 @@ export function useExamWorkspaceContent(
   const [attemptMode, setAttemptMode] = useState<"practice" | "mock" | null>(null);
   const [attemptError, setAttemptError] = useState<string | null>(null);
   const [attemptErrorStatus, setAttemptErrorStatus] = useState<number | null>(null);
+  const [contentErrorStatus, setContentErrorStatus] = useState<number | null>(null);
   const startedKeyRef = useRef<string | null>(null);
   // Bài đã lưu trên server khi làm tiếp bài dở, kể cả trên máy khác (FR-11)
   const [savedWork, setSavedWork] = useState<SavedWork | null>(null);
@@ -77,6 +78,7 @@ export function useExamWorkspaceContent(
         setAttemptMode(null);
         setAttemptError(null);
         setAttemptErrorStatus(null);
+        setContentErrorStatus(null);
         setDeadlineMs(null);
         setSavedWork(null);
         setClosedAttempt(null);
@@ -135,6 +137,8 @@ export function useExamWorkspaceContent(
         }
       } catch (err) {
         console.warn(`Could not load ${skill} test content:`, err);
+        const status = (err as { response?: { status?: number } })?.response?.status ?? null;
+        if (mounted) setContentErrorStatus(status);
       } finally {
         if (mounted) setLoading(false);
       }
@@ -152,6 +156,7 @@ export function useExamWorkspaceContent(
     attemptMode,
     attemptError,
     attemptErrorStatus,
+    contentErrorStatus,
     deadlineMs,
     savedWork,
     closedAttempt,

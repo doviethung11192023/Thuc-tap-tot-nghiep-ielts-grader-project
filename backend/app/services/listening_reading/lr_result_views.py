@@ -4,6 +4,7 @@ Kết quả Listening/Reading:
 - GET /test-practice/attempts/{id}/detail  : đáp án, lời giải, dẫn chứng, transcript (FR-14, chỉ sau khi nộp)
 """
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import Any, Optional
 
@@ -34,8 +35,14 @@ def _band(attempt: dict[str, Any]):
 
 
 def build_lr_summary(attempt: dict[str, Any]) -> dict[str, Any]:
-    rows = db().table("answers").select("is_correct, questions(question_groups(question_type, subtype))") \
-        .eq("attempt_id", attempt["id"]).execute().data or []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_answers = pool.submit(
+            lambda: db().table("answers").select("is_correct, questions(question_groups(question_type, subtype))")
+            .eq("attempt_id", attempt["id"]).execute().data or []
+        )
+        f_title = pool.submit(_title, attempt["test_id"])
+        rows = f_answers.result()
+        title = f_title.result()
     stats: dict[str, dict[str, int]] = defaultdict(lambda: {"total": 0, "correct": 0})
     for a in rows:
         group = ((a.get("questions") or {}).get("question_groups") or {})
@@ -49,7 +56,7 @@ def build_lr_summary(attempt: dict[str, Any]) -> dict[str, Any]:
         "incorrect_rate": round(100 - v["correct"] / max(1, v["total"]) * 100, 1),
     } for code, v in stats.items()]
     return {
-        "attempt_id": attempt["id"], "test_id": attempt["test_id"], "title": _title(attempt["test_id"]),
+        "attempt_id": attempt["id"], "test_id": attempt["test_id"], "title": title,
         "skill": attempt["skill"], "mode": attempt["mode"],
         "status": attempt["status"],
         "overall_band": _band(attempt),
@@ -64,13 +71,26 @@ def build_lr_summary(attempt: dict[str, Any]) -> dict[str, Any]:
 def build_lr_detail(attempt: dict[str, Any]) -> dict[str, Any]:
     if attempt["status"] in ("in_progress", "abandoned"):
         raise InvalidRequestError("Chỉ xem đáp án sau khi nộp bài")   # FR-14
-    test = load_lr_test(attempt["test_id"])
-    if not test:
-        raise NotFoundError("Bài thi không tồn tại")
-    answer_rows = db().table("answers").select("question_id, answer, is_correct") \
-        .eq("attempt_id", attempt["id"]).execute().data or []
-    practiced = {r["section_id"] for r in db().table("attempt_sections").select("section_id")
-                 .eq("attempt_id", attempt["id"]).execute().data or []}
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        f_test = pool.submit(load_lr_test, attempt["test_id"])
+        f_answers = pool.submit(
+            lambda: db().table("answers").select("question_id, answer, is_correct")
+            .eq("attempt_id", attempt["id"]).execute().data or []
+        )
+        f_sections = pool.submit(
+            lambda: {
+                r["section_id"]
+                for r in (
+                    db().table("attempt_sections").select("section_id")
+                    .eq("attempt_id", attempt["id"]).execute().data or []
+                )
+            }
+        )
+        test = f_test.result()
+        if not test:
+            raise NotFoundError("Bài thi không tồn tại")
+        answer_rows = f_answers.result()
+        practiced = f_sections.result()
     sections = build_lr_sections(test, with_keys=True, answers={a["question_id"]: a for a in answer_rows},
                                  only_sections=practiced or None)
     return {

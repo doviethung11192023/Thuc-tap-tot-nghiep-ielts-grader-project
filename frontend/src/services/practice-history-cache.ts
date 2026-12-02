@@ -114,7 +114,12 @@ export async function fetchPracticeHistoryData(force = false): Promise<PracticeH
     ]);
 
     const radar = overviewData?.radar_data?.length ? overviewData.radar_data : ZERO_RADAR;
-    const overall = overviewData?.dashboard_stats?.avg_band ?? 0;
+    const radarOverview = radar.find((item) => item.skill.toLowerCase() === "overview")?.score;
+    const overall =
+      overviewData?.current_bands?.overall ??
+      overviewData?.goals?.predicted_band ??
+      radarOverview ??
+      0;
     const rawItems = historyRes?.data?.data?.items || [];
     const timelineGroups = groupTimelineItems(rawItems);
 

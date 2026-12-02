@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Headphones, PenTool, Mic, Clock, ChevronRight, Trash2 } from "lucide-react";
 import { SpotlightCard } from "@/components/motion";
 import type { TimelineHistoryItem } from "@/services/practice-history-cache";
+import { getAttemptSummary } from "@/services/student-test-practice";
+import { ATTEMPT_SUMMARY_KEY, REVIEW_STALE_TIME_MS } from "@/lib/attempt-query-keys";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface PracticeHistoryItemCardProps {
@@ -22,6 +25,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export function PracticeHistoryItemCard({ item, onDelete }: PracticeHistoryItemCardProps) {
+  const queryClient = useQueryClient();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const formatDateTime = (raw: string) => {
     try {
@@ -59,13 +63,27 @@ export function PracticeHistoryItemCard({ item, onDelete }: PracticeHistoryItemC
     ? `/test-practice/${item.skill.toLowerCase()}/${item.test_id}/summary?attemptId=${item.id}&returnUrl=${encodeURIComponent('/test-practice/history')}`
     : `/test-practice/${item.skill.toLowerCase()}/${item.test_id}?mode=${resumeMode}`;
 
+  const prefetchSummary = useCallback(() => {
+    if (isOpen) return;
+    queryClient.prefetchQuery({
+      queryKey: ATTEMPT_SUMMARY_KEY(item.id),
+      queryFn: () => getAttemptSummary(item.id),
+      staleTime: REVIEW_STALE_TIME_MS,
+    });
+  }, [isOpen, item.id, queryClient]);
+
   return (
     <>
       <SpotlightCard
         tone="crimson"
         className="bg-[var(--ux-surface)] rounded-3xl border border-[var(--ux-line)] shadow-2xs hover:shadow-md hover:border-[#932120]/40 overflow-hidden"
       >
-        <Link href={targetUrl} className="group block p-4 sm:p-5 relative z-10">
+        <Link
+          href={targetUrl}
+          onMouseEnter={prefetchSummary}
+          onFocus={prefetchSummary}
+          className="group block p-4 sm:p-5 relative z-10"
+        >
           <div className="flex items-start sm:items-center gap-4">
         {/* Score Pill Left */}
         <div className={`w-14 h-12 rounded-2xl flex flex-col items-center justify-center font-black shrink-0 shadow-xs transition-colors ${

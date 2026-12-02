@@ -6,6 +6,7 @@ from typing import Any, AsyncIterator, Dict, Optional
 from openai import AsyncOpenAI
 
 from settings.config import get_settings
+from services.runtime_config.request_runtime_config import current_runtime_config
 from services.tutor_prompts import build_tutor_messages, extract_spoiler_guard_data
 from services.tutor_spoiler_guard import _AntiSpoilerStreamFilter
 from services.tutor_stream_telemetry import (
@@ -30,11 +31,19 @@ DEFAULT_URLS = {
 }
 
 
+def _runtime_dashscope_key() -> str:
+    """Lấy key DashScope cấu hình trong Service AI (/admin/ai-services) nếu có (fail-safe)."""
+    try:
+        return (current_runtime_config().keys.value("dashscope") or "").strip()
+    except Exception:
+        return ""
+
+
 def get_env_provider_status() -> Dict[str, Any]:
-    """Trả trạng thái boolean của các nguồn LLM trong .env AI Engine (tuyệt đối không trả raw key)."""
+    """Trả trạng thái boolean của các nguồn LLM trong .env AI Engine / Service AI (không trả raw key)."""
     s = get_settings()
     return {
-        "qwen": {"configured": bool(s.qwen_api_key or s.llm_api_key), "default_model": s.default_llm_model, "base_url": s.default_base_url},
+        "qwen": {"configured": bool(s.qwen_api_key or s.llm_api_key or _runtime_dashscope_key()), "default_model": s.default_llm_model, "base_url": s.default_base_url},
         "groq": {"configured": bool(s.groq_api_key), "default_model": "llama-3.3-70b-versatile", "base_url": DEFAULT_URLS["groq"]},
         "gemini": {"configured": bool(s.gemini_api_key), "default_model": "gemini-2.5-flash", "base_url": DEFAULT_URLS["gemini"]},
         "openai_compatible": {"configured": bool(s.llm_api_key), "default_model": "gpt-4o-mini", "base_url": DEFAULT_URLS["openai_compatible"]},
@@ -47,12 +56,12 @@ def _resolve_api_key(provider: str, override_key: Optional[str]) -> str:
         return override_key.strip()
     s = get_settings()
     if provider == "qwen":
-        return s.qwen_api_key or s.llm_api_key
+        return _runtime_dashscope_key() or s.qwen_api_key or s.llm_api_key
     if provider == "groq":
         return s.groq_api_key
     if provider == "gemini":
         return s.gemini_api_key
-    return s.llm_api_key or s.qwen_api_key
+    return s.llm_api_key or s.qwen_api_key or _runtime_dashscope_key()
 
 
 def _make_client(provider: str, base_url: str, api_key: str, timeout: float) -> AsyncOpenAI:

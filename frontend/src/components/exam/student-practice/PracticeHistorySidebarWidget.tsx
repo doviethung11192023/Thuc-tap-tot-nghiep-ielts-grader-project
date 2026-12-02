@@ -36,7 +36,14 @@ export function PracticeHistorySidebarWidget() {
     getLearningProfileOverview()
       .then((overview) => {
         if (!mounted || !overview) return;
-        setOverallScore(Number(Number(overview.goals?.predicted_band ?? overview.dashboard_stats?.avg_band ?? 0).toFixed(1)));
+        const radarOverview = overview.radar_data?.find((item) => item.skill.toLowerCase() === "overview")?.score;
+        setOverallScore(
+          Number(
+            Number(
+              overview.current_bands?.overall ?? overview.goals?.predicted_band ?? radarOverview ?? 0
+            ).toFixed(1)
+          )
+        );
         setRadarData(overview.radar_data?.length ? overview.radar_data : EMPTY_RADAR);
         setNextTask(overview.roadmap?.recommended_tests?.[0] ?? null);
         setPriorityReason(overview.roadmap?.priority_reason ?? "");

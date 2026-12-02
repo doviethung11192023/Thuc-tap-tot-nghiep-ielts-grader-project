@@ -1,13 +1,16 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { useQueryClient } from '@tanstack/react-query';
 import { WritingSummaryResult } from '@/components/exam/summary/WritingSummaryResult';
 import { SpeakingSummaryResult } from '@/components/exam/summary/SpeakingSummaryResult';
 import { SkillSummarySkeleton } from '@/components/exam/summary/SkillSummarySkeleton';
 import { CleanDetailErrorState } from '@/components/exam/result-detail/CleanDetailErrorState';
 import { useAttemptSummary } from '@/hooks/useAttemptSummary';
+import { getAttemptDetail } from '@/services/student-test-practice';
+import { ATTEMPT_DETAIL_KEY, REVIEW_STALE_TIME_MS } from '@/lib/attempt-query-keys';
 import { 
   CheckCircle2, 
   Sparkles, 
@@ -30,11 +33,22 @@ export default function SkillSummaryResultPage() {
   const returnUrl = safeInternalPath(searchParams.get('returnUrl'), '');
 
   const isReading = skill === 'reading';
+  const queryClient = useQueryClient();
   // Speaking và Writing có hook kết quả riêng; không gọi API lần hai rồi bỏ kết quả
   const { data: cleanData, loading, error } = useAttemptSummary(
     skill === 'speaking' || skill === 'writing' ? undefined : attemptId,
     skill
   );
+
+  useEffect(() => {
+    if ((skill === 'reading' || skill === 'listening') && attemptId && cleanData) {
+      queryClient.prefetchQuery({
+        queryKey: ATTEMPT_DETAIL_KEY(attemptId),
+        queryFn: () => getAttemptDetail(attemptId),
+        staleTime: REVIEW_STALE_TIME_MS,
+      });
+    }
+  }, [skill, attemptId, cleanData, queryClient]);
 
   if (!attemptId) {
     return (

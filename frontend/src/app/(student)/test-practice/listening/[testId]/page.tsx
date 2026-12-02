@@ -10,7 +10,7 @@ import { useExamWorkspaceContent } from '@/hooks/useExamWorkspaceContent';
 import { useServerAutosave } from '@/hooks/useServerAutosave';
 import { AutosaveStatusBadge } from '@/components/exam/shared/AutosaveStatusBadge';
 import { discardAttempt, startTestAttempt, submitReadingListeningAnswers } from '@/services/student-test-practice';
-import { closedAttemptMessage, isAlreadySubmitted, submitFailureMessage } from '@/lib/attempt-submission';
+import { closedAttemptMessage, examLoadFailureMessage, isAlreadySubmitted, submitFailureMessage } from '@/lib/attempt-submission';
 import { safeInternalPath } from '@/lib/safe-redirect';
 
 export default function ListeningWorkspacePage() {
@@ -26,7 +26,7 @@ export default function ListeningWorkspacePage() {
   const summaryPath = (id: string) =>
     `/test-practice/listening/${testId}/summary?attemptId=${id}&parts=${parts.join(',')}${returnQuery}`;
 
-  const { loading, attemptId, attemptError, attemptErrorStatus, deadlineMs, listeningData, savedWork, closedAttempt } =
+  const { loading, attemptId, attemptError, attemptErrorStatus, contentErrorStatus, deadlineMs, listeningData, savedWork, closedAttempt } =
     useExamWorkspaceContent(testId, 'listening', mode);
   // Tự lưu đáp án lên server (FR-11): mất mạng, đóng tab hay đổi máy vẫn làm tiếp được
   const [answers, setAnswers] = useState<Record<number, string | string[]> | null>(null);
@@ -67,7 +67,7 @@ export default function ListeningWorkspacePage() {
         router.push(summaryPath(currentAttemptId));
         return;
       }
-      setSubmitError(submitFailureMessage(err));
+      setSubmitError(submitFailureMessage(err, { autosaveStatus: autosave.status }));
       throw err;      // workspace tắt màn "đang chấm" để Learner nộp lại
     }
   };
@@ -75,7 +75,7 @@ export default function ListeningWorkspacePage() {
   if (closedAttempt) return <ExamPageNotice message={closedAttemptMessage(closedAttempt)} />;
   if (mode === 'exam' && attemptError) return <ExamPageNotice message={attemptError} />;
   if (!loading && !listeningData) {
-    return <ExamPageNotice message="Không tải được đề thi. Hãy kiểm tra kết nối rồi tải lại trang." />;
+    return <ExamPageNotice message={examLoadFailureMessage(contentErrorStatus, attemptErrorStatus)} />;
   }
   if (loading || !listeningData) {
     return <ExamWorkspaceSkeleton skill="listening" />;
