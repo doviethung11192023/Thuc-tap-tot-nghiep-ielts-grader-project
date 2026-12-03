@@ -53,6 +53,13 @@ export default function SpeakingWorkspacePage() {
     }
   };
 
+  const handleRestartFresh = async () => {
+    if (!attemptId) return;
+    await discardAttempt(attemptId);
+    const returnQuery = returnUrl ? `&returnUrl=${encodeURIComponent(returnUrl)}` : '';
+    window.location.replace(`/test-practice/speaking/${testId}?mode=practice${returnQuery}`);
+  };
+
   if (closedAttempt) return <ExamPageNotice message={closedAttemptMessage(closedAttempt)} />;
 
   const isNotFoundOrInvalidTest =
@@ -92,6 +99,7 @@ export default function SpeakingWorkspacePage() {
       deadlineMs={deadlineMs}
       submitError={submitError}
       onAbandon={mode === 'exam' ? () => discardAttempt(attemptId) : undefined}
+      onRestartFresh={mode === 'practice' ? handleRestartFresh : undefined}
       returnUrl={returnUrl || undefined}
       onSubmit={handleSubmit}
     />

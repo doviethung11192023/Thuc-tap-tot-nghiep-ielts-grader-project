@@ -3,6 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.core.security import User, get_current_active_user
 from app.schemas.user import (
+    GuidePreferencesResponse,
+    GuidePreferencesUpdate,
     LearnerGoalResponse,
     LearnerGoalUpdate,
     UserProfileResponse,
@@ -69,3 +71,18 @@ def get_my_progress(current_user: User = Depends(get_current_active_user)):
     """Thống kê Writing: số bài đã nộp, band trung bình / cao nhất theo kết quả chính thức."""
     data = UserProgressResponse(**profiles.writing_progress(current_user.id)).dict()
     return {"meta": {"code": 200, "message": "Success"}, "data": data}
+
+
+@router.get("/me/guide-preferences")
+def get_my_guide_preferences(current_user: User = Depends(get_current_active_user)):
+    """Đọc tùy chọn đồng bộ MoonBot Hướng dẫn của người dùng."""
+    prefs = profiles.get_guide_preferences(current_user.id)
+    return {"meta": {"code": 200, "message": "Success"}, "data": GuidePreferencesResponse(**prefs).dict()}
+
+
+@router.patch("/me/guide-preferences")
+def patch_my_guide_preferences(body: GuidePreferencesUpdate, current_user: User = Depends(get_current_active_user)):
+    """Lưu đồng bộ tiến độ tour và chế độ Soi luật của người dùng qua Core API."""
+    patch = body.dict(exclude_unset=True)
+    updated = profiles.update_guide_preferences(current_user.id, patch)
+    return {"meta": {"code": 200, "message": "Guide preferences updated"}, "data": GuidePreferencesResponse(**updated).dict()}

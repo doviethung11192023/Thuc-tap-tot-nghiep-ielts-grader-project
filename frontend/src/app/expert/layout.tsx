@@ -9,6 +9,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { openCommandPalette } from '@/components/ui/command-palette';
 import { MobileDrawer } from '@/components/ui/mobile-drawer';
+import { GuideHeaderTrigger } from '@/components/guide/GuideHeaderTrigger';
 
 export default function ExpertLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, signOut } = useAuth();
@@ -153,6 +154,7 @@ export default function ExpertLayout({ children }: { children: React.ReactNode }
                 </kbd>
               </button>
               <NotificationBell />
+              <GuideHeaderTrigger compact className="border-amber-300/80 shrink-0" />
               <div className="text-right hidden sm:block">
                 <div className="text-xs font-bold text-white">{user.full_name || user.email}</div>
                 <div className="text-[10px] text-red-200">{user.email}</div>

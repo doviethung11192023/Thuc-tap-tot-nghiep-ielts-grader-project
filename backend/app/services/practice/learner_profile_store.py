@@ -6,6 +6,7 @@ profiles(full_name, avatar_key, role learner|expert|admin) + learner_profiles(ta
 test_date, voice_consent_at). Không còn is_activated: kích hoạt tài khoản do Supabase Auth lo.
 """
 from datetime import date, datetime, timedelta, timezone
+import json
 import math
 from typing import Any, Optional
 
@@ -122,3 +123,46 @@ def writing_progress(user_id: str) -> dict[str, Any]:
         "best_overall_band": max(bands) if bands else 0.0,
         "last_submission_at": attempts[0]["submitted_at"] if attempts else None,
     }
+
+
+DEFAULT_GUIDE_PREFERENCES: dict[str, Any] = {
+    "completed_tours": [],
+    "dismissed_nudges": [],
+    "xray_default": False,
+    "last_tab": "quests",
+}
+
+
+def _normalize_guide_prefs(raw: Any) -> dict[str, Any]:
+    src = raw if isinstance(raw, dict) else {}
+    return {
+        "completed_tours": list(dict.fromkeys(str(x) for x in (src.get("completed_tours") or [])))[:50],
+        "dismissed_nudges": list(dict.fromkeys(str(x) for x in (src.get("dismissed_nudges") or [])))[:50],
+        "xray_default": bool(src.get("xray_default", False)),
+        "last_tab": src.get("last_tab") if src.get("last_tab") in ("quests", "xray", "ask") else "quests",
+    }
+
+
+def get_guide_preferences(user_id: str) -> dict[str, Any]:
+    """Read cross-device MoonBot guide preferences from profiles.guide_preferences."""
+    try:
+        rows = db().table("profiles").select("guide_preferences").eq("id", user_id).limit(1).execute().data
+        if not rows:
+            return dict(DEFAULT_GUIDE_PREFERENCES)
+        return _normalize_guide_prefs(rows[0].get("guide_preferences"))
+    except Exception:
+        return dict(DEFAULT_GUIDE_PREFERENCES)
+
+
+def update_guide_preferences(user_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+    """Merge and persist validated guide preferences (capped <= 3800 UTF-8 bytes under DB 4096B CHECK)."""
+    current = get_guide_preferences(user_id)
+    merged = _normalize_guide_prefs({**current, **{k: v for k, v in patch.items() if v is not None}})
+    encoded_size = len(json.dumps(merged, ensure_ascii=False).encode("utf-8"))
+    if encoded_size > 3800:
+        raise InvalidRequestError("Dữ liệu guide_preferences vượt quá dung lượng cho phép")
+    try:
+        db().table("profiles").update({"guide_preferences": merged}).eq("id", user_id).execute()
+    except Exception as exc:
+        raise InvalidRequestError(f"Không thể lưu guide_preferences: {str(exc)[:120]}")
+    return merged

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { LazyMotion } from "motion/react";
 import { Toaster } from "sonner";
 import { GlobalCommandPalette } from "@/components/ui/command-palette";
+import { SiteGuideHost } from "@/components/guide/SiteGuideHost";
 import { isChunkLoadError, tryAutoRecoverChunkError } from "@/lib/chunk-error-recovery";
 
 const loadMotionFeatures = () => import("motion/react").then((mod) => mod.domMax);
@@ -48,6 +49,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       <LazyMotion features={loadMotionFeatures} strict>
         {children}
         <GlobalCommandPalette />
+        <SiteGuideHost />
         <Toaster
           position="top-right"
           richColors

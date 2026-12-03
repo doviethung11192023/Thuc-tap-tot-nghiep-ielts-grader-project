@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { useSiteGuideStore } from "@/stores/site-guide-store";
 import type { User } from "@/types";
 
 // ============================================================
@@ -194,6 +195,7 @@ export function useAuth() {
     authResolved = true;
     localStorage.removeItem("supabase_access_token");
     writeCachedProfile(null);
+    useSiteGuideStore.getState().clearOnSignOut();
     notifySubscribers();
   }
 

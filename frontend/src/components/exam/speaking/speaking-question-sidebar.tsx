@@ -43,7 +43,7 @@ export const SpeakingQuestionSidebar: React.FC<SpeakingQuestionSidebarProps> = (
         </button>
 
         {!isCollapsed && (
-          <div className="space-y-4 max-h-[calc(100vh-280px)] overflow-y-auto pr-1">
+          <div className="space-y-4 max-h-[calc(100vh-280px)] overflow-y-auto no-scrollbar pr-1">
             {parts.map((p) => {
               const questions = p.questions ?? [];
 

@@ -13,6 +13,7 @@ import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { HeaderStreakPill } from "@/components/layout/HeaderStreakPill";
 import { openCommandPalette } from "@/components/ui/command-palette";
 import { MobileDrawer } from "@/components/ui/mobile-drawer";
+import { GuideHeaderTrigger } from "@/components/guide/GuideHeaderTrigger";
 import { usePathname, useRouter } from "next/navigation";
 
 export function StudentPageLayout({ children }: { children: React.ReactNode }) {
@@ -152,6 +153,7 @@ export function StudentPageLayout({ children }: { children: React.ReactNode }) {
                   </button>
 
                   <span className="text-xs font-semibold text-red-100/90 hidden xl:block">Student Portal</span>
+                  <GuideHeaderTrigger compact className="sm:hidden border-amber-300/80 shrink-0" />
                   <HeaderStreakPill />
                   <NotificationBell />
                   <Link
@@ -203,7 +205,7 @@ export function StudentPageLayout({ children }: { children: React.ReactNode }) {
 
         <div className={`flex-1 flex w-full mx-auto ${isWorkspace ? "p-0 overflow-hidden" : "sm:px-6 lg:px-8"}`}>
           {!isWorkspace && (
-            <aside className="w-56 xl:w-64 py-6 hidden lg:block pr-5 xl:pr-8 border-r border-[var(--ux-line)] shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+            <aside className="w-56 xl:w-64 py-6 hidden lg:block pr-5 xl:pr-8 border-r border-[var(--ux-line)] shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto no-scrollbar">
               {renderSidebarNav(false)}
             </aside>
           )}

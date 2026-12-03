@@ -9,6 +9,7 @@ import { ExitConfirmModal } from '@/components/exam/shared/ExitConfirmModal';
 import { WritingPromptColumn, type WritingTaskItem } from '@/components/exam/writing/WritingPromptColumn';
 import { WritingIncompleteModal, type WritingTaskSummary } from '@/components/exam/writing/WritingIncompleteModal';
 import { WritingWorkspaceHeader } from '@/components/exam/writing/WritingWorkspaceHeader';
+import { useSuppressSiteGuide } from '@/stores/site-guide-store';
 
 export interface WritingExamDataInput {
   test_id: string;
@@ -46,6 +47,7 @@ export function WritingWorkspace({
   onEssaysChange,
   saveStatusLabel,
 }: WritingWorkspaceProps) {
+  useSuppressSiteGuide("exam-workspace");
   const router = useRouter();
   const activeDataset = testData || mockWritingExamDataset;
   const availableTasks: (1 | 2)[] = parts === '1' ? [1] : parts === '2' ? [2] : [1, 2];

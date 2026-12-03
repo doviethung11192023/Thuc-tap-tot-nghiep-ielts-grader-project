@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { BookOpen, Clock, Headphones, Loader2, Send, ArrowRight, ArrowLeft } from "lucide-react";
 import { sanitizeHtml } from "@/lib/sanitize-html";
+import { useSuppressSiteGuide } from "@/stores/site-guide-store";
 import type { PlacementQuestion, PlacementQuestionGroup, PlacementSectionPayload, PlacementSessionStart } from "@/types/learning-profile";
 
 interface PlacementSectionRunnerProps {
@@ -167,6 +168,7 @@ function QuestionGroupCard({
 }
 
 export function PlacementSectionRunner({ session, submitting, onSubmit }: PlacementSectionRunnerProps) {
+  useSuppressSiteGuide("placement-runner");
   const [step, setStep] = useState<"listening" | "reading">("listening");
   const [lAns, setLAns] = useState<Record<string, string | string[]>>({});
   const [rAns, setRAns] = useState<Record<string, string | string[]>>({});

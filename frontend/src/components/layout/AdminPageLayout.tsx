@@ -127,7 +127,7 @@ export function AdminPageLayout({ children }: { children: React.ReactNode }) {
         />
 
         {/* Page Content: 100% Full-Width without restrictive max-w */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto w-full">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto no-scrollbar w-full">
           <div className="w-full">
             {children}
           </div>

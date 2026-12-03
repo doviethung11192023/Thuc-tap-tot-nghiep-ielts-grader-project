@@ -20,7 +20,7 @@ interface PracticeAiTutorDrawerProps {
   allowedSectionNos?: number[];
   focusedQuestionNo?: number | null;
   userAnswers: Record<number, string | string[]>;
-  onHighlightParagraph?: (paragraph: string) => void;
+  onHighlightParagraph?: (paragraph: string, quoteHint?: string, sectionNo?: number) => void;
 }
 
 const POPUP_W = 392;
@@ -89,6 +89,7 @@ export function PracticeAiTutorDrawer({
     return (
       <TutorMascotLauncher
         botName={cfg.bot_name}
+        mascotSrc={cfg.mascot_url}
         speed={cfg.mascot_speed}
         enabled={cfg.mascot_animation_enabled}
         onOpen={() => setOpen(true)}
@@ -122,7 +123,7 @@ export function PracticeAiTutorDrawer({
       {!docked && <div className="h-1 w-full bg-gradient-to-r from-[#932120] via-sky-500 to-cyan-400 shrink-0" />}
       <TutorDrawerHeader
         botName={cfg.bot_name} skill={skill} quota={tutor.session.quota} language={tutor.language}
-        mascotEnabled={cfg.mascot_animation_enabled} mascotSpeed={cfg.mascot_speed}
+        mascotSrc={cfg.mascot_url} mascotEnabled={cfg.mascot_animation_enabled} mascotSpeed={cfg.mascot_speed}
         docked={docked} dragging={popupDrag.dragging} dragHandlers={popupDrag.dragHandlers}
         scopeMode={tutor.scopeMode} lastResolvedScope={tutor.lastResolvedScope}
         focusedQuestionNo={tutor.focusedQuestionNo} activeSectionNo={activeSectionNo}
@@ -142,14 +143,20 @@ export function PracticeAiTutorDrawer({
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-4">
         {tutor.session.messages.length === 0 && !tutor.isStreaming && (
-          <TutorWelcomeChips botName={cfg.bot_name} welcomeText={welcomeText} chips={chips} mascotEnabled={cfg.mascot_animation_enabled} mascotSpeed={cfg.mascot_speed} onSelectChip={(chip) => tutor.sendMessage(chip, { isQuickChip: true })} />
+          <TutorWelcomeChips botName={cfg.bot_name} welcomeText={welcomeText} chips={chips} mascotSrc={cfg.mascot_url} mascotEnabled={cfg.mascot_animation_enabled} mascotSpeed={cfg.mascot_speed} onSelectChip={(chip) => tutor.sendMessage(chip, { isQuickChip: true })} />
         )}
 
         <TutorMessageList
           messages={tutor.session.messages} streamingText={tutor.streamingText} isStreaming={tutor.isStreaming} language={tutor.language}
           enableReadingHighlight={cfg.enable_reading_highlight} allowUnlock={cfg.allow_answer_unlock}
-          selectedQuestionNo={tutor.scopeMode === "manual" ? tutor.selectedQuestionNo : (tutor.lastResolvedScope?.target_question_no ?? tutor.selectedQuestionNo)} mascotEnabled={cfg.mascot_animation_enabled} mascotSpeed={cfg.mascot_speed}
-          onHighlightParagraph={onHighlightParagraph}
+          selectedQuestionNo={tutor.scopeMode === "manual" ? tutor.selectedQuestionNo : (tutor.lastResolvedScope?.target_question_no ?? tutor.selectedQuestionNo)} mascotSrc={cfg.mascot_url} mascotEnabled={cfg.mascot_animation_enabled} mascotSpeed={cfg.mascot_speed}
+          onHighlightParagraph={(para, quoteHint) => {
+            const resolvedSectionNo =
+              tutor.scopeMode === "manual"
+                ? (tutor.currentGroup?.section_no ?? activeSectionNo)
+                : (tutor.lastResolvedScope?.section_no ?? activeSectionNo);
+            onHighlightParagraph?.(para, quoteHint, resolvedSectionNo);
+          }}
           onFeedback={tutor.submitFeedback}
           onRequestUnlock={(q) => tutor.sendMessage(tutor.language === "en" ? `Unlock official answer and explain Q${q}.` : `Mở khóa đáp án chính thức và giải thích câu ${q}.`, { unlockQ: q })}
         />

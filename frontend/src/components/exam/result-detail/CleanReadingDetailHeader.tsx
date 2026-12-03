@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ArrowLeft, RotateCcw } from "lucide-react";
+import { GuideHeaderTrigger } from "@/components/guide/GuideHeaderTrigger";
 
 interface CleanReadingDetailHeaderProps {
   onBack?: () => void;
@@ -39,6 +40,7 @@ export function CleanReadingDetailHeader({
       </div>
 
       <div className="flex items-center gap-2.5">
+        <GuideHeaderTrigger compact />
         <button
           type="button"
           onClick={onRetake}

@@ -60,7 +60,10 @@ export function PracticeHistorySidebarWidget() {
   }, []);
 
   return (
-    <aside className="w-full 2xl:w-80 shrink-0 2xl:sticky 2xl:top-20 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-1 gap-4">
+    <aside
+      data-tour="tp-history-widget"
+      className="w-full 2xl:w-80 shrink-0 2xl:sticky 2xl:top-20 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-1 gap-4"
+    >
       {nextTask && (
         <BlurFadeCard inView={false} index={0} className="md:col-span-2 2xl:col-span-1">
           <SpotlightCard

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useLearningProfile } from '@/hooks/useLearningProfile';
 import { OverviewTab } from '@/components/learning-profile/OverviewTab';
@@ -8,15 +9,39 @@ import { TestPracticeTab } from '@/components/learning-profile/TestPracticeTab';
 import { GoalSetterModal } from '@/components/learning-profile/GoalSetterModal';
 import { AlertTriangle, Target, TrendingUp, RefreshCw } from 'lucide-react';
 
+function LearningProfileTabQuerySync({
+  onSync,
+}: {
+  onSync: (tab: 'overview' | 'test-practice') => void;
+}) {
+  const searchParams = useSearchParams();
+  const qTab = searchParams.get('tab');
+  useEffect(() => {
+    if (qTab === 'overview' || qTab === 'test-practice') {
+      onSync(qTab);
+    }
+  }, [qTab, onSync]);
+  return null;
+}
+
 export default function LearningProfilePage() {
   const { user } = useAuth();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<'overview' | 'test-practice'>('overview');
   const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
+
+  const handleTabChange = (tab: 'overview' | 'test-practice') => {
+    setActiveTab(tab);
+    router.replace(`/learning-profile?tab=${tab}`, { scroll: false });
+  };
 
   const { overview, practice, loading, savingGoal, error, saveGoals, refresh } = useLearningProfile();
 
   return (
     <div className="w-full space-y-6">
+      <Suspense fallback={null}>
+        <LearningProfileTabQuerySync onSync={setActiveTab} />
+      </Suspense>
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-zinc-200 pb-4 gap-3">
         <div>
           <h1 className="text-2xl font-black text-zinc-900 tracking-tight">Hồ Sơ Năng Lực Học Tập (Learning Profile)</h1>
@@ -58,7 +83,7 @@ export default function LearningProfilePage() {
       
       <div className="flex space-x-1.5 bg-zinc-100 p-1 rounded-xl w-fit border border-zinc-200">
         <button 
-          onClick={() => setActiveTab('overview')}
+          onClick={() => handleTabChange('overview')}
           className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'overview' ? 'bg-white text-[#932120] shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
           }`}
@@ -67,7 +92,7 @@ export default function LearningProfilePage() {
           Tổng quan năng lực
         </button>
         <button 
-          onClick={() => setActiveTab('test-practice')}
+          onClick={() => handleTabChange('test-practice')}
           className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'test-practice' ? 'bg-white text-[#932120] shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
           }`}
