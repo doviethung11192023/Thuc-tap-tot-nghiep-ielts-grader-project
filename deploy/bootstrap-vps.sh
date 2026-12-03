@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Dựng droplet Ubuntu 24.04 một lần, chạy bằng root. Chạy lại được (idempotent).
+# Dựng VPS Ubuntu 24.04 một lần, chạy bằng root (hoặc sudo từ user admin). Chạy lại được (idempotent).
 # Dùng:  sudo ./bootstrap-vps.sh "ssh-ed25519 AAAA... comment"
 #   hoặc DEPLOY_SSH_KEY="ssh-ed25519 ..." sudo -E ./bootstrap-vps.sh
 # Làm: user deploy (nhóm docker, khoá SSH), sshd chỉ khoá + cấm root, ufw chỉ 22, fail2ban,
 #      unattended-upgrades, Docker Engine (repo chính thức), swap 2 GB, /srv/ielts.
 # CẢNH BÁO: sau khi chạy, đăng nhập root/mật khẩu bị tắt. Thử `ssh deploy@host` ở cửa sổ khác
-# TRƯỚC KHI đóng phiên hiện tại; nếu hỏng, dùng Recovery Console của DigitalOcean.
+# TRƯỚC KHI đóng phiên hiện tại; nếu hỏng, dùng serial console của nhà cung cấp (Azure: Serial console).
 set -euo pipefail
 
 log() { printf '%s [bootstrap] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
@@ -17,10 +17,18 @@ die() { log "ERROR: $*"; exit 1; }
 [[ "${ID:-}" == "ubuntu" ]] || die "chỉ hỗ trợ Ubuntu (đang là ${ID:-?})"
 
 DEPLOY_USER="${DEPLOY_USER:-deploy}"
+# User admin (có sudo) vẫn phải SSH được sau khi siết AllowUsers; mặc định = người gọi sudo
+ADMIN_USER="${ADMIN_USER:-${SUDO_USER:-}}"
 SWAP_SIZE_GB="${SWAP_SIZE_GB:-2}"
 IELTS_DIR="${IELTS_DIR:-/srv/ielts}"
 KEY="${1:-${DEPLOY_SSH_KEY:-}}"
 export DEBIAN_FRONTEND=noninteractive
+if [[ -n "$ADMIN_USER" && "$ADMIN_USER" != root ]]; then
+  id "$ADMIN_USER" >/dev/null 2>&1 || die "ADMIN_USER=$ADMIN_USER không tồn tại"
+  [[ -s "/home/$ADMIN_USER/.ssh/authorized_keys" ]] || die "$ADMIN_USER chưa có khoá SSH, siết sshd sẽ khoá mình ngoài máy"
+else
+  ADMIN_USER=""
+fi
 
 # Khoá SSH là bắt buộc: không có thì tắt mật khẩu sẽ tự khoá mình ngoài máy
 if [[ -z "$KEY" ]]; then
@@ -85,7 +93,7 @@ PermitRootLogin no
 PubkeyAuthentication yes
 MaxAuthTries 3
 LoginGraceTime 30
-AllowUsers $DEPLOY_USER
+AllowUsers $DEPLOY_USER${ADMIN_USER:+ $ADMIN_USER}
 X11Forwarding no
 EOF
 sshd -t || die "cấu hình sshd lỗi, không reload"
@@ -104,7 +112,7 @@ cat > /etc/fail2ban/jail.d/sshd.local <<'EOF'
 enabled = true
 maxretry = 4
 findtime = 10m
-bannime = 1h
+bantime = 1h
 EOF
 systemctl enable --now fail2ban
 systemctl restart fail2ban

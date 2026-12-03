@@ -14,11 +14,11 @@ VPS chỉ mở cổng 22 (SSH, chỉ khoá)                                     
 
 ## A. Lần đầu (làm một lần)
 
-1. **Droplet:** Ubuntu 24.04 x86, 4 vCPU / 8 GB, Singapore, thêm SSH key của bạn lúc tạo. Bật backup nếu còn credit.
+1. **VM (Azure for Students, 100 USD credit):** Virtual machine, image Ubuntu Server 24.04 LTS x64, size 2 vCPU / 8 GB (`D2as_v5` hoặc `B2as_v2`; stack cần ~6 GB), region Malaysia West (subscription sinh viên chỉ cho 5 region qua policy "Allowed resource deployment regions", không có Singapore; ở Southeast Asia/East Asia các size thường báo NotAvailableForSubscription), xác thực bằng SSH public key (user admin tuỳ đặt), disk Standard SSD ~64 GB, inbound port chỉ SSH 22. Credit hết thì subscription tự tắt, không trừ tiền. Lúc chưa cần chạy: Stop (deallocate) để ngừng tính phí compute (disk và IP vẫn tính).
 2. **Sinh khoá SSH riêng cho CD** (máy cá nhân): `ssh-keygen -t ed25519 -f deploy_key -N ""`. Khoá công khai (`deploy_key.pub`) đưa cho bước 3; khoá bí mật (`deploy_key`) sẽ vào GitHub secret `VPS_SSH_KEY`, sau đó xoá khỏi máy.
-3. **Bootstrap** (root, một lần): chép `deploy/bootstrap-vps.sh` lên droplet rồi chạy
+3. **Bootstrap** (root, một lần): chép `deploy/bootstrap-vps.sh` lên VM rồi chạy (Azure: SSH bằng user admin đặt lúc tạo VM, chạy qua `sudo`; script tự giữ user đó trong `AllowUsers`)
    `sudo ./bootstrap-vps.sh "$(cat deploy_key.pub)"`.
-   Mở cửa sổ SSH thứ hai kiểm `ssh -i deploy_key deploy@<ip>` chạy được **trước khi** đóng phiên root (script tắt mật khẩu và root login). Hỏng thì dùng Recovery Console của DigitalOcean.
+   Mở cửa sổ SSH thứ hai kiểm `ssh -i deploy_key deploy@<ip>` chạy được **trước khi** đóng phiên root (script tắt mật khẩu và root login). Hỏng thì dùng Serial console của VM trên Azure Portal.
 4. **Điền 3 file env** trong `/srv/ielts/` (đã tạo sẵn, quyền 600, chủ `deploy`), mẫu ở `deploy/env/*.example`:
    - `compose.env`: `GHCR_OWNER` (viết thường), `REDIS_PASSWORD`, `TUNNEL_TOKEN`, số worker.
    - `backend.env`, `ai-engine.env`: secret **mới** cho production (không dùng lại của máy dev). `AI_ENGINE_SECRET` phải giống nhau ở hai file. `CORS_ORIGINS` và `FRONTEND_URL` chỉ là domain frontend; `ENABLE_API_DOCS=false`. Sao lưu `AI_SECRETS_ENCRYPTION_KEY` ra ngoài máy (mất khoá = mất mọi API key đã lưu).
@@ -32,7 +32,7 @@ VPS chỉ mở cổng 22 (SSH, chỉ khoá)                                     
    - SSL/TLS: Full; bật Always Use HTTPS và HSTS.
 7. **GitHub** (cần quyền Admin trên repo):
    - Settings → Environments → tạo `production`; bật **Required reviewers**; giới hạn Deployment branches = `main`.
-   - Secrets của Environment `production`: `VPS_HOST` (IP hoặc hostname), `VPS_SSH_KEY` (nội dung `deploy_key`), `VPS_KNOWN_HOSTS` (kết quả `ssh-keyscan -t ed25519 <ip>`, đối chiếu fingerprint với console DigitalOcean).
+   - Secrets của Environment `production`: `VPS_HOST` (IP hoặc hostname), `VPS_SSH_KEY` (nội dung `deploy_key`), `VPS_KNOWN_HOSTS` (kết quả `ssh-keyscan -t ed25519 <ip>`, đối chiếu fingerprint qua Serial console hoặc Run command trên Azure Portal).
    - Settings → Branches → rule cho `main`: bắt PR, bắt các check CI xanh, cấm force push.
    - Packages `ielts-backend`, `ielts-ai-engine` (sau lần build đầu): nếu để private thì trên VPS chạy một lần `docker login ghcr.io` bằng PAT quyền `read:packages` (user `deploy`); repo public thì đặt package public cho gọn.
 8. **Chạy lần đầu:** Actions → Deploy → Run workflow (để trống `image_tag`) hoặc merge vào `main`; duyệt ở Environment. Job build chạy trước, deploy chạy `deploy.sh <sha>`.
