@@ -34,7 +34,7 @@ x-backend-env: &backend-env
 
 services:
   cloudflared:
-    image: cloudflare/cloudflared:2025.11.1
+    image: cloudflare/cloudflared:2026.11.2
     command: tunnel --no-autoupdate --metrics 127.0.0.1:60123 run
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN}
