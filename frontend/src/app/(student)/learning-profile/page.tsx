@@ -104,6 +104,7 @@ export default function LearningProfilePage() {
 
       {activeTab === 'overview' && (
         <OverviewTab
+          userId={user?.id}
           userName={user?.full_name || 'Học viên'}
           data={overview}
           loading={loading}

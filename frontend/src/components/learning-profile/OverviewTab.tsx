@@ -27,6 +27,7 @@ const OverviewChartsSection = dynamic(
 );
 
 interface OverviewTabProps {
+  userId?: string;
   userName: string;
   data: LearningProfileOverviewData | null;
   loading?: boolean;
@@ -34,7 +35,7 @@ interface OverviewTabProps {
   onRefresh?: () => void;
 }
 
-export function OverviewTab({ userName, data, loading, onOpenGoalModal, onRefresh }: OverviewTabProps) {
+export function OverviewTab({ userId, userName, data, loading, onOpenGoalModal, onRefresh }: OverviewTabProps) {
   if (loading || !data) {
     return (
       <div className="py-24 text-center">
@@ -44,10 +45,10 @@ export function OverviewTab({ userName, data, loading, onOpenGoalModal, onRefres
     );
   }
 
-  return <OverviewContent userName={userName} data={data} onOpenGoalModal={onOpenGoalModal} onRefresh={onRefresh} />;
+  return <OverviewContent userId={userId} userName={userName} data={data} onOpenGoalModal={onOpenGoalModal} onRefresh={onRefresh} />;
 }
 
-function OverviewContent({ userName, data, onOpenGoalModal, onRefresh }: Omit<OverviewTabProps, "loading"> & { data: LearningProfileOverviewData }) {
+function OverviewContent({ userId, userName, data, onOpenGoalModal, onRefresh }: Omit<OverviewTabProps, "loading"> & { data: LearningProfileOverviewData }) {
   const {
     kpis,
     goals,
@@ -63,8 +64,8 @@ function OverviewContent({ userName, data, onOpenGoalModal, onRefresh }: Omit<Ov
     adaptive_streak,
     badges,
   } = data;
-  // Thẻ "Bước tiếp theo" tải lại khi mục tiêu, ngày thi hoặc số bài làm đổi (spec 005)
-  const refreshKey = `${goals.goal_set}|${goals.target_band}|${goals.test_date}|${kpis.total_tests_taken}|${kpis.total_cups}`;
+  // Thẻ "Bước tiếp theo" tải lại khi user, mục tiêu, ngày thi hoặc số bài làm đổi (spec 005)
+  const refreshKey = `${userId ?? "anon"}|${goals.goal_set}|${goals.target_band}|${goals.test_date}|${kpis.total_tests_taken}|${kpis.total_cups}`;
   const nextStep = useLearnerNextStep(refreshKey);
 
   return (

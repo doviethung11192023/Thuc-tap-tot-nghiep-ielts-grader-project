@@ -3,6 +3,8 @@ Mọi lượt đọc Supabase cho lộ trình học (spec 005). Chỉ đọc, kh
 Danh mục đề cache 5 phút (đề đã publish không đổi nội dung, BR-10); độ khó câu cache 10 phút theo câu.
 Chỉ trả số liệu gộp của Learner khác (lượt đúng / lượt trả lời mỗi câu), không lộ dữ liệu cá nhân (FR-021).
 """
+import logging
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Optional
@@ -20,7 +22,13 @@ from .question_ability_elo_model import question_difficulty
 
 PAGE = 1000          # PostgREST trả tối đa 1000 dòng mỗi lượt
 ID_CHUNK = 150       # số id mỗi bộ lọc in_ (giữ URL ngắn)
+RPC_CHUNK = 500      # số id mỗi lượt gọi RPC get_question_difficulty_stats
 CATALOG_TTL, DIFFICULTY_TTL = 300, 600
+
+logger = logging.getLogger(__name__)
+_catalog_lock = threading.Lock()
+_difficulty_lock = threading.Lock()
+_difficulty_rpc_warned = False
 
 _catalog_cache: dict[str, Any] = {}
 _difficulty_cache: dict[str, tuple[float, float]] = {}   # question_id → (b, hết hạn)
@@ -72,23 +80,27 @@ def published_catalog() -> list[dict[str, Any]]:
     hit = _catalog_cache.get("catalog")
     if hit and hit[1] > time.time():
         return hit[0]
-    rows = db().table("tests").select(
-        "id, title, skill, allowed_mode, created_at, sections(order_no, writing_tasks(task_type, prompt_category), "
-        "lr_sections(question_groups(question_type, questions(id))))"
-    ).eq("status", "published").order("created_at").execute().data or []
-    catalog = []
-    for t in rows:
-        sections = []
-        for s in sorted(t.get("sections") or [], key=lambda s: s["order_no"]):
-            wt = _one(s.get("writing_tasks"))
-            groups = _one(s.get("lr_sections")).get("question_groups") or []
-            questions = [(q["id"], g["question_type"]) for g in groups for q in (g.get("questions") or [])]
-            sections.append({"order_no": s["order_no"], "task_type": wt.get("task_type"),
-                             "prompt_category": wt.get("prompt_category"), "questions": questions})
-        catalog.append({"id": t["id"], "title": t["title"], "skill": t["skill"],
-                        "allowed_mode": t["allowed_mode"], "sections": sections})
-    _catalog_cache["catalog"] = (catalog, time.time() + CATALOG_TTL)
-    return catalog
+    with _catalog_lock:
+        hit = _catalog_cache.get("catalog")
+        if hit and hit[1] > time.time():
+            return hit[0]
+        rows = db().table("tests").select(
+            "id, title, skill, allowed_mode, created_at, sections(order_no, writing_tasks(task_type, prompt_category), "
+            "lr_sections(question_groups(question_type, questions(id))))"
+        ).eq("status", "published").order("created_at").execute().data or []
+        catalog = []
+        for t in rows:
+            sections = []
+            for s in sorted(t.get("sections") or [], key=lambda s: s["order_no"]):
+                wt = _one(s.get("writing_tasks"))
+                groups = _one(s.get("lr_sections")).get("question_groups") or []
+                questions = [(q["id"], g["question_type"]) for g in groups for q in (g.get("questions") or [])]
+                sections.append({"order_no": s["order_no"], "task_type": wt.get("task_type"),
+                                 "prompt_category": wt.get("prompt_category"), "questions": questions})
+            catalog.append({"id": t["id"], "title": t["title"], "skill": t["skill"],
+                            "allowed_mode": t["allowed_mode"], "sections": sections})
+        _catalog_cache["catalog"] = (catalog, time.time() + CATALOG_TTL)
+        return catalog
 
 
 def lr_answers(attempts: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -125,13 +137,30 @@ def lr_answers(attempts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
-def difficulties(question_ids: set[str]) -> dict[str, float]:
-    """Độ khó câu từ lượt trả lời đã chấm của mọi Learner; cache 10 phút theo câu."""
-    now = time.time()
-    out = {q: hit[0] for q in question_ids if (hit := _difficulty_cache.get(q)) and hit[1] > now}
-    missing = [q for q in question_ids if q not in out]
-    stats = {q: [0, 0] for q in missing}
+def _fetch_difficulty_stats_rpc(missing: list[str], stats: dict[str, list[int]]) -> bool:
+    """Thử gộp đếm trực tiếp ở Postgres qua RPC; trả False nếu môi trường test/chưa có RPC."""
+    global _difficulty_rpc_warned
+    client = db()
+    rpc_fn = getattr(client, "rpc", None)
+    if not callable(rpc_fn):
+        return False
+    try:
+        for chunk in _chunks(missing, RPC_CHUNK):
+            rows = rpc_fn("get_question_difficulty_stats", {"p_question_ids": chunk}).execute().data or []
+            for r in rows:
+                qid = r.get("question_id")
+                if qid in stats:
+                    stats[qid][0] += int(r.get("correct_count") or 0)
+                    stats[qid][1] += int(r.get("total_count") or 0)
+        return True
+    except Exception as exc:
+        if not _difficulty_rpc_warned:
+            _difficulty_rpc_warned = True
+            logger.warning("RPC get_question_difficulty_stats không khả dụng (%s), fallback về query phân trang", exc)
+        return False
 
+
+def _fetch_difficulty_stats_paged(missing: list[str], stats: dict[str, list[int]]) -> None:
     def fetch(ids: list[str]) -> list[dict]:
         return _paged(lambda: db().table("answers").select("question_id, is_correct")
                       .in_("question_id", ids).not_.is_("is_correct", "null").order("attempt_id"))
@@ -142,10 +171,30 @@ def difficulties(question_ids: set[str]) -> dict[str, float]:
                 s = stats[r["question_id"]]
                 s[0] += 1 if r["is_correct"] else 0
                 s[1] += 1
-    for q, (correct, total) in stats.items():
-        b = question_difficulty(correct, total)
-        _difficulty_cache[q] = (b, now + DIFFICULTY_TTL)
-        out[q] = b
+
+
+def difficulties(question_ids: set[str]) -> dict[str, float]:
+    """Độ khó câu từ lượt trả lời đã chấm của mọi Learner; cache 10 phút theo câu (singleflight)."""
+    if not question_ids:
+        return {}
+    now = time.time()
+    out = {q: hit[0] for q in question_ids if (hit := _difficulty_cache.get(q)) and hit[1] > now}
+    if len(out) == len(question_ids):
+        return out
+    with _difficulty_lock:
+        now = time.time()
+        out = {q: hit[0] for q in question_ids if (hit := _difficulty_cache.get(q)) and hit[1] > now}
+        missing = [q for q in question_ids if q not in out]
+        if not missing:
+            return out
+        stats = {q: [0, 0] for q in missing}
+        if not _fetch_difficulty_stats_rpc(missing, stats):
+            stats = {q: [0, 0] for q in missing}
+            _fetch_difficulty_stats_paged(missing, stats)
+        for q, (correct, total) in stats.items():
+            b = question_difficulty(correct, total)
+            _difficulty_cache[q] = (b, now + DIFFICULTY_TTL)
+            out[q] = b
     return out
 
 

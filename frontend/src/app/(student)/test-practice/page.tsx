@@ -108,7 +108,7 @@ export default function TestPracticePage() {
       <Suspense fallback={null}>
         <TestPracticeTabQuerySync onSync={syncTabFromUrl} />
       </Suspense>
-      <div className="flex flex-col 2xl:flex-row gap-6 items-start">
+      <div className="flex flex-col xl:flex-row gap-5 2xl:gap-6 items-start">
         {/* Main Content Area (Trái) */}
         <div className="flex-1 min-w-0 space-y-5 w-full">
           <StudentPracticeBanner />

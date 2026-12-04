@@ -157,7 +157,7 @@ export function StudentDirectTestsSection({
 
       {/* Grid bài thi với Smart Prefetch & Skeleton */}
       {loading && tests.length === 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-4">
           {[1, 2, 3, 4, 5, 6].map((idx) => (
             <div key={idx} className="bg-white rounded-2xl border border-zinc-200 p-4 space-y-3 animate-pulse">
               <div className="flex items-center justify-between">
@@ -174,7 +174,7 @@ export function StudentDirectTestsSection({
           ))}
         </div>
       ) : tests.length > 0 ? (
-        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-4">
           {tests.map((test, idx) => (
             <DirectTestCard key={test.id} test={test} index={idx} onOpenTestPrep={onOpenTestPrep} />
           ))}

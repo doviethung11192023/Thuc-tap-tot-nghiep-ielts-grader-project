@@ -4,21 +4,45 @@ import { useEffect, useState } from "react";
 import { getLearnerNextStep } from "@/services/learning-profile";
 import type { LearnerNextStep } from "@/types/learning-profile";
 
-// Gọi sẵn khi trang Learning Profile vừa mở, song song với overview; trước đây phải chờ overview về mới có
-// refreshKey để gọi, thành hai chặng nối tiếp. Chỉ dùng kết quả gọi sẵn nếu còn mới (tránh hiện số cũ).
+// Gọi sẵn khi Learning Profile vừa mở, song song với overview; giữ promise in-flight cho tới khi xong
+// để React StrictMode / lần mount đầu không bắn 2 request trùng nhau, và cache ngắn theo refreshKey (SWR)
+// để chuyển tab Overview <-> Test Practice hoặc quay lại trang hiện ngay (0ms).
 const PREFETCH_MAX_AGE_MS = 15_000;
-let prefetched: { at: number; promise: Promise<LearnerNextStep> } | null = null;
+const SWR_FRESH_MS = 30_000;
 
-export function prefetchLearnerNextStep() {
-  const promise = getLearnerNextStep();
-  promise.catch(() => {}); // lỗi được xử lý khi hook dùng tới promise này
-  prefetched = { at: Date.now(), promise };
+let inflightRequest: { at: number; promise: Promise<LearnerNextStep> } | null = null;
+let lastPrefetched: { at: number; data: LearnerNextStep } | null = null;
+let cachedNextStep: { key: string; data: LearnerNextStep; at: number } | null = null;
+
+export function invalidateLearnerNextStepCache(): void {
+  inflightRequest = null;
+  lastPrefetched = null;
+  cachedNextStep = null;
 }
 
-function takeNextStepRequest(): Promise<LearnerNextStep> {
-  const ready = prefetched && Date.now() - prefetched.at < PREFETCH_MAX_AGE_MS ? prefetched.promise : null;
-  prefetched = null;
-  return ready ?? getLearnerNextStep();
+function fetchSharedNextStep(): Promise<LearnerNextStep> {
+  if (inflightRequest && Date.now() - inflightRequest.at < PREFETCH_MAX_AGE_MS) {
+    return inflightRequest.promise;
+  }
+  const promise = getLearnerNextStep()
+    .then((data) => {
+      lastPrefetched = { at: Date.now(), data };
+      return data;
+    })
+    .finally(() => {
+      if (inflightRequest?.promise === promise) {
+        inflightRequest = null;
+      }
+    });
+  inflightRequest = { at: Date.now(), promise };
+  return promise;
+}
+
+export function prefetchLearnerNextStep(): void {
+  if (cachedNextStep && Date.now() - cachedNextStep.at < PREFETCH_MAX_AGE_MS) {
+    return;
+  }
+  fetchSharedNextStep().catch(() => {}); // lỗi được xử lý khi hook dùng tới promise này
 }
 
 interface NextStepState {
@@ -27,17 +51,44 @@ interface NextStepState {
   error: string | null;
 }
 
+function initialNextStepState(refreshKey: string): NextStepState {
+  if (cachedNextStep) {
+    return { key: cachedNextStep.key, data: cachedNextStep.data, error: null };
+  }
+  if (lastPrefetched && Date.now() - lastPrefetched.at < PREFETCH_MAX_AGE_MS) {
+    return { key: refreshKey, data: lastPrefetched.data, error: null };
+  }
+  return { key: null, data: null, error: null };
+}
+
 /**
- * Thẻ "Bước tiếp theo" (spec 005). Tải lại khi `refreshKey` đổi (mục tiêu, ngày thi hoặc số bài làm đổi),
- * nên lưu mục tiêu hay làm thêm bài thì thẻ cập nhật theo. Không cache: backend tính lại mỗi lần xem.
- * `loading` suy ra từ key: kết quả đang hiện thuộc key cũ thì đang tải.
+ * Thẻ "Bước tiếp theo" (spec 005). Tải lại khi `refreshKey` đổi (user, mục tiêu, ngày thi hoặc số bài làm đổi).
+ * Giữ dữ liệu cũ lúc revalidate (SWR) để tránh nháy khung và dedupe mọi request trùng nhau.
  */
 export function useLearnerNextStep(refreshKey: string) {
-  const [state, setState] = useState<NextStepState>({ key: null, data: null, error: null });
+  const [state, setState] = useState<NextStepState>(() => initialNextStepState(refreshKey));
 
   useEffect(() => {
     let cancelled = false;
-    takeNextStepRequest()
+    const now = Date.now();
+    let req: Promise<LearnerNextStep>;
+
+    if (cachedNextStep && cachedNextStep.key === refreshKey && now - cachedNextStep.at < SWR_FRESH_MS) {
+      req = Promise.resolve(cachedNextStep.data);
+    } else if (lastPrefetched && now - lastPrefetched.at < PREFETCH_MAX_AGE_MS) {
+      const data = lastPrefetched.data;
+      lastPrefetched = null;
+      cachedNextStep = { key: refreshKey, data, at: now };
+      req = Promise.resolve(data);
+    } else {
+      req = fetchSharedNextStep().then((data) => {
+        lastPrefetched = null;
+        cachedNextStep = { key: refreshKey, data, at: Date.now() };
+        return data;
+      });
+    }
+
+    req
       .then((data) => {
         if (!cancelled) setState({ key: refreshKey, data, error: null });
       })

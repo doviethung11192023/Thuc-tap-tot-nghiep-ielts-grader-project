@@ -210,7 +210,7 @@ export function StudentPageLayout({ children }: { children: React.ReactNode }) {
             </aside>
           )}
 
-          <main className={`flex-1 min-w-0 flex flex-col w-full ${isWorkspace ? "p-0 max-w-full overflow-hidden" : "py-6 lg:py-8 px-4 sm:px-0 lg:pl-6 xl:pl-8"}`}>
+          <main className={`flex-1 min-w-0 flex flex-col w-full ${isWorkspace ? "p-0 max-w-full overflow-hidden" : "pt-6 lg:pt-8 pb-24 lg:pb-28 px-4 sm:px-0 lg:pl-6 xl:pl-8"}`}>
             {children}
           </main>
         </div>

@@ -118,11 +118,15 @@ export default function AdminSettingsPage() {
         </div>
       </BlurFadeCard>
 
-      <div className="flex gap-2.5 border-b border-zinc-200 pb-2 overflow-x-auto">
+      <div
+        role="tablist"
+        aria-label="Cấu hình hệ thống"
+        className="flex flex-wrap sm:inline-flex lg:flex-nowrap items-center gap-1.5 p-1.5 rounded-2xl bg-zinc-100/90 border border-zinc-200/80 max-w-full"
+      >
         {(
           [
-            { id: "band", label: "Bảng Quy Đổi Band Score", Icon: Award },
-            { id: "settings", label: "Tham Số Hệ Thống & R2 Storage", Icon: Settings },
+            { id: "band", label: "Quy Đổi Band Score", Icon: Award },
+            { id: "settings", label: "Hệ Thống & R2", Icon: Settings },
             { id: "roadmap", label: "Lộ Trình & Chẩn Đoán", Icon: Compass },
             { id: "ai_tutor", label: "Trợ lý AI (Tutor)", Icon: Bot },
           ] as const
@@ -132,11 +136,13 @@ export default function AdminSettingsPage() {
             <button
               key={id}
               type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(id)}
-              className={`relative px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+              className={`relative px-3.5 xl:px-4 py-2 rounded-xl text-xs xl:text-[13px] font-bold transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#932120]/40 ${
                 isActive
                   ? "text-white"
-                  : "bg-white text-zinc-600 hover:bg-zinc-100 border border-zinc-200"
+                  : "text-zinc-600 hover:text-zinc-900 hover:bg-white/70"
               }`}
             >
               {isActive && (
@@ -146,7 +152,7 @@ export default function AdminSettingsPage() {
                   className="absolute inset-0 rounded-xl bg-[#932120] shadow-xs"
                 />
               )}
-              <Icon className="w-4 h-4 relative z-10" />
+              <Icon className="w-4 h-4 relative z-10 shrink-0" />
               <span className="relative z-10">{label}</span>
             </button>
           );

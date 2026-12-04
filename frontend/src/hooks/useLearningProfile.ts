@@ -6,7 +6,7 @@ import {
   getLearningProfileTestPractice,
   updateLearningProfileGoals,
 } from "@/services/learning-profile";
-import { prefetchLearnerNextStep } from "@/hooks/useLearnerNextStep";
+import { invalidateLearnerNextStepCache, prefetchLearnerNextStep } from "@/hooks/useLearnerNextStep";
 import type {
   LearningProfileOverviewData,
   LearningProfileTestPracticeData,
@@ -19,6 +19,7 @@ let cachedPractice: LearningProfileTestPracticeData | null = null;
 export function invalidateLearningProfileCache(): void {
   cachedOverview = null;
   cachedPractice = null;
+  invalidateLearnerNextStepCache();
 }
 
 export function useLearningProfile() {
@@ -32,6 +33,7 @@ export function useLearningProfile() {
     if (forceRefresh) {
       cachedOverview = null;
       cachedPractice = null;
+      invalidateLearnerNextStepCache();
     }
     if (!cachedOverview) setLoading(true);
     setError(null);

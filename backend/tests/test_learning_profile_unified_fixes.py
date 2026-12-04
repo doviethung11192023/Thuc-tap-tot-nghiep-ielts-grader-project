@@ -421,3 +421,76 @@ def test_rt_bug_06_user_attempts_sorted_by_submitted_then_started_and_recent_met
     assert first["skill"] == "reading" and first["mode"] == "mock"
     assert first["raw_score"] == 38 and first["total_questions"] == 40
     assert second["skill"] == "listening" and second["raw_score"] == 10 and second["total_questions"] == 13
+
+
+def test_fix_13_difficulties_uses_rpc_and_falls_back(monkeypatch):
+    journey_data_readers._difficulty_cache.clear()
+    rpc_calls = []
+
+    class _FakeRpcDb:
+        def rpc(self, name, params):
+            rpc_calls.append((name, list(params["p_question_ids"])))
+            return SimpleNamespace(
+                execute=lambda: SimpleNamespace(
+                    data=[{"question_id": "q1", "correct_count": 7, "total_count": 10}]
+                )
+            )
+
+    monkeypatch.setattr(journey_data_readers, "db", lambda: _FakeRpcDb())
+    res = journey_data_readers.difficulties({"q1", "q2"})
+    assert rpc_calls and rpc_calls[0][0] == "get_question_difficulty_stats"
+    assert set(res) == {"q1", "q2"}
+    assert res["q1"] == question_ability_elo_model.question_difficulty(7, 10)
+    assert res["q2"] == question_ability_elo_model.question_difficulty(0, 0)
+
+    # Nếu RPC lỗi -> fallback tự động về _paged không gãy request
+    journey_data_readers._difficulty_cache.clear()
+    journey_data_readers._difficulty_rpc_warned = False
+
+    class _FailingRpcDb:
+        def rpc(self, name, params):
+            raise RuntimeError("rpc missing")
+
+        def table(self, name):
+            return _FakeTableQuery([
+                {"question_id": "q1", "is_correct": True},
+                {"question_id": "q1", "is_correct": False},
+            ])
+
+    monkeypatch.setattr(journey_data_readers, "db", lambda: _FailingRpcDb())
+    fallback = journey_data_readers.difficulties({"q1"})
+    assert fallback["q1"] == question_ability_elo_model.question_difficulty(1, 2)
+
+
+def test_fix_14_difficulties_singleflight_deduplicates_concurrent_calls(monkeypatch):
+    import threading
+    import time as _time
+
+    journey_data_readers._difficulty_cache.clear()
+    rpc_count = 0
+
+    class _SlowRpcDb:
+        def rpc(self, name, params):
+            nonlocal rpc_count
+            rpc_count += 1
+            _time.sleep(0.05)
+            return SimpleNamespace(
+                execute=lambda: SimpleNamespace(
+                    data=[{"question_id": "q-sync", "correct_count": 3, "total_count": 4}]
+                )
+            )
+
+    monkeypatch.setattr(journey_data_readers, "db", lambda: _SlowRpcDb())
+    results = []
+    threads = [
+        threading.Thread(target=lambda: results.append(journey_data_readers.difficulties({"q-sync"})))
+        for _ in range(4)
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert len(results) == 4
+    assert rpc_count == 1
+    assert all(r["q-sync"] == question_ability_elo_model.question_difficulty(3, 4) for r in results)
