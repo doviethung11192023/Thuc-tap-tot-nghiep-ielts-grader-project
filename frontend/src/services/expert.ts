@@ -6,6 +6,7 @@ import type {
   ExpertProfile,
   ExpertWorkspaceData,
   LearnerQuota,
+  SpeakingDetailJson,
   WorkspaceAnnotation,
 } from "@/types";
 
@@ -23,6 +24,7 @@ export interface ExpertReviewPayload {
   change_reason?: string;
   ai_agreement_confirmed?: boolean;
   study_tip_note?: string;
+  detail_json?: SpeakingDetailJson | null;
 }
 
 export interface ExpertHelpfulnessRatingResponse {

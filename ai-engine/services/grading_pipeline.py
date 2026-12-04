@@ -32,9 +32,10 @@ from services.task2_reference_pipeline import run_task2_reference_pipeline
 from services.reference_corpus import ReferenceCorpusError
 from services.task1_type_knowledge import get_task1_type
 from services.task_type_classifier import classify_task_type
+from services.writing_input_guards import analyze_writing_input, apply_writing_caps
 from handlers.grammar_checker import check as check_grammar
 from handlers.lexical_stats import compute as compute_lexical
-from utils.preprocessor import preprocess
+from utils.preprocessor import count_words, preprocess
 
 logger = logging.getLogger(__name__)
 
@@ -66,9 +67,10 @@ async def run_grading_pipeline(
     """`pipeline` overrides WRITING_TASK2_PIPELINE, so one run can compare both Task 2 flows.
     `answer_key` (Task 1, Admin-approved) replaces the vision pass and enables the key-point check."""
     task = normalize_task(task_type)
+    guard = analyze_writing_input(title, essay, count_words)
     if task == "task2" and (pipeline or get_settings().writing_task2_pipeline) == "reference":
         try:
-            return await run_task2_reference_pipeline(title, essay)
+            return await run_task2_reference_pipeline(title, essay, guard=guard)
         except ReferenceCorpusError as ref_err:
             logger.warning(
                 "Reference corpus not found or unavailable (%s). Falling back to 4-criteria pipeline for Task 2.",
@@ -80,6 +82,8 @@ async def run_grading_pipeline(
 
     # Phase A
     processed = await asyncio.to_thread(preprocess, EssayInput(title=title, essay=essay))
+    if guard.copied_prompt_words > 0:
+        processed.word_count = guard.effective_word_count
 
     # Phase B — task-type knowledge (+ vision for Task 1) in parallel with the NLP tools
     visual = None
@@ -109,6 +113,8 @@ async def run_grading_pipeline(
     )
 
     visual_text = key.to_prompt_text() if key else (visual.to_prompt_text() if visual else "")
+    guard_notice = guard.prompt_notice()
+    prompt_visual = "\n\n".join(p for p in (visual_text, guard_notice) if p)
 
     # Phase C (raises PromptFetchError when Langfuse is unavailable)
     prompts = await asyncio.to_thread(
@@ -118,24 +124,36 @@ async def run_grading_pipeline(
         grammar_findings=grammar_findings,
         lex_result=lex_result,
         task=task,
-        visual_description=visual_text,
+        visual_description=prompt_visual,
     )
 
     # Phase D (+ key-point extraction in parallel when a key exists)
     results, key_check = await asyncio.gather(
         evaluate_all_criteria(prompts), run_key_point_check(essay, key, get_prompt_manager()))
+    applied_warnings = apply_writing_caps(results, guard, key_check)
     logger.info(
-        "[Phase D] ✓ TA=%.1f CC=%.1f LR=%.1f GRA=%.1f",
-        results.ta.band, results.cc.band, results.lr.band, results.gra.band,
+        "[Phase D] ✓ TA=%.1f CC=%.1f LR=%.1f GRA=%.1f | warnings=%s",
+        results.ta.band, results.cc.band, results.lr.band, results.gra.band, applied_warnings,
     )
 
     # Phase E/F
     synthesis = SynthesisService(prompt_manager=get_prompt_manager())
+    extra_desc = key_check.to_prompt_text() if key_check else ""
+    if "task1_inaccurate_key_points" in applied_warnings:
+        extra_desc += "\nGUARD NOTICE: Most checked Task 1 key-point figures are inaccurate; Task Achievement is capped at <= 4.0."
     final_json = await synthesis.synthesize_and_rewrite(
         title=title, essay_raw=essay, all_agent_outputs=results, task=task,
-        visual_description=visual_text + (key_check.to_prompt_text() if key_check else ""),
+        visual_description=prompt_visual + extra_desc,
         key_check=key_check,
     )
+
+    if guard.copied_split_words > 0 and "word_count" in final_json:
+        final_json["raw_word_count"] = final_json["word_count"]
+        final_json["word_count"] = max(0, final_json["word_count"] - guard.copied_split_words)
+    final_json["effective_word_count"] = guard.effective_word_count
+    final_json["copied_prompt_words"] = guard.copied_prompt_words
+    if applied_warnings:
+        final_json["guard_warnings"] = applied_warnings
 
     final_json["pipeline"] = "legacy"
     final_json["task_subtype"] = task_type_result.task_type

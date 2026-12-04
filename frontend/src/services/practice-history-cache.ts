@@ -1,4 +1,5 @@
 import apiClient from "@/lib/api-client";
+import { invalidateLearningProfileCache } from "@/hooks/useLearningProfile";
 import { getLearningProfileOverview, getLearningProfileTestPractice } from "@/services/learning-profile";
 import type { SkillScore } from "@/types/learning-profile";
 
@@ -41,6 +42,7 @@ const CACHE_TTL_MS = 15 * 1000; // 15 giây để dữ liệu bài làm mới nh
 export function invalidatePracticeHistoryCache(): void {
   cachedSummary = null;
   lastFetchedTs = 0;
+  invalidateLearningProfileCache();
 }
 
 function formatMonthLabel(isoString: string): string {

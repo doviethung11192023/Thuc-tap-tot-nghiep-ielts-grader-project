@@ -332,6 +332,100 @@ export interface WorkspaceTaskItem {
   word_count: number;
 }
 
+export interface SpeakingEditItem {
+  kind: 'replace' | 'unnecessary' | 'missing';
+  criterion: 'GRA' | 'LR';
+  category: string;
+  original: string;
+  corrected: string;
+  explanation: string;
+  start: number;
+  end: number;
+}
+
+export interface SpeakingStrengthItem {
+  group: 'collocation' | 'linking' | 'topic_word' | 'complex_structure';
+  text: string;
+  start: number;
+  end: number;
+}
+
+export interface SpeakingPronunciationHintItem {
+  word: string;
+  start: number;
+  end: number;
+  start_sec: number;
+  end_sec: number;
+  accuracy: number;
+}
+
+export interface SpeakingQuestionAnalysis {
+  question: string;
+  relevance?: string;
+  development?: string;
+  strengths?: Array<{ point: string; evidence: string }>;
+  issues?: Array<{ point: string; evidence: string; recommendation?: string }>;
+  useful_language?: string[];
+  upgraded_answer?: string;
+}
+
+export interface SpeakingPartOverride {
+  part?: string;
+  part_summary?: string;
+  answers?: SpeakingQuestionAnalysis[];
+}
+
+export interface SpeakingDetailJson {
+  change_reason?: string;
+  parts?: Record<string, SpeakingPartOverride>;
+  responses?: Record<
+    string,
+    {
+      edits?: SpeakingEditItem[];
+      strengths?: SpeakingStrengthItem[];
+      pronunciation_hints?: SpeakingPronunciationHintItem[];
+    }
+  >;
+  overall?: {
+    priority_actions?: Array<{ focus: string; why: string; practice_activity: string }>;
+    seven_day_plan?: Array<{ day: number; task: string }>;
+  };
+}
+
+export interface SpeakingAiContext {
+  speech_metrics?: Record<string, number> | null;
+  pronunciation?: {
+    band?: number;
+    reliable?: boolean;
+    reliability_notes?: string[];
+    rubric_version?: string;
+    word_confidence?: number;
+    phoneme_usable?: boolean;
+    phoneme_accuracy?: number;
+    clear_word_ratio?: number;
+    final_consonant_deletions?: number;
+    th_substitutions?: number;
+    words_possibly_mispronounced?: Array<{
+      word: string;
+      occurrences?: number;
+      accuracy?: number;
+      substitutions?: string[];
+      missing?: string[];
+    }>;
+  } | null;
+  coverage?: { answered: number; total: number; max_band: number | null; note: string | null } | null;
+  intelligibility?: { max_band: number | null; note: string | null; clear_word_ratio?: number; phoneme_accuracy?: number } | null;
+  length?: { note: string | null; word_count?: number; language_max?: number | null; fc_max?: number | null; part2_seconds?: number | null } | null;
+  parts?: Record<string, SpeakingPartOverride> | null;
+  overall?: {
+    overall_summary?: string;
+    priority_actions?: Array<{ focus: string; why: string; practice_activity: string }>;
+    seven_day_plan?: Array<{ day: number; task: string }>;
+    criteria_analysis?: Record<string, { summary?: string; key_strength?: string; key_weakness?: string }>;
+  } | null;
+  criteria_detail?: Record<string, unknown> | null;
+}
+
 export interface WorkspaceQuestionItem {
   response_id: string;
   question_id: string;
@@ -343,6 +437,12 @@ export interface WorkspaceQuestionItem {
   audio_deleted?: boolean;
   duration_ms: number;
   transcript: string;
+  metrics?: Record<string, number>;
+  edits?: SpeakingEditItem[];
+  strengths?: SpeakingStrengthItem[];
+  pronunciation_hints?: SpeakingPronunciationHintItem[];
+  analysis?: SpeakingQuestionAnalysis | null;
+  part_summary?: string | null;
 }
 
 export interface CriterionScoreDetail {
@@ -404,6 +504,7 @@ export interface ExpertWorkspaceData {
     tasks?: WorkspaceTaskItem[];
     questions?: WorkspaceQuestionItem[];
   };
+  speaking_ai_context?: SpeakingAiContext | null;
   criteria_definitions: Array<{
     id: string;
     code: string;
@@ -417,8 +518,10 @@ export interface ExpertWorkspaceData {
     annotations: WorkspaceAnnotation[];
   };
   expert_draft: {
-    evaluation: { id: string; overall_band: number | null; feedback: string; status: string } | null;
+    evaluation: { id: string; overall_band: number | null; feedback: string; status: string; detail_json?: SpeakingDetailJson | null } | null;
     criteria: CriterionScoreDetail[];
     annotations: WorkspaceAnnotation[];
+    detail_json?: SpeakingDetailJson | null;
+    change_reason?: string | null;
   };
 }

@@ -35,6 +35,7 @@ export function CleanListeningDetailView({
   const [volume, setVolume] = useState<number>(1);
   const [activeQuestionNumber, setActiveQuestionNumber] = useState<number>(1);
   const [highlightedEvidenceText, setHighlightedEvidenceText] = useState<string | null>(null);
+  const [highlightSeq, setHighlightSeq] = useState<number>(0);
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const rawSections = data?.sections || [];
@@ -118,13 +119,23 @@ export function CleanListeningDetailView({
       setActiveQuestionNumber(questionNumber);
     }
     setHighlightedEvidenceText(text);
+    setHighlightSeq((s) => s + 1);
   };
 
   const handlePlayAtTime = (seconds: number) => {
-    if (!audioRef.current) return;
-    audioRef.current.currentTime = seconds;
-    setCurrentTime(seconds);
-    audioRef.current.play().then(() => setIsPlaying(true)).catch(console.error);
+    const audio = audioRef.current;
+    if (!audio) return;
+    const seekAndPlay = () => {
+      audio.currentTime = Math.max(0, seconds);
+      setCurrentTime(Math.max(0, seconds));
+      audio.play().then(() => setIsPlaying(true)).catch(console.error);
+    };
+    if (audio.readyState >= 1) {
+      seekAndPlay();
+    } else {
+      audio.addEventListener("loadedmetadata", seekAndPlay, { once: true });
+      audio.load();
+    }
   };
 
   const formatAudioTime = (seconds: number) => {
@@ -189,6 +200,7 @@ export function CleanListeningDetailView({
           currentSectionQuestions={currentSectionQuestions}
           activeQuestionNumber={activeQuestionNumber}
           highlightedEvidenceText={highlightedEvidenceText}
+          highlightSeq={highlightSeq}
           onSelectQuestion={handleSelectQuestion}
           onPlayAtTime={handlePlayAtTime}
         />

@@ -2,22 +2,22 @@
 
 import React, { useState } from "react";
 import { 
-  Sparkles, 
   BookOpen, 
   AlertTriangle, 
-  Check, 
-  HelpCircle,
   ChevronDown,
-  Info
+  ChevronUp,
+  ShieldAlert
 } from "lucide-react";
 import type { CriterionScoreDetail } from "@/types";
-import { loadExpertSnippets, SnippetItem } from "@/lib/expert-snippets";
+import { loadExpertSnippets } from "@/lib/expert-snippets";
 import { AnimatedNumber } from "@/components/ui/animated-number";
+import { findAiErrorStrings, isGibberishInput } from "./ExpertCompletenessChecklist";
 
 interface Props {
   skill: "writing" | "speaking";
   activeTaskNo?: number;
   criteriaList: CriterionScoreDetail[];
+  aiCriteriaList?: CriterionScoreDetail[];
   onChangeCriterion: (index: number, updated: CriterionScoreDetail) => void;
   overallBand: number;
   onChangeOverallBand: (band: number) => void;
@@ -48,6 +48,7 @@ export default function CriterionScoringPanel({
   skill,
   activeTaskNo,
   criteriaList,
+  aiCriteriaList = [],
   onChangeCriterion,
   overallBand,
   onChangeOverallBand,
@@ -59,9 +60,9 @@ export default function CriterionScoringPanel({
   const visibleCriteria = criteriaList
     .map((crit, idx) => ({ crit, idx }))
     .filter(({ crit }) => activeTaskNo === undefined || !crit.task_no || crit.task_no === activeTaskNo);
-  // Autocomplete popup state for "/"
-  const [activeSlashIndex, setActiveSlashIndex] = useState<number | null>(null);
-  const [slashQuery, setSlashQuery] = useState("");
+  // Autocomplete popup state for "/" (works both at end of text and mid-text before cursor)
+  const [slashState, setSlashState] = useState<{ index: number; cursorPos: number } | null>(null);
+  const [openAiPeek, setOpenAiPeek] = useState<Record<number, boolean>>({});
   const rawSnippets = loadExpertSnippets();
   const allowedBySkill =
     skill === "writing"
@@ -77,24 +78,44 @@ export default function CriterionScoringPanel({
 
   const quickChips = skill === "speaking" ? QUICK_CHIPS_SPEAKING : QUICK_CHIPS_WRITING;
 
-  const handleTextareaChange = (index: number, val: string, crit: CriterionScoreDetail) => {
-    onChangeCriterion(index, { ...crit, comment: val });
+  const findMatchingAiCrit = (crit: CriterionScoreDetail) =>
+    aiCriteriaList.find(
+      (ac) =>
+        (ac.criterion_id === crit.criterion_id || ac.code === crit.code) &&
+        (skill === "speaking" || (ac.task_no ?? 1) === (crit.task_no ?? 1))
+    );
 
-    // Detect if last character typed is "/"
-    if (val.endsWith("/")) {
-      setActiveSlashIndex(index);
-      setSlashQuery("");
-    } else if (activeSlashIndex === index && !val.includes("/")) {
-      setActiveSlashIndex(null);
+  const handleTextareaChange = (
+    index: number,
+    val: string,
+    cursorPos: number | null,
+    crit: CriterionScoreDetail
+  ) => {
+    onChangeCriterion(index, { ...crit, comment: val });
+    const pos = cursorPos ?? val.length;
+    const prefix = val.slice(0, pos);
+    if (/(?:^|\s)\/$/.test(prefix)) {
+      setSlashState({ index, cursorPos: pos });
+    } else if (slashState?.index === index) {
+      setSlashState(null);
     }
   };
 
-  const handleSelectSnippet = (index: number, text: string, crit: CriterionScoreDetail) => {
+  const handleSelectSnippet = (index: number, text: string, crit: CriterionScoreDetail, cursorPos?: number) => {
     const current = crit.comment || "";
-    // Replace trailing slash with snippet content
-    const updated = current.endsWith("/") ? current.slice(0, -1) + text : current + " " + text;
+    let updated: string;
+    if (cursorPos !== undefined && cursorPos > 0 && current[cursorPos - 1] === "/") {
+      const before = current.slice(0, cursorPos - 1);
+      const after = current.slice(cursorPos);
+      const spacer = before && !before.endsWith(" ") && !before.endsWith("\n") ? " " : "";
+      updated = `${before}${spacer}${text}${after ? ` ${after.trimStart()}` : ""}`;
+    } else if (current.endsWith("/")) {
+      updated = current.slice(0, -1) + text;
+    } else {
+      updated = current.trim() ? `${current.trim()} ${text}` : text;
+    }
     onChangeCriterion(index, { ...crit, comment: updated.trim() });
-    setActiveSlashIndex(null);
+    setSlashState(null);
   };
 
   return (
@@ -198,12 +219,22 @@ export default function CriterionScoringPanel({
           </div>
         )}
         {visibleCriteria.map(({ crit, idx }) => {
+          const aiCrit = findMatchingAiCrit(crit);
+          const aiBad = findAiErrorStrings(crit.comment || "");
+          const hasGibberish = isGibberishInput(crit.comment || "");
+          const hasCardError = aiBad.length > 0 || hasGibberish;
+          const isPeekOpen = Boolean(openAiPeek[idx]);
+
           return (
             <div
               key={`${crit.criterion_id || crit.code}-${crit.task_no ?? idx}-${idx}`}
-              className="p-4 bg-white border border-zinc-200 rounded-xl space-y-3 shadow-2xs hover:border-zinc-300 transition-colors"
+              className={`p-4 rounded-xl space-y-3 shadow-2xs transition-colors border ${
+                hasCardError
+                  ? "bg-rose-50/40 border-rose-400"
+                  : "bg-white border-zinc-200 hover:border-zinc-300"
+              }`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="text-xs font-bold text-zinc-900">
                     {crit.name} ({crit.code})
@@ -216,6 +247,11 @@ export default function CriterionScoringPanel({
                 </div>
 
                 <div className="flex items-center gap-1.5">
+                  {aiCrit && (
+                    <span className="px-2 py-0.5 bg-blue-50 text-blue-800 font-mono font-bold text-[11px] rounded-md border border-blue-200">
+                      AI gốc: {Number(aiCrit.band).toFixed(1)}
+                    </span>
+                  )}
                   <span className="text-xs font-bold text-zinc-500">Band:</span>
                   <span className="px-2 py-0.5 bg-rose-50 text-[#932120] font-mono font-bold text-xs rounded-md border border-red-200">
                     {crit.band.toFixed(1)}
@@ -243,38 +279,72 @@ export default function CriterionScoringPanel({
 
               {/* Comment Textarea with Slash Command Support */}
               <div className="relative space-y-1">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-[11px] font-bold text-zinc-600 flex items-center gap-1">
                     Nhận xét chi tiết (gõ <kbd className="px-1 bg-zinc-200 rounded text-[10px] font-mono">/</kbd> để chèn mẫu):
                   </label>
 
-                  <button
-                    type="button"
-                    onClick={() => onOpenSnippetDrawer(crit.code, (txt) => handleSelectSnippet(idx, txt, crit))}
-                    className="text-[11px] text-[#932120] hover:underline font-bold flex items-center gap-1"
-                  >
-                    <BookOpen className="w-3 h-3" /> Kho nhận xét mẫu
-                  </button>
+                  <div className="flex items-center gap-3">
+                    {aiCrit?.comment && (
+                      <button
+                        type="button"
+                        onClick={() => setOpenAiPeek((prev) => ({ ...prev, [idx]: !prev[idx] }))}
+                        className="text-[11px] text-blue-700 hover:underline font-semibold inline-flex items-center gap-0.5 cursor-pointer"
+                      >
+                        Gợi ý AI {isPeekOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onOpenSnippetDrawer(crit.code, (txt) => handleSelectSnippet(idx, txt, crit))}
+                      className="text-[11px] text-[#932120] hover:underline font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <BookOpen className="w-3 h-3" /> Kho nhận xét mẫu
+                    </button>
+                  </div>
                 </div>
+
+                {isPeekOpen && aiCrit?.comment && (
+                  <div className="p-2.5 rounded-lg bg-blue-50/70 border border-blue-200 text-[11px] text-blue-950 leading-relaxed">
+                    <span className="font-bold block text-blue-800 mb-0.5">Nhận xét gốc của AI ({crit.code}):</span>
+                    {aiCrit.comment}
+                  </div>
+                )}
 
                 <textarea
                   value={crit.comment}
-                  onChange={(e) => handleTextareaChange(idx, e.target.value, crit)}
+                  onChange={(e) => handleTextareaChange(idx, e.target.value, e.target.selectionStart, crit)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape" && slashState?.index === idx) setSlashState(null);
+                  }}
                   rows={3}
                   placeholder={`Nhận xét về tiêu chí ${crit.name}... Gõ '/' để gợi ý mẫu`}
-                  className="w-full text-xs p-3 border border-zinc-300 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#932120] leading-relaxed"
+                  className={`w-full text-xs p-3 border rounded-xl focus:outline-none focus:ring-1 leading-relaxed bg-white ${
+                    hasCardError
+                      ? "border-rose-400 focus:ring-rose-500"
+                      : "border-zinc-300 focus:ring-[#932120]"
+                  }`}
                 />
 
+                {hasCardError && (
+                  <p className="text-[11px] font-semibold text-rose-700 flex items-center gap-1 pt-0.5">
+                    <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                    {aiBad.length > 0
+                      ? `Chứa chuỗi kỹ thuật cần sửa (${aiBad.join(", ")}). Vui lòng chỉnh sửa nhận xét.`
+                      : "Phát hiện ký tự lặp vô nghĩa."}
+                  </p>
+                )}
+
                 {/* Floating Slash Command Autocomplete Dropdown */}
-                {activeSlashIndex === idx && (
-                  <div className="absolute z-20 left-0 right-0 bottom-full mb-1.5 bg-white border border-zinc-200 rounded-xl shadow-xl p-2 max-h-40 overflow-y-auto space-y-1 animate-in fade-in">
+                {slashState?.index === idx && (
+                  <div className="absolute z-20 left-0 right-0 bottom-full mb-1.5 bg-white border border-zinc-200 rounded-xl shadow-xl p-2 max-h-44 overflow-y-auto space-y-1 animate-in fade-in">
                     <div className="flex items-center justify-between px-2">
                       <span className="text-[10px] font-bold text-zinc-400">
                         GỢI Ý NHẬN XÉT MẪU [{crit.code}]:
                       </span>
                       <button
                         type="button"
-                        onClick={() => setActiveSlashIndex(null)}
+                        onClick={() => setSlashState(null)}
                         className="text-[10px] text-zinc-400 hover:text-zinc-700 cursor-pointer"
                       >
                         Đóng
@@ -282,13 +352,13 @@ export default function CriterionScoringPanel({
                     </div>
                     {allSnippets
                       .filter(s => s.category === crit.code || s.category === "GENERAL")
-                      .slice(0, 4)
+                      .slice(0, 6)
                       .map(snip => (
                         <button
                           key={snip.id}
                           type="button"
-                          onClick={() => handleSelectSnippet(idx, snip.content, crit)}
-                          className="w-full text-left p-1.5 hover:bg-red-50 rounded-lg text-xs transition-colors"
+                          onClick={() => handleSelectSnippet(idx, snip.content, crit, slashState.cursorPos)}
+                          className="w-full text-left p-1.5 hover:bg-red-50 rounded-lg text-xs transition-colors cursor-pointer"
                         >
                           <div className="font-bold text-zinc-800 text-[11px]">{snip.title}</div>
                           <div className="text-zinc-500 text-[10px] truncate">{snip.content}</div>

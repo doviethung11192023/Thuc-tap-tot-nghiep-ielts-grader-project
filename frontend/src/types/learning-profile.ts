@@ -148,6 +148,10 @@ export interface RecentSubmissionItem {
   id: string;
   type: 'essay' | 'test' | string;
   title: string;
+  skill?: string;
+  mode?: string;
+  raw_score?: number | null;
+  total_questions?: number | null;
   date: string;
   status: string;
   band: number | null;

@@ -75,6 +75,7 @@ def user_attempts(user_id: str) -> list[dict[str, Any]]:
                 },
             }
         )
+    out.sort(key=lambda a: str(a.get("submitted_at") or a.get("started_at") or ""), reverse=True)
     return out
 
 

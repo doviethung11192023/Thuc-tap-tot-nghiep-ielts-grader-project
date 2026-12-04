@@ -36,12 +36,22 @@ class KeyPointItem:
 class KeyPointCheck:
     items: list[KeyPointItem]
 
+    @property
+    def verified_accurate(self) -> int:
+        return sum(1 for i in self.items if i.covered and i.accurate is True)
+
+    @property
+    def wrong_count(self) -> int:
+        return sum(1 for i in self.items if i.covered and i.accurate is False)
+
     def to_dict(self) -> dict:
         covered = [i for i in self.items if i.covered]
         return {
             "total": len(self.items),
             "covered": len(covered),
             "accurate": sum(1 for i in covered if i.accurate is not False),
+            "verified_accurate": self.verified_accurate,
+            "wrong": self.wrong_count,
             "items": [asdict(i) for i in self.items],
         }
 

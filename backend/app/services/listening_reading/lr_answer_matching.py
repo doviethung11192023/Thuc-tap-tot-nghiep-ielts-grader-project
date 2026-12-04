@@ -10,21 +10,19 @@ import itertools
 import re
 from typing import Any, Iterable, Optional
 
+from app.services.listening_reading.lr_answer_variants import (
+    clean_unicode_raw,
+    expand_accepted_variants,
+    has_printed_currency_prefix,
+    implied_time_period_from_context,
+    user_answer_equivalent_forms,
+)
+
 _OPTIONAL = re.compile(r"\(([^()]*)\)")
 _OPTION_PREFIX = re.compile(r"^(xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i|[a-z])\s*\.\s+(.+)$")
 _SPACE_KEY_PREFIX = re.compile(r"^([B-HJ-Z])\s+([A-Z].+)$")
-_TF_SHORTHAND = {
-    "true": "t",
-    "t": "true",
-    "false": "f",
-    "f": "false",
-    "not given": "ng",
-    "ng": "not given",
-    "yes": "y",
-    "y": "yes",
-    "no": "n",
-    "n": "no",
-}
+_SPACE_KEY_PREFIX_A = re.compile(r"^A(?:\s{2,}(.+)|\s+([A-Z][A-Za-z'-]*(?:\s+[A-Z0-9][A-Za-z'-]*)+))$")
+_DIGIT_RE = re.compile(r"\d")
 
 
 def normalize(value: Any) -> str:
@@ -32,8 +30,7 @@ def normalize(value: Any) -> str:
         return ""
     if isinstance(value, (list, tuple, set)):
         value = " ".join(str(v) for v in value)
-    raw = str(value).replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
-    raw = raw.replace("\u2013", "-").replace("\u2014", "-")
+    raw = clean_unicode_raw(str(value))
     text = re.sub(r"\s+", " ", raw.strip().lower())
     return text.strip(" .,;:!?\"'")
 
@@ -59,6 +56,8 @@ _CANONICAL_SHORT = {
     "yes": "y",
     "no": "n",
 }
+_SHORT_TO_CANONICAL_TFNG = {"t": "true", "f": "false", "y": "yes", "n": "no", "ng": "not given"}
+_PURE_TFNG_TOKENS = {"t", "f", "y", "n", "ng", "true", "false", "yes", "no", "not given"}
 
 
 def _add_prefixed_forms(forms: set[str], value: str) -> None:
@@ -88,18 +87,24 @@ def _option_pairs(options: Optional[Iterable[dict[str, Any]]]) -> list[tuple[str
 def accepted_forms(
     accepted: Iterable[Any],
     options: Optional[Iterable[dict[str, Any]]] = None,
+    blank_context: Optional[str] = None,
 ) -> set[str]:
     forms: set[str] = set()
     for raw in accepted or []:
-        raw_str = str(raw).strip() if raw is not None else ""
+        raw_str = clean_unicode_raw(str(raw)).strip() if raw is not None else ""
         if raw_str and "/" not in raw_str:
             sm = _SPACE_KEY_PREFIX.match(raw_str)
             if sm:
                 forms.update({normalize(sm.group(1)), normalize(sm.group(2))})
+            else:
+                am = _SPACE_KEY_PREFIX_A.match(raw_str)
+                if am:
+                    forms.update({"a", normalize(am.group(1) or am.group(2))})
         for alt in normalize(raw).split("/") if "/" in raw_str else [normalize(raw)]:
             for v in _optional_variants(alt):
                 _add_prefixed_forms(forms, v)
-    for key, text, body in _option_pairs(options):
+    pairs = _option_pairs(options)
+    for key, text, body in pairs:
         combined = f"{key} {text}".strip() if key and text else ""
         if (key and key in forms) or (text and text in forms) or (body and body in forms) or (combined and combined in forms):
             if key:
@@ -110,15 +115,33 @@ def accepted_forms(
                 forms.add(f"{key}. {text}")
             if body:
                 forms.add(body)
+    is_pure_tfng = bool(forms) and forms <= _PURE_TFNG_TOKENS and not any(
+        t and t not in _PURE_TFNG_TOKENS for _, t, _ in pairs
+    )
     for canonical, short in _CANONICAL_SHORT.items():
         if canonical in forms:
             forms.add(short)
+    if is_pure_tfng:
+        for short, canonical in _SHORT_TO_CANONICAL_TFNG.items():
+            if short in forms:
+                forms.add(canonical)
+    implied_period = implied_time_period_from_context(blank_context)
+    forms = expand_accepted_variants(forms, implied_period=implied_period)
+    if has_printed_currency_prefix(blank_context):
+        # Đề đã in sẵn $, £ hoặc € ngoài ô trống → chỉ chấp nhận đáp án không lặp ký hiệu tiền tệ
+        forms = {f for f in forms if not (f.startswith(("$", "£", "€")) and not any(str(r).strip().startswith(("$", "£", "€")) for r in (accepted or [])))}
     forms.discard("")
     return forms
 
 
+_SPACED_THOUSANDS_TOKEN_RE = re.compile(r"\b\d{1,3}(?: \d{3})+\b")
+
+
 def word_count(answer: str) -> int:
-    return len(answer.split()) if answer else 0
+    if not answer:
+        return 0
+    collapsed = _SPACED_THOUSANDS_TOKEN_RE.sub(lambda m: m.group(0).replace(" ", ","), answer)
+    return len(collapsed.split())
 
 
 def _resolve_token_key(token: str, text_to_key: dict[str, str]) -> str:
@@ -184,6 +207,8 @@ def is_correct(
     max_words: Optional[int] = None,
     options: Optional[Iterable[dict[str, Any]]] = None,
     select_count: Optional[int] = None,
+    allow_numbers: bool = True,
+    blank_context: Optional[str] = None,
 ) -> bool:
     if select_count and select_count > 1:
         matched, required = multiselect_match_count(user_answer, accepted, select_count, options)
@@ -191,6 +216,11 @@ def is_correct(
     answer = normalize(user_answer)
     if not answer:
         return False
+    accepted_list = list(accepted or [])
+    key_has_digits = any(_DIGIT_RE.search(str(item or "")) for item in accepted_list)
+    if not allow_numbers and not key_has_digits and _DIGIT_RE.search(answer):
+        return False
     if max_words and word_count(answer) > max_words:
         return False
-    return answer in accepted_forms(accepted, options=options)
+    valid_forms = accepted_forms(accepted_list, options=options, blank_context=blank_context)
+    return bool(user_answer_equivalent_forms(answer) & valid_forms)

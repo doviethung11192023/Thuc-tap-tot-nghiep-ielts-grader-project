@@ -84,7 +84,11 @@ export function CleanReadingDetailView({
   };
 
   const handleSelectEvidence = (originalText: string, questionNumber?: number) => {
-    setHighlightedEvidence({ text: originalText, qNum: questionNumber });
+    setHighlightedEvidence((prev) => ({
+      text: originalText,
+      qNum: questionNumber,
+      seq: (prev?.seq ?? 0) + 1,
+    }));
   };
 
   const handleScrollToQuestion = (qNum: number) => {
@@ -188,7 +192,10 @@ export function CleanReadingDetailView({
       <CleanReadingDetailBottomBar
         passages={filteredPassages}
         activePassageIndex={activePassageIndex}
-        onSelectPassage={setActivePassageIndex}
+        onSelectPassage={(idx) => {
+          setActivePassageIndex(idx);
+          setHighlightedEvidence(null);
+        }}
         getPassageScoreText={getPassageScoreText}
       />
     </div>

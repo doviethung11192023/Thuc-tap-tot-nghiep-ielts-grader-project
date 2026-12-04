@@ -45,6 +45,7 @@ _WORD_LIMIT_RE = re.compile(
     re.IGNORECASE,
 )
 _AND_NUMBER_RE = re.compile(r"\bAND\s*/\s*OR\s+(?:A\s+)?NUMBERS?\b", re.IGNORECASE)
+_ANY_NUMBER_RE = re.compile(r"\bNUMBERS?\b", re.IGNORECASE)
 _SELECT_COUNT_RE = re.compile(
     r"\b(?:CHOOSE\s+(TWO|THREE|FOUR|2|3|4)\s+LETTERS?|WHICH\s+(TWO|THREE|FOUR|2|3|4)\b)",
     re.IGNORECASE,
@@ -83,9 +84,37 @@ def _infer_word_limit(instructions: str) -> Optional[int]:
     return limit
 
 
+def infer_allow_numbers(instructions: Optional[str]) -> bool:
+    """Cho biết đề có cho phép chữ số hay cấm (vd ONE WORD ONLY không kèm NUMBER)."""
+    text = instructions or ""
+    if not text or not _WORD_LIMIT_RE.search(text):
+        return True
+    return bool(_ANY_NUMBER_RE.search(text))
+
+
+def extract_blank_context(
+    template: Optional[str],
+    prompt: Optional[str],
+    q_number: Optional[int],
+) -> Optional[str]:
+    """Lấy đoạn ngữ cảnh quanh ô trống {{N}} để nhận diện đơn vị in sẵn (PM, $) hoặc buổi."""
+    parts: list[str] = []
+    if template and q_number is not None:
+        marker = f"{{{{{q_number}}}}}"
+        idx = template.find(marker)
+        if idx >= 0:
+            start = max(0, idx - 45)
+            end = min(len(template), idx + len(marker) + 45)
+            parts.append(template[start:end])
+    if prompt:
+        parts.append(prompt)
+    combined = " ".join(p.strip() for p in parts if p and p.strip())
+    return combined or None
+
+
 def _recover_key_row(row: dict[str, Any]) -> dict[str, Any]:
     if row.get("question_id") == _LISTENING_T3_S1_Q2_ID:
-        row["accepted_answers"] = ["435", "$435", "435 a month"]
+        row["accepted_answers"] = ["435", "435 a month"]
         return row
     accepted = row.get("accepted_answers") or []
     if not accepted or accepted == ["N/A"]:
@@ -269,6 +298,8 @@ def _group(g: dict[str, Any], keys: Optional[dict[str, dict]], answers: Optional
             accepted = combined_accepted if (combined_accepted and len(raw_accepted) < sel_count) else raw_accepted
             merged_opts = (g.get("group_options") or []) + (q.get("question_options") or [])
             user_ans = a.get("answer") or ""
+            allow_nums = infer_allow_numbers(g.get("instructions"))
+            blank_ctx = extract_blank_context(g.get("template"), q.get("prompt"), q.get("number"))
             is_ok = bool(a.get("is_correct")) or (
                 bool(user_ans)
                 and is_correct(
@@ -277,6 +308,8 @@ def _group(g: dict[str, Any], keys: Optional[dict[str, dict]], answers: Optional
                     g.get("max_words"),
                     options=merged_opts,
                     select_count=sel_count,
+                    allow_numbers=allow_nums,
+                    blank_context=blank_ctx,
                 )
             )
             item.update({

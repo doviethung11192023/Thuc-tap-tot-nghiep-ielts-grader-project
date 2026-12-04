@@ -131,6 +131,10 @@ def compute_learning_profile_overview(user_id: str) -> Dict[str, Any]:
         recent_submissions.append({
             "id": a["id"], "type": "test",
             "title": (a.get("tests") or {}).get("title") or f"IELTS {sk.capitalize()} Practice",
+            "skill": sk,
+            "mode": a.get("mode") or "practice",
+            "raw_score": a.get("raw_score"),
+            "total_questions": a.get("question_count"),
             "date": str(a.get("submitted_at") or a.get("started_at", ""))[:10],
             "status": st, "band": b_val, "link": t_link,
         })

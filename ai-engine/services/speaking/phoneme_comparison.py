@@ -143,6 +143,24 @@ def likely_mispronounced(results: list[WordResult], limit: int = 15) -> list[dic
     """Candidates for the report. These are possibilities, so the UI must say 'có thể', not assert an error."""
     weak = [r for r in results if r.is_content_word and r.phones >= 3 and r.accuracy < 0.6]
     weak.sort(key=lambda r: r.accuracy)
-    return [{"word": r.word, "accuracy": round(r.accuracy, 2),
-             "substitutions": [f"{a}→{b}" for a, b in r.substitutions], "missing": r.deletions}
-            for r in weak[:limit]]
+    by_word: dict[str, tuple[WordResult, int]] = {}
+    for r in weak:
+        key = r.word.strip().lower()
+        if not key:
+            continue
+        if key in by_word:
+            best, count = by_word[key]
+            by_word[key] = (best, count + 1)
+        else:
+            by_word[key] = (r, 1)
+    deduped = sorted(by_word.values(), key=lambda pair: pair[0].accuracy)
+    return [
+        {
+            "word": r.word,
+            "accuracy": round(r.accuracy, 2),
+            "occurrences": count,
+            "substitutions": [f"{a}→{b}" for a, b in r.substitutions],
+            "missing": r.deletions,
+        }
+        for r, count in deduped[:limit]
+    ]

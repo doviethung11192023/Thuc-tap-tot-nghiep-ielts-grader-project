@@ -3,6 +3,7 @@
 import React from 'react';
 import { ArrowLeftRight, Compass, Play } from 'lucide-react';
 import type { CleanListeningQuestion, CleanListeningUtterance } from "@/types/listening-result-detail";
+import { findBestUtterance } from "@/lib/evidence-matcher";
 
 interface CleanGroupEvidenceLocationProps {
   currentQ: CleanListeningQuestion;
@@ -11,33 +12,13 @@ interface CleanGroupEvidenceLocationProps {
   onSelectEvidenceText?: (text: string, questionNumber?: number) => void;
 }
 
-function normalizeForMatch(str: string): string {
-  return (str || '')
-    .replace(/^[^:]+:\s*/, '')
-    .replace(/["'“”‘’«».,!?;:]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
-}
-
 function findUtteranceStartSeconds(
   utterances: CleanListeningUtterance[] | undefined,
   evidenceText?: string
-): number {
-  if (!utterances || utterances.length === 0 || !evidenceText) return 0;
-  const cleanEvidence = normalizeForMatch(evidenceText);
-  if (!cleanEvidence) return 0;
-
-  const matched = utterances.find((u) => {
-    const cleanU = normalizeForMatch(u.text);
-    if (!cleanU) return false;
-    if (cleanU.includes(cleanEvidence) || cleanEvidence.includes(cleanU)) return true;
-    if (cleanEvidence.length >= 15 && cleanU.includes(cleanEvidence.slice(0, 20))) return true;
-    const words = cleanEvidence.split(' ').filter((w) => w.length > 2);
-    return words.length >= 3 && cleanU.includes(words.slice(0, 3).join(' '));
-  });
-
-  return matched?.start_seconds ?? 0;
+): number | null {
+  const matched = findBestUtterance(utterances, evidenceText);
+  if (!matched || typeof matched.start_seconds !== "number") return null;
+  return matched.start_seconds;
 }
 
 export function CleanGroupEvidenceLocation({
@@ -97,6 +78,8 @@ export function CleanGroupEvidenceLocation({
     );
   };
 
+  const matchedStartSec = findUtteranceStartSeconds(transcriptUtterances, currentQ.evidence_text);
+
   const handleHighlight = () => {
     if (onSelectEvidenceText && currentQ.evidence_text) {
       onSelectEvidenceText(currentQ.evidence_text, currentQ.question_number);
@@ -104,8 +87,8 @@ export function CleanGroupEvidenceLocation({
   };
 
   const handlePlayEvidence = () => {
-    const startSec = findUtteranceStartSeconds(transcriptUtterances, currentQ.evidence_text);
-    onPlayAtTime(startSec);
+    if (matchedStartSec === null) return;
+    onPlayAtTime(matchedStartSec);
     handleHighlight();
   };
 
@@ -146,7 +129,17 @@ export function CleanGroupEvidenceLocation({
             <button
               type="button"
               onClick={handlePlayEvidence}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#932120] hover:bg-[#7a1a19] text-white font-bold text-xs shadow-xs transition-colors cursor-pointer active:scale-95"
+              disabled={matchedStartSec === null}
+              title={
+                matchedStartSec === null
+                  ? "Chưa có mốc thời gian khớp trong transcript"
+                  : "Phát đúng đoạn dẫn chứng"
+              }
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs shadow-xs transition-colors ${
+                matchedStartSec === null
+                  ? "bg-zinc-200 text-zinc-500 cursor-not-allowed"
+                  : "bg-[#932120] hover:bg-[#7a1a19] text-white cursor-pointer active:scale-95"
+              }`}
             >
               <Play className="w-3.5 h-3.5 ml-0.5" />
               <span>Phát âm thanh</span>

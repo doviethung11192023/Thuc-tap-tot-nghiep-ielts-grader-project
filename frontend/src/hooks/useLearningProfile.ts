@@ -16,6 +16,11 @@ import type {
 let cachedOverview: LearningProfileOverviewData | null = null;
 let cachedPractice: LearningProfileTestPracticeData | null = null;
 
+export function invalidateLearningProfileCache(): void {
+  cachedOverview = null;
+  cachedPractice = null;
+}
+
 export function useLearningProfile() {
   const [overview, setOverview] = useState<LearningProfileOverviewData | null>(() => cachedOverview);
   const [practice, setPractice] = useState<LearningProfileTestPracticeData | null>(() => cachedPractice);

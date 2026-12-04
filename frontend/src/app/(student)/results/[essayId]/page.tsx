@@ -109,8 +109,8 @@ export default function ResultsPage({ params }: { params: Promise<{ essayId: str
     ["queued", "grading", "pending", "submitted"].includes(rawEssayStatus);
 
   return (
-    <div className="min-h-[calc(100dvh-2rem)] lg:h-[calc(100dvh-2rem)] flex flex-col">
-      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="h-full min-h-0 p-4 sm:p-5 flex flex-col overflow-y-auto lg:overflow-hidden">
+      <div className="mb-4 shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 sm:gap-4">
           <Link
             href={backHref}
@@ -174,7 +174,7 @@ export default function ResultsPage({ params }: { params: Promise<{ essayId: str
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden bg-white border border-zinc-200 rounded-2xl shadow-sm relative">
+      <div className="flex-1 lg:min-h-0 flex flex-col lg:flex-row lg:overflow-hidden bg-white border border-zinc-200 rounded-2xl shadow-sm relative">
         {loading && (
           <div className="absolute inset-0 z-50 bg-white/80 flex items-center justify-center flex-col gap-4">
             <Loader2 className="w-8 h-8 text-[#932120] animate-spin" />
@@ -257,7 +257,7 @@ export default function ResultsPage({ params }: { params: Promise<{ essayId: str
 
         {!loading && !error && result && (
           <>
-            <div className="flex-1 flex flex-col relative overflow-hidden bg-white z-10">
+            <div className="flex-1 min-h-[380px] lg:min-h-0 flex flex-col relative lg:overflow-hidden bg-white z-10">
               <div className="px-6 py-3 border-b border-zinc-100 shrink-0 bg-zinc-50/50">
                 <HighlightLegend
                   activeTypes={activeTypes}
@@ -290,7 +290,7 @@ export default function ResultsPage({ params }: { params: Promise<{ essayId: str
               </div>
             </div>
 
-            <div className="w-full lg:w-[400px] shrink-0 border-t lg:border-t-0 lg:border-l border-zinc-200 bg-white flex flex-col z-20">
+            <div className="w-full lg:w-[400px] lg:min-h-0 shrink-0 border-t lg:border-t-0 lg:border-l border-zinc-200 bg-white flex flex-col z-20">
               <ScoreSidebar
                 result={result}
                 activeCriterion={activeCriterion}

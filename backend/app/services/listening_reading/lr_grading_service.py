@@ -18,6 +18,8 @@ from app.services.listening_reading.lr_answer_matching import (
     parse_selected_keys,
 )
 from app.services.listening_reading.lr_test_content import (
+    extract_blank_context,
+    infer_allow_numbers,
     load_lr_question_keys,
     load_lr_test,
     lr_part,
@@ -119,16 +121,20 @@ def grade_lr_sections(
                     rows.append({"question_id": q["id"], "section_id": section_id, "answer": text, "is_correct": ok})
                 continue
 
+            allow_nums = infer_allow_numbers(group.get("instructions"))
             for q in g_questions:
                 given = answers.get(q["id"], answers.get(str(q["number"])))
                 text = ",".join(map(str, given)) if isinstance(given, list) else (str(given) if given is not None else None)
                 opts = group_opts + (q.get("question_options") or [])
+                blank_ctx = extract_blank_context(group.get("template"), q.get("prompt"), q.get("number"))
                 ok = is_correct(
                     given,
                     keys.get(q["id"]) or [],
                     group.get("max_words"),
                     options=opts,
                     select_count=sel_count,
+                    allow_numbers=allow_nums,
+                    blank_context=blank_ctx,
                 )
                 raw += int(ok)
                 rows.append({"question_id": q["id"], "section_id": section_id, "answer": text, "is_correct": ok})

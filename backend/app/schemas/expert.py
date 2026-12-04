@@ -122,6 +122,7 @@ class ExpertSubmitReviewRequest(BaseModel):
     change_reason: Optional[str] = ""
     ai_agreement_confirmed: bool = False
     study_tip_note: Optional[str] = None
+    detail_json: Optional[Dict[str, Any]] = None
 
 
 class AdminWaivePenaltyRequest(BaseModel):

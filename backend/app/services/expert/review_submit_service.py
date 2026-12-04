@@ -152,10 +152,14 @@ async def submit_final_review_impl(
     if tip_clean and tip_clean not in fb_final:
         fb_final = f"{fb_final}\n\nGợi ý học tập trọng tâm: {tip_clean}".strip()
 
-    client.table("evaluations").update({
+    eval_update: dict[str, Any] = {
         "overall_band": payload.get("overall_band"), "feedback": fb_final, "status": "done",
         "is_official": True, "agrees_with_ai": check["agrees_with_ai"], "submitted_at": now_vn.isoformat(),
-    }).eq("id", eval_id).execute()
+    }
+    if isinstance(payload.get("detail_json"), dict):
+        eval_update["detail_json"] = payload["detail_json"]
+
+    client.table("evaluations").update(eval_update).eq("id", eval_id).execute()
 
     assigned_dt = _parse_vn(assignment.get("assigned_at")) or now_vn
     is_early = now_vn >= assigned_dt and remaining_business_hours(assigned_dt, now_vn) <= 24.0

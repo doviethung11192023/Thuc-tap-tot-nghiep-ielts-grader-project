@@ -6,6 +6,7 @@ import { SpeakingWorkspace } from '@/components/exam/speaking/SpeakingWorkspace'
 import { ExamWorkspaceSkeleton } from '@/components/exam/shared/ExamWorkspaceSkeleton';
 import { useExamWorkspaceContent } from '@/hooks/useExamWorkspaceContent';
 import { discardAttempt, submitSpeakingAttempt } from '@/services/student-test-practice';
+import { invalidatePracticeHistoryCache } from '@/services/practice-history-cache';
 import { ExamPageNotice } from '@/components/exam/shared/ExamPageNotice';
 import { closedAttemptMessage, examLoadFailureMessage } from '@/lib/attempt-submission';
 import { notifyAttemptSubmitted } from '@/stores/notification-store';
@@ -41,11 +42,13 @@ export default function SpeakingWorkspacePage() {
     const summaryPath = `/test-practice/speaking/${testId}/summary?attemptId=${attemptId}${returnQuery}`;
     try {
       await submitSpeakingAttempt(attemptId);
+      invalidatePracticeHistoryCache();
       notifyAttemptSubmitted(attemptId, speakingData?.title || 'IELTS Speaking Test', summaryPath);
       router.push(summaryPath);
     } catch (err) {
       const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
       if (detail === 'Bài thi đã được nộp trước đó') {   // nộp hai lần: lần đầu có hiệu lực (UC-08)
+        invalidatePracticeHistoryCache();
         router.push(summaryPath);
         return;
       }

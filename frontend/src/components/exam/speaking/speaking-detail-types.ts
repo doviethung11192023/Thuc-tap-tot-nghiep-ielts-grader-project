@@ -68,7 +68,10 @@ export interface SpeakingDetail {
   evaluator_type?: string | null;
   expert_review_status?: string | null;
   submitted_at?: string | null;
-  speaking?: (SpeakingSummaryPayload & { pronunciation?: { phoneme_usable?: boolean } | null }) | null;
+  speaking?: (SpeakingSummaryPayload & {
+    pronunciation?: { phoneme_usable?: boolean } | null;
+    intelligibility?: { max_band?: number | null; note?: string | null; audio_quality_warning?: string | null } | null;
+  }) | null;
   answers: SpeakingAnswerDetail[];
   parts: Record<string, PartFeedback | null> | null;
 }

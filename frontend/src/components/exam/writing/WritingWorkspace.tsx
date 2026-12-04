@@ -26,7 +26,7 @@ interface WritingWorkspaceProps {
   returnUrl?: string;
   onAbandon?: () => Promise<unknown> | void;
   deadlineMs?: number | null;
-  onSubmit: (submissionText: string, task1Text?: string, task2Text?: string) => void;
+  onSubmit: (submissionText: string, task1Text?: string, task2Text?: string) => void | Promise<unknown>;
   /** Bài đã lưu trên server khi làm tiếp (FR-11). */
   initialEssays?: { "1"?: string; "2"?: string };
   /** Báo mỗi lần bài viết đổi để trang cha tự lưu lên server. */
@@ -55,6 +55,7 @@ export function WritingWorkspace({
   const [taskEssays, setTaskEssays] = useState<Record<1 | 2, string>>({ 1: '', 2: '' });
   const [isExitModalOpen, setIsExitModalOpen] = useState<boolean>(false);
   const [showIncompleteWarning, setShowIncompleteWarning] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Khôi phục bài đã lưu trên server cho task còn trống (mở lại trên máy bất kỳ)
   // Mốc ban đầu là undefined: bài đã lưu có sẵn ngay lúc mở (Mock tải đề sau khi có attempt) cũng được khôi phục
@@ -93,9 +94,15 @@ export function WritingWorkspace({
     router.push(returnUrl || '/test-practice');
   };
 
-  const doFinalSubmit = () => {
+  const doFinalSubmit = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     setShowIncompleteWarning(false);
-    onSubmit(taskEssays[2] || taskEssays[1] || '', taskEssays[1], taskEssays[2]);
+    try {
+      await onSubmit(taskEssays[2] || taskEssays[1] || '', taskEssays[1], taskEssays[2]);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const taskSummaries: WritingTaskSummary[] = availableTasks.map((taskNum) => {
@@ -170,6 +177,7 @@ export function WritingWorkspace({
         isOpen={showIncompleteWarning}
         mode={mode}
         tasks={taskSummaries}
+        isSubmitting={isSubmitting}
         onCancel={() => setShowIncompleteWarning(false)}
         onConfirm={doFinalSubmit}
       />
