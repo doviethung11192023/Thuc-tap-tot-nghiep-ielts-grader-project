@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets (keep .env.example out too: nothing needs it at runtime)
+.env
+.env.*
+
+# Test/debug outputs
+test_final_output.json
+4_llms_feedback.json
+raw_llm.json
+result.html
+test_visualization.html
+*.ipynb
+
+# Data (reference corpus is mounted at runtime) and logs
+data/
+logs/
+*.log
+
+# Dev scripts, tests, caches
+scripts/
+tests/
+.pytest_cache/
+.ruff_cache/
+Dockerfile
+.dockerignore

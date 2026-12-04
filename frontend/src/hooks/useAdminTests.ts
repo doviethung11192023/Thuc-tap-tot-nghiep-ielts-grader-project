@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useTransition } from "react";
+import { useState, useEffect, useCallback, useTransition, useRef } from "react";
 import {
   getTests,
   getTestSets,
@@ -7,7 +7,8 @@ import {
   deleteTest,
 } from "@/services/admin-content";
 import type { TestItem, TestSet, SkillType, ContentStatus, AllowedMode } from "@/types/exam";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
+import { apiErrorDetail } from "@/lib/attempt-submission";
 
 interface CacheEntry {
   items: TestItem[];
@@ -15,12 +16,13 @@ interface CacheEntry {
 }
 const testsCacheMap = new Map<string, CacheEntry>();
 
-export function useAdminTests() {
+export function useAdminTests(testFormat: "full" | "exercise" = "full") {
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
   const [skill, setSkill] = useState<SkillType | undefined>(undefined);
   const [status, setStatus] = useState<ContentStatus | undefined>(undefined);
   const [testSetId, setTestSetId] = useState<string | undefined>(undefined);
+  const [difficulty, setDifficulty] = useState<string | undefined>(undefined);
   const [allowedMode, setAllowedMode] = useState<AllowedMode | undefined>(undefined);
   const [sortBy, setSortBy] = useState<string>("newest");
   const [search, setSearch] = useState("");
@@ -28,7 +30,7 @@ export function useAdminTests() {
   const [testSets, setTestSets] = useState<TestSet[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  const cacheKey = `${page}_${limit}_${skill || ""}_${status || ""}_${testSetId || ""}_${allowedMode || ""}_${sortBy}_${search.trim()}`;
+  const cacheKey = `${testFormat}_${page}_${limit}_${skill || ""}_${status || ""}_${testSetId || ""}_${difficulty || ""}_${allowedMode || ""}_${sortBy}_${search.trim()}`;
   const initialCached = testsCacheMap.get(cacheKey);
 
   const [tests, setTests] = useState<TestItem[]>(() => initialCached?.items || []);
@@ -36,6 +38,7 @@ export function useAdminTests() {
   const [loading, setLoading] = useState<boolean>(() => !initialCached);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isPendingTransition, startTransition] = useTransition();
+  const requestSeqRef = useRef(0);
 
   useEffect(() => {
     getTestSets().then(setTestSets).catch(() => {});
@@ -43,45 +46,47 @@ export function useAdminTests() {
 
   const fetchTests = useCallback(
     async (isSilent = false) => {
-      const key = `${page}_${limit}_${skill || ""}_${status || ""}_${testSetId || ""}_${allowedMode || ""}_${sortBy}_${search.trim()}`;
+      const seq = ++requestSeqRef.current;
+      const key = `${testFormat}_${page}_${limit}_${skill || ""}_${status || ""}_${testSetId || ""}_${difficulty || ""}_${allowedMode || ""}_${sortBy}_${search.trim()}`;
       if (!testsCacheMap.has(key) && !isSilent) setLoading(true);
       else setIsRefreshing(true);
 
       try {
         const data = await getTests({
-          page,
-          limit,
-          skill,
-          status,
-          test_set_id: testSetId,
-          allowed_mode: allowedMode,
-          sort_by: sortBy,
-          search: search.trim() || undefined,
+          page, limit, skill, status, test_set_id: testSetId, difficulty, allowed_mode: allowedMode, sort_by: sortBy, search: search.trim() || undefined,
+          test_format: testFormat
         });
-        setTests(data.items);
-        setTotal(data.total);
         testsCacheMap.set(key, { items: data.items, total: data.total });
+        if (seq === requestSeqRef.current) {
+          setTests(data.items);
+          setTotal(data.total);
+        }
       } catch (err) {
         console.error("Failed to fetch tests:", err);
       } finally {
-        setLoading(false);
-        setIsRefreshing(false);
+        if (seq === requestSeqRef.current) {
+          setLoading(false);
+          setIsRefreshing(false);
+        }
       }
     },
-    [page, limit, skill, status, testSetId, allowedMode, sortBy, search]
+    [testFormat, page, limit, skill, status, testSetId, difficulty, allowedMode, sortBy, search]
   );
 
+
   useEffect(() => {
-    const key = `${page}_${limit}_${skill || ""}_${status || ""}_${testSetId || ""}_${allowedMode || ""}_${sortBy}_${search.trim()}`;
+    const key = `${testFormat}_${page}_${limit}_${skill || ""}_${status || ""}_${testSetId || ""}_${difficulty || ""}_${allowedMode || ""}_${sortBy}_${search.trim()}`;
     const cached = testsCacheMap.get(key);
     if (cached) {
       setTests(cached.items);
       setTotal(cached.total);
       fetchTests(true);
     } else {
+      setTests([]);
       fetchTests(false);
     }
-  }, [fetchTests, page, limit, skill, status, testSetId, allowedMode, sortBy, search]);
+  }, [fetchTests, testFormat, page, limit, skill, status, testSetId, difficulty, allowedMode, sortBy, search]);
+
 
   const handleTabClick = (newSkill: SkillType | undefined) => {
     startTransition(() => {
@@ -97,20 +102,28 @@ export function useAdminTests() {
       toast.success("Cập nhật trạng thái thành công");
       testsCacheMap.clear();
       fetchTests(true);
-    } catch (_) {
-      toast.error("Cập nhật trạng thái thất bại");
+    } catch (err) {
+      // Backend trả lý do cụ thể, ví dụ đề chưa qua kiểm tra trước khi publish (FR-27)
+      toast.error(apiErrorDetail(err) || "Cập nhật trạng thái thất bại", { duration: 8000 });
     }
   };
 
   const handleBulkStatus = async (newStatus: ContentStatus) => {
     if (selectedIds.length === 0) return;
     try {
-      await bulkUpdateTestStatus(selectedIds, newStatus);
-      toast.success(`Đã cập nhật ${selectedIds.length} bài thi thành công!`);
-      setSelectedIds([]);
+      const res = await bulkUpdateTestStatus(selectedIds, newStatus);
+      // Backend cập nhật từng đề; đề không hợp lệ nằm trong res.errors chứ không làm hỏng cả lô
+      const failed: { test_id: string; detail: string }[] = res?.errors || [];
+      const done = selectedIds.length - failed.length;
+      if (done > 0) toast.success(`Đã cập nhật ${done}/${selectedIds.length} bài thi`);
+      if (failed.length > 0) {
+        const titleOf = (id: string) => tests.find((t) => t.id === id)?.title || id;
+        toast.error(failed.map((f) => `${titleOf(f.test_id)}: ${f.detail}`).join("\n"), { duration: 10000 });
+      }
+      setSelectedIds(failed.map((f) => f.test_id));
       testsCacheMap.clear();
       fetchTests(true);
-    } catch (_) {
+    } catch {
       toast.error("Lỗi khi cập nhật hàng loạt");
     }
   };
@@ -123,7 +136,7 @@ export function useAdminTests() {
       setSelectedIds((prev) => prev.filter((id) => id !== testId));
       testsCacheMap.clear();
       fetchTests(true);
-    } catch (_) {
+    } catch {
       toast.error("Xóa bài thi thất bại");
     }
   };
@@ -142,6 +155,7 @@ export function useAdminTests() {
     setSkill(undefined);
     setStatus(undefined);
     setTestSetId(undefined);
+    setDifficulty(undefined);
     setAllowedMode(undefined);
     setSortBy("newest");
     setSearch("");
@@ -150,38 +164,14 @@ export function useAdminTests() {
   };
 
   const hasActiveFilters = Boolean(
-    skill || status || testSetId || allowedMode || search || sortBy !== "newest"
+    skill || status || testSetId || difficulty || allowedMode || search || sortBy !== "newest"
   );
 
   return {
-    page,
-    setPage,
-    limit,
-    skill,
-    status,
-    setStatus,
-    testSetId,
-    setTestSetId,
-    allowedMode,
-    setAllowedMode,
-    sortBy,
-    setSortBy,
-    search,
-    setSearch,
-    tests,
-    total,
-    testSets,
-    selectedIds,
-    loading,
-    isRefreshing,
-    isPendingTransition,
-    hasActiveFilters,
-    handleTabClick,
-    handleStatusChange,
-    handleBulkStatus,
-    handleDelete,
-    toggleSelectAll,
-    toggleSelectOne,
+    page, setPage, limit, skill, status, setStatus, testSetId, setTestSetId,
+    difficulty, setDifficulty, allowedMode, setAllowedMode, sortBy, setSortBy, search, setSearch,
+    tests, total, testSets, selectedIds, loading, isRefreshing, isPendingTransition, hasActiveFilters,
+    handleTabClick, handleStatusChange, handleBulkStatus, handleDelete, toggleSelectAll, toggleSelectOne,
     resetAllFilters,
     clearCacheAndRefresh: (silent = false) => {
       testsCacheMap.clear();

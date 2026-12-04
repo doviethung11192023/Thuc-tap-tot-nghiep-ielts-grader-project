@@ -1,7 +1,7 @@
 import apiClient from "@/lib/api-client";
 import type { 
   TestItem, TestSet, BandConversion, SystemSetting, IngestResponse,
-  DatasetScanResult, ScannedTestItem, SkillType, ContentStatus, AllowedMode 
+  DatasetScanResult, ScannedTestItem, SkillType, ContentStatus, AllowedMode, TestDifficulty 
 } from "@/types/exam";
 
 export interface ListTestsParams {
@@ -11,8 +11,10 @@ export interface ListTestsParams {
   status?: ContentStatus;
   allowed_mode?: AllowedMode;
   test_set_id?: string;
+  difficulty?: string;
   sort_by?: string;
   search?: string;
+  test_format?: "full" | "exercise";
 }
 
 export async function getTests(params?: ListTestsParams) {
@@ -37,11 +39,14 @@ export async function createTest(payload: {
   allowed_mode?: AllowedMode;
   status?: ContentStatus;
   duration_min?: number;
+  difficulty?: TestDifficulty;
   origin?: string;
+  source_name?: string;
 }) {
   const res = await apiClient.post("/api/v1/admin/tests", payload);
   return res.data.data;
 }
+
 
 export async function updateTest(testId: string, payload: Partial<TestItem>) {
   const res = await apiClient.put(`/api/v1/admin/tests/${testId}`, payload);
@@ -58,15 +63,25 @@ export async function bulkUpdateTestStatus(testIds: string[], status: ContentSta
   return res.data;
 }
 
+export async function cloneTestToDraft(testId: string): Promise<TestItem> {
+  const res = await apiClient.post<{ meta: { code: number }; data: TestItem }>(
+    `/api/v1/admin/tests/${testId}/clone-draft`
+  );
+  return res.data.data;
+}
+
 export async function deleteTest(testId: string) {
   await apiClient.delete(`/api/v1/admin/tests/${testId}`);
 }
 
 export async function getTestSets(): Promise<TestSet[]> {
-  const res = await apiClient.get<{ meta: { code: number }; data: TestSet[] }>(
-    "/api/v1/admin/test-sets"
-  );
-  return res.data.data;
+  try {
+    const res = await apiClient.get<any>("/api/v1/admin/test-sets");
+    const d = res.data?.data;
+    if (Array.isArray(d)) return d;
+    if (d && Array.isArray(d.items)) return d.items;
+  } catch {}
+  return [];
 }
 
 export async function createTestSet(name: string): Promise<TestSet> {
@@ -141,7 +156,7 @@ export async function getSystemSettings(): Promise<SystemSetting[]> {
   return res.data.data;
 }
 
-export async function updateSystemSetting(key: string, value: Record<string, any>, description?: string) {
+export async function updateSystemSetting(key: string, value: Record<string, unknown>, description?: string) {
   const res = await apiClient.put(`/api/v1/admin/core/settings/${key}`, { value, description });
   return res.data.data;
 }
@@ -155,6 +170,7 @@ export async function scanDataset(dataset_path?: string): Promise<DatasetScanRes
 
 export async function ingestCrawledDataset(payload?: {
   dataset_path?: string;
+  default_difficulty?: string;
   test_limit?: number;
   include_reading_listening?: boolean;
   include_writing?: boolean;

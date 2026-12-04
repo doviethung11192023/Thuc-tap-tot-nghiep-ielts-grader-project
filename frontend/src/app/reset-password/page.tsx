@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { KeyRound, ShieldCheck, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
-import toast from 'react-hot-toast';
+import { toast } from "sonner";
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState('');
@@ -22,7 +22,7 @@ export default function ResetPasswordPage() {
       if (session?.user) {
         setUserEmail(session.user.email || null);
         const { data: dbUser } = await supabase
-          .from('users')
+          .from('profiles')
           .select('role')
           .eq('id', session.user.id)
           .single();
@@ -48,7 +48,7 @@ export default function ResetPasswordPage() {
 
     setLoading(true);
     try {
-      const { data: updateData, error } = await supabase.auth.updateUser({
+      const { error } = await supabase.auth.updateUser({
         password: password
       });
 
@@ -62,14 +62,6 @@ export default function ResetPasswordPage() {
         return;
       }
 
-      // Đánh dấu tài khoản đã được kích hoạt trong public.users
-      if (updateData?.user) {
-        await supabase
-          .from('users')
-          .update({ is_activated: true })
-          .eq('id', updateData.user.id);
-      }
-
       toast.success('Kích hoạt tài khoản và thiết lập mật khẩu thành công!');
       
       // Chuyển hướng theo vai trò người dùng
@@ -78,7 +70,7 @@ export default function ResetPasswordPage() {
       } else if (userRole === 'expert') {
         router.push('/expert/profile');
       } else {
-        router.push('/history');
+        router.push('/learning-profile');
       }
     } catch (err: any) {
       console.error(err);

@@ -4,7 +4,12 @@ import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { Loader2 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { toast } from "sonner";
+import { safeInternalPath } from '@/lib/safe-redirect';
+
+// Hai lớp chống open redirect: safeInternalPath chuẩn hoá và loại //, /\, URL tuyệt đối; sau đó chỉ cho các trang trong danh sách
+const SAFE_NEXT_PREFIX_RE =
+  /^\/(reset-password|learning-profile|test-practice|profile|results|dashboard|history|admin|expert)(\/|\?|$)/;
 
 function CallbackContent() {
   const router = useRouter();
@@ -22,23 +27,18 @@ function CallbackContent() {
         // Lưu token cho api-client.ts sử dụng
         localStorage.setItem("supabase_access_token", session.access_token);
 
-        // Kiểm tra xem user đã tồn tại trong public.users chưa
+        // Vai trò để điều hướng (hồ sơ do trigger handle_new_user tạo khi đăng ký)
         const { data: userData } = await supabase
-          .from('users')
-          .select('role, is_activated')
+          .from('profiles')
+          .select('role')
           .eq('id', session.user.id)
           .single();
 
-        // Kiểm tra tham số next chuyển hướng (ví dụ: /reset-password)
-        const nextParam = searchParams.get('next');
-        if (nextParam && nextParam.startsWith('/')) {
+        // Kiểm tra tham số next chuyển hướng (ví dụ: /reset-password), chống Open Redirect
+        const nextParam = safeInternalPath(searchParams.get('next'), '');
+        if (nextParam && SAFE_NEXT_PREFIX_RE.test(nextParam)) {
           router.push(nextParam);
           return;
-        }
-
-        // Tự động kích hoạt tài khoản nếu đăng nhập qua Google OAuth
-        if (userData && userData.is_activated === false) {
-          await supabase.from('users').update({ is_activated: true }).eq('id', session.user.id);
         }
 
         // Đăng nhập thành công, điều hướng theo vai trò
@@ -48,7 +48,7 @@ function CallbackContent() {
         } else if (userData?.role === 'expert') {
           router.push('/expert/profile');
         } else {
-          router.push('/history');
+          router.push('/learning-profile');
         }
         
       } catch (err: any) {

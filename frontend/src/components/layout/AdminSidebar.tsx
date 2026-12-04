@@ -6,12 +6,13 @@ import { usePathname } from "next/navigation";
 import { 
   BookOpen, 
   Users, 
-  Library, 
-  Activity, 
   BarChart, 
   LogOut, 
   FileText,
   Sliders,
+  UserCheck,
+  Bot,
+  ScrollText,
   X,
   ChevronLeft,
   ChevronRight
@@ -38,10 +39,11 @@ export function AdminSidebar({
   const navItems = [
     { href: "/admin/statistics", label: "Thống kê", icon: BarChart },
     { href: "/admin/tests", label: "Đề thi 4 Kỹ năng", icon: FileText },
-    { href: "/admin/topics", label: "Chủ đề Writing", icon: Library },
+    { href: "/admin/reviews", label: "Điều phối Chấm bài", icon: UserCheck },
     { href: "/admin/users", label: "Quản lý Học viên", icon: Users },
+    { href: "/admin/ai-services", label: "Service AI", icon: Bot },
+    { href: "/admin/audit-logs", label: "Audit log", icon: ScrollText },
     { href: "/admin/settings", label: "Dữ liệu Lõi & Cài đặt", icon: Sliders },
-    { href: "/admin/logs", label: "Hệ thống Logs", icon: Activity },
   ];
 
   const sidebarContent = (
@@ -55,7 +57,7 @@ export function AdminSidebar({
           {!isCollapsed && (
             <div className="truncate">
               <div className="font-extrabold text-white tracking-wider text-base leading-tight truncate">
-                PTIT IELTS
+                MoonLab IELTS
               </div>
               <div className="text-[10px] text-red-200 uppercase tracking-widest font-bold mt-0.5">
                 Admin Portal
@@ -100,7 +102,7 @@ export function AdminSidebar({
         {/* Student Experience Bridge */}
         <div className="my-4 border-t border-white/10 pt-4">
           <Link
-            href="/history"
+            href="/learning-profile"
             onClick={onCloseMobile}
             title={isCollapsed ? "Trải nghiệm Học viên" : undefined}
             className={`flex items-center gap-3.5 px-3 py-2.5 rounded-xl bg-white/10 text-white hover:bg-white hover:text-[#932120] transition-all shadow-xs group ${
