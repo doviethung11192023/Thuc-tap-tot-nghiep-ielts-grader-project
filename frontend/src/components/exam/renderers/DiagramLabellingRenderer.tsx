@@ -4,12 +4,16 @@ import React, { useState } from 'react';
 import { Compass } from 'lucide-react';
 import { BaseRendererProps, ReviewEvidenceAccordion } from './shared';
 import { ExamDiagramImage } from './ExamDiagramImage';
+import { FlagQuestionButton } from './FlagQuestionButton';
+import { HighlightableText } from '@/components/exam/annotations/HighlightableText';
 
 export const DiagramLabellingRenderer: React.FC<BaseRendererProps> = ({
   group,
   mode,
   userAnswers,
+  flaggedQuestions,
   onAnswerChange,
+  onToggleFlag,
 }) => {
   const isReview = mode === 'review';
   const options = group.options_pool || [];
@@ -32,7 +36,17 @@ export const DiagramLabellingRenderer: React.FC<BaseRendererProps> = ({
                 className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-zinc-200 text-xs md:text-sm"
               >
                 <span className="font-bold text-[#932120] shrink-0">{opt.key}.</span>
-                <span className="text-zinc-800 font-medium truncate" title={opt.text}>{opt.text}</span>
+                <span className="text-zinc-800 font-medium truncate" title={opt.text}>
+                  {!isReview ? (
+                    <HighlightableText
+                      scopeId={`g:${group.group_id || 'diag'}:opt:${opt.key}`}
+                      scopeLabel={`Nhãn ${opt.key}`}
+                      text={opt.text}
+                    />
+                  ) : (
+                    opt.text
+                  )}
+                </span>
               </div>
             ))}
           </div>
@@ -137,19 +151,33 @@ export const DiagramLabellingRenderer: React.FC<BaseRendererProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span className="w-6 h-6 rounded-full bg-[#932120] text-white flex items-center justify-center text-xs font-bold shrink-0">
                       {q.question_number}
                     </span>
                     <span className="text-sm font-semibold text-zinc-800 truncate">
-                      {q.prompt || q.label || `Vị trí câu ${q.question_number}`}
+                      {!isReview ? (
+                        <HighlightableText
+                          scopeId={`q:${q.question_number}:prompt`}
+                          scopeLabel={`Câu ${q.question_number}`}
+                          text={q.prompt || q.label || `Vị trí câu ${q.question_number}`}
+                        />
+                      ) : (
+                        q.prompt || q.label || `Vị trí câu ${q.question_number}`
+                      )}
                     </span>
                   </div>
-                  {isReview && (
+                  {isReview ? (
                     <span className={`text-xs font-bold px-2 py-0.5 rounded ${isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>
                       {isCorrect ? 'Đúng' : 'Chưa đúng'}
                     </span>
-                  )}
+                  ) : onToggleFlag ? (
+                    <FlagQuestionButton
+                      label={String(q.question_number)}
+                      isFlagged={Boolean(flaggedQuestions?.[q.question_number])}
+                      onClick={() => onToggleFlag(q.question_number)}
+                    />
+                  ) : null}
                 </div>
 
                 {options.length > 0 ? (

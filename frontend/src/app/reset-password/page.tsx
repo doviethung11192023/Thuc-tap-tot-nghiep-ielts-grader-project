@@ -1,15 +1,15 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { KeyRound, ShieldCheck, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { KeyRound, ShieldCheck, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { toast } from "sonner";
+import { PasswordInput } from '@/components/ui/password-input';
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -36,8 +36,8 @@ export default function ResetPasswordPage() {
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 6) {
-      toast.error('Mật khẩu phải có ít nhất 6 ký tự!');
+    if (password.length < 8) {
+      toast.error('Mật khẩu phải có ít nhất 8 ký tự!');
       return;
     }
 
@@ -127,40 +127,39 @@ export default function ResetPasswordPage() {
               <label htmlFor="password" className="block text-xs font-bold text-zinc-700 uppercase mb-1">
                 Mật khẩu mới *
               </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  placeholder="Tối thiểu 6 ký tự"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 pr-10 border border-zinc-300 rounded-lg text-sm text-zinc-900 bg-white placeholder:text-zinc-400 font-medium focus:outline-none focus:border-[#932120] focus:ring-1 focus:ring-[#932120]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 p-0.5"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
+              <PasswordInput
+                id="password"
+                name="password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={128}
+                placeholder="Tối thiểu 8 ký tự"
+                showLabel="Hiện mật khẩu mới"
+                hideLabel="Ẩn mật khẩu mới"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full pl-3.5 py-2.5 border border-zinc-300 rounded-lg text-sm text-zinc-900 bg-white placeholder:text-zinc-400 font-medium focus:outline-none focus:border-[#932120] focus:ring-1 focus:ring-[#932120]"
+              />
             </div>
 
             <div>
               <label htmlFor="confirmPassword" className="block text-xs font-bold text-zinc-700 uppercase mb-1">
                 Xác nhận mật khẩu *
               </label>
-              <input
+              <PasswordInput
                 id="confirmPassword"
                 name="confirmPassword"
-                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
                 required
+                minLength={8}
+                maxLength={128}
                 placeholder="Nhập lại mật khẩu mới"
+                showLabel="Hiện xác nhận mật khẩu"
+                hideLabel="Ẩn xác nhận mật khẩu"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 border border-zinc-300 rounded-lg text-sm text-zinc-900 bg-white placeholder:text-zinc-400 font-medium focus:outline-none focus:border-[#932120] focus:ring-1 focus:ring-[#932120]"
+                className="w-full pl-3.5 py-2.5 border border-zinc-300 rounded-lg text-sm text-zinc-900 bg-white placeholder:text-zinc-400 font-medium focus:outline-none focus:border-[#932120] focus:ring-1 focus:ring-[#932120]"
               />
             </div>
 

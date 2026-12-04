@@ -21,14 +21,33 @@ import { ProfileGoalsCard, type ProfileGoalsState } from '@/components/profile/P
 import { ProfileAccountForm } from '@/components/profile/ProfileAccountForm';
 import { ProfilePasswordForm } from '@/components/profile/ProfilePasswordForm';
 
+const SESSION_FRESH_MS = 15 * 60 * 1000;
+
+function formatOAuthProviderLabel(providers: string[] | null): string {
+  const oauthOnly = (providers || []).filter((p) => p !== 'email');
+  if (oauthOnly.length === 0) return 'mạng xã hội';
+  return oauthOnly
+    .map((p) => (p === 'google' ? 'Google' : p === 'facebook' ? 'Facebook' : p))
+    .join(' / ');
+}
+
+function isRecentSignIn(lastSignInAt: string | null): boolean {
+  if (!lastSignInAt) return false;
+  const ts = Date.parse(lastSignInAt);
+  return Number.isFinite(ts) && Date.now() - ts <= SESSION_FRESH_MS;
+}
+
 export default function ProfilePage() {
-  const { user, loading } = useAuth();
+  const { user, loading, authProviders, hasPasswordProvider, lastSignInAt, refreshAuthSession } = useAuth();
   const [newName, setNewName] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isUpdatingName, setIsUpdatingName] = useState(false);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [requiresEmailFallback, setRequiresEmailFallback] = useState(false);
+  const [sendingResetLink, setSendingResetLink] = useState(false);
+  const [resetLinkSent, setResetLinkSent] = useState(false);
   const [stats, setStats] = useState<ProfileAchievementStats>({
     totalCompleted: 0,
     highestOverall: 0,
@@ -173,26 +192,87 @@ export default function ProfilePage() {
     }
   };
 
+  const oauthProviderLabel = formatOAuthProviderLabel(authProviders);
+
+  const handleSendPasswordResetLink = async () => {
+    if (!user?.email || resetLinkSent) return;
+    setSendingResetLink(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
+        redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+      });
+      if (error) throw error;
+      setResetLinkSent(true);
+      toast.success(`Đã gửi liên kết đặt mật khẩu tới ${user.email}!`);
+    } catch (err: unknown) {
+      toast.error(extractApiErrorMessage(err, 'Không thể gửi email thiết lập mật khẩu. Vui lòng thử lại sau.'));
+    } finally {
+      setSendingResetLink(false);
+    }
+  };
+
   const handleUpdatePassword = async (): Promise<boolean> => {
-    if (!currentPassword) { toast.error('Vui lòng nhập mật khẩu hiện tại'); return false; }
-    if (!newPassword || newPassword.length < 6) { toast.error('Mật khẩu mới phải có ít nhất 6 ký tự'); return false; }
-    if (newPassword === currentPassword) { toast.error('Mật khẩu mới không được trùng với mật khẩu cũ'); return false; }
-    if (newPassword !== confirmPassword) { toast.error('Xác nhận mật khẩu không khớp'); return false; }
+    if (hasPasswordProvider && !currentPassword) {
+      toast.error('Vui lòng nhập mật khẩu hiện tại');
+      return false;
+    }
+    if (!newPassword || newPassword.length < 8 || newPassword.length > 128) {
+      toast.error('Mật khẩu mới phải có từ 8 đến 128 ký tự');
+      return false;
+    }
+    if (hasPasswordProvider && newPassword === currentPassword) {
+      toast.error('Mật khẩu mới không được trùng với mật khẩu cũ');
+      return false;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error('Xác nhận mật khẩu không khớp');
+      return false;
+    }
+
+    if (!hasPasswordProvider && !isRecentSignIn(lastSignInAt)) {
+      setRequiresEmailFallback(true);
+      toast.info('Phiên đăng nhập đã quá 15 phút — vui lòng xác nhận qua liên kết gửi về email của bạn.');
+      return false;
+    }
+
     setIsUpdatingPassword(true);
     try {
-      if (user?.email) {
-        const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword });
-        if (verifyError) { toast.error('Mật khẩu hiện tại không chính xác!'); return false; }
+      if (hasPasswordProvider && user?.email) {
+        const { error: verifyError } = await supabase.auth.signInWithPassword({
+          email: user.email,
+          password: currentPassword,
+        });
+        if (verifyError) {
+          toast.error('Mật khẩu hiện tại không chính xác!');
+          return false;
+        }
       }
       const { error } = await supabase.auth.updateUser({ password: newPassword });
-      if (error) throw error;
-      toast.success('Đổi mật khẩu thành công!');
+      if (error) {
+        const msg = (error.message || '').toLowerCase();
+        if (!hasPasswordProvider && (msg.includes('reauth') || msg.includes('nonce') || msg.includes('session'))) {
+          setRequiresEmailFallback(true);
+          toast.info('Hệ thống yêu cầu xác nhận qua email trước khi tạo mật khẩu. Vui lòng bấm gửi liên kết bên trên.');
+          return false;
+        }
+        throw error;
+      }
+
+      if (!hasPasswordProvider) {
+        await refreshAuthSession();
+        setRequiresEmailFallback(false);
+        toast.success(
+          `Đã tạo mật khẩu! Bạn có thể đăng nhập bằng cả ${oauthProviderLabel} và Email + Mật khẩu.`
+        );
+      } else {
+        toast.success('Đổi mật khẩu thành công!');
+      }
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       return true;
     } catch (err: unknown) {
-      toast.error(extractApiErrorMessage(err, 'Có lỗi xảy ra khi đổi mật khẩu'));
+      toast.error(extractApiErrorMessage(err, 'Có lỗi xảy ra khi cập nhật mật khẩu'));
       return false;
     } finally {
       setIsUpdatingPassword(false);
@@ -251,9 +331,16 @@ export default function ProfilePage() {
               newPassword={newPassword}
               confirmPassword={confirmPassword}
               isUpdating={isUpdatingPassword}
+              hasPasswordProvider={hasPasswordProvider}
+              oauthProviderLabel={oauthProviderLabel}
+              userEmail={user.email || ''}
+              requiresEmailFallback={requiresEmailFallback}
+              sendingResetLink={sendingResetLink}
+              resetLinkSent={resetLinkSent}
               onCurrentChange={setCurrentPassword}
               onNewChange={setNewPassword}
               onConfirmChange={setConfirmPassword}
+              onSendPasswordResetLink={handleSendPasswordResetLink}
               onSubmit={handleUpdatePassword}
             />
           </BlurFadeCard>

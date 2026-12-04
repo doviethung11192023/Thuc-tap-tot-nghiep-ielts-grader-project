@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useExamCountdown } from '@/hooks/useExamCountdown';
+import { useExamFlags } from '@/hooks/useExamFlags';
 import { ReadingTestData } from '@/types/exam';
 import { ExitConfirmModal } from '@/components/exam/shared/ExitConfirmModal';
 import { SubmitConfirmModal } from '@/components/exam/shared/SubmitConfirmModal';
@@ -11,7 +12,10 @@ import { GradingProgressOverlay } from '@/components/exam/shared/GradingProgress
 import { ReadingWorkspaceHeader } from '@/components/exam/reading/ReadingWorkspaceHeader';
 import { ReadingPassagePane } from '@/components/exam/reading/ReadingPassagePane';
 import { ReadingQuestionsPane } from '@/components/exam/reading/ReadingQuestionsPane';
+import { AnnotationToolbarPopover } from '@/components/exam/annotations/AnnotationToolbarPopover';
+import { ExamNotesDrawer } from '@/components/exam/annotations/ExamNotesDrawer';
 import { resolveTargetParagraphKey } from '@/lib/reading-paragraph-resolver';
+import { useExamAnnotationsStore } from '@/stores/exam-annotations-store';
 import { useSuppressSiteGuide } from '@/stores/site-guide-store';
 
 const PracticeAiTutorDrawer = dynamic(
@@ -54,14 +58,27 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
     setUserAnswers(prev => ({ ...restored, ...prev }));
   }
   useEffect(() => { onAnswersChange?.(userAnswers); }, [userAnswers, onAnswersChange]);
-  const [flaggedQuestions, setFlaggedQuestions] = useState<Record<number, boolean>>({});
+  const { flaggedQuestions, toggleFlag: handleToggleFlag, clearFlags } = useExamFlags(
+    'reading',
+    testData.test_id,
+    attemptId
+  );
+  const initAnnotations = useExamAnnotationsStore((s) => s.initSession);
+  const notesCount = useExamAnnotationsStore((s) => s.orderedIds.length);
+  useEffect(() => {
+    initAnnotations(`reading:${attemptId || testData.test_id}`);
+  }, [initAnnotations, attemptId, testData.test_id]);
+
   const [highlightedEvidence, setHighlightedEvidence] = useState<{ paragraph: string; quote: string } | null>(null);
   const [focusedQuestionNo, setFocusedQuestionNo] = useState<number | null>(null);
+  const [isNotesOpen, setIsNotesOpen] = useState<boolean>(false);
+  const [isTutorOpen, setIsTutorOpen] = useState<boolean>(false);
   const [isExitModalOpen, setIsExitModalOpen] = useState<boolean>(false);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState<boolean>(false);
   const [isGrading, setIsGrading] = useState<boolean>(false);
   const [isExpired, setIsExpired] = useState<boolean>(false);
   const passageScrollRef = useRef<HTMLDivElement>(null);
+  const hlRootRef = useRef<HTMLDivElement>(null);
 
   const availablePassages = useMemo(() => {
     if (!selectedParts?.length) {
@@ -89,68 +106,132 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
     });
   });
 
-  const handleSelectEvidence = (paragraphId: string, quote: string, targetSectionNo?: number) => {
-    let targetIdx = activePassage;
-    if (typeof targetSectionNo === 'number') {
-      const foundIdx = availablePassages.findIndex((p) => p.passageNumber === targetSectionNo);
-      if (foundIdx !== -1) targetIdx = foundIdx;
-    }
+  const handleSelectEvidence = useCallback(
+    (paragraphId: string, quote: string, targetSectionNo?: number) => {
+      let targetIdx = activePassage;
+      if (typeof targetSectionNo === 'number') {
+        const foundIdx = availablePassages.findIndex((p) => p.passageNumber === targetSectionNo);
+        if (foundIdx !== -1) targetIdx = foundIdx;
+      }
 
-    let targetPassage = availablePassages[targetIdx] || currentPassage;
-    let resolved = resolveTargetParagraphKey(targetPassage?.passage?.paragraphs, paragraphId, quote);
+      const targetPassage = availablePassages[targetIdx] || currentPassage;
+      let resolved = resolveTargetParagraphKey(targetPassage?.passage?.paragraphs, paragraphId, quote);
 
-    // If quote exists and wasn't found in the inferred passage, check the other passages
-    if (quote && (!resolved || !resolved.matchedQuote)) {
-      for (let i = 0; i < availablePassages.length; i++) {
-        const candidate = resolveTargetParagraphKey(availablePassages[i]?.passage?.paragraphs, paragraphId, quote);
-        if (candidate?.matchedQuote) {
-          targetIdx = i;
-          targetPassage = availablePassages[i];
-          resolved = candidate;
-          break;
+      if (quote && (!resolved || !resolved.matchedQuote)) {
+        for (let i = 0; i < availablePassages.length; i++) {
+          const candidate = resolveTargetParagraphKey(availablePassages[i]?.passage?.paragraphs, paragraphId, quote);
+          if (candidate?.matchedQuote) {
+            targetIdx = i;
+            resolved = candidate;
+            break;
+          }
         }
       }
-    }
 
-    const resolvedKey = resolved?.key || paragraphId;
-    const resolvedQuote = resolved?.matchedQuote || quote;
-    const switchedPassage = targetIdx !== activePassage;
+      const resolvedKey = resolved?.key || paragraphId;
+      const resolvedQuote = resolved?.matchedQuote || quote;
+      const switchedPassage = targetIdx !== activePassage;
 
-    if (switchedPassage) {
-      setActivePassage(targetIdx);
-    }
-    setHighlightedEvidence({ paragraph: resolvedKey, quote: resolvedQuote });
+      if (switchedPassage) {
+        setActivePassage(targetIdx);
+      }
+      setHighlightedEvidence({ paragraph: resolvedKey, quote: resolvedQuote });
 
-    const scrollToTarget = () => {
-      document.getElementById(`para-${resolvedKey}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    };
-    if (switchedPassage) {
-      setTimeout(scrollToTarget, 100);
-    } else {
-      window.requestAnimationFrame(scrollToTarget);
-    }
-  };
+      const scrollToTarget = () => {
+        document.getElementById(`para-${resolvedKey}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+      if (switchedPassage) {
+        setTimeout(scrollToTarget, 100);
+      } else {
+        window.requestAnimationFrame(scrollToTarget);
+      }
+    },
+    [activePassage, availablePassages, currentPassage]
+  );
 
-  const handleToggleFlag = (qNumber: number) => {
-    setFlaggedQuestions((prev) => ({ ...prev, [qNumber]: !prev[qNumber] }));
-  };
+  const handleQuestionPaletteClick = useCallback(
+    (qNumber: number) => {
+      setFocusedQuestionNo(qNumber);
+      const targetIdx = availablePassages.findIndex((p) =>
+        p.question_groups.some((g) => g.questions.some((item) => item.question_number === qNumber))
+      );
+      if (targetIdx !== -1 && targetIdx !== activePassage) {
+        setActivePassage(targetIdx);
+        setHighlightedEvidence(null);
+      }
+      setTimeout(() => {
+        const el =
+          document.getElementById(`reading-question-${qNumber}`) ||
+          document.querySelector(`[data-question-numbers~="${qNumber}"]`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 90);
+    },
+    [availablePassages, activePassage]
+  );
 
-  const handleQuestionPaletteClick = (qNumber: number) => {
-    setFocusedQuestionNo(qNumber);
-    const targetIdx = availablePassages.findIndex(p =>
-      p.question_groups.some((g) => g.questions.some((item) => item.question_number === qNumber))
-    );
-    if (targetIdx !== -1 && targetIdx !== activePassage) {
-      setActivePassage(targetIdx);
-      setHighlightedEvidence(null);
-    }
-    setTimeout(() => {
-      const el =
-        document.getElementById(`reading-question-${qNumber}`) ||
-        document.querySelector(`[data-question-numbers~="${qNumber}"]`);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 90);
-  };
+  const handleAnswerChange = useCallback((qNum: number, val: string | string[]) => {
+    setFocusedQuestionNo(qNum);
+    setUserAnswers((prev) => ({ ...prev, [qNum]: val }));
+  }, []);
+
+  const handleClearHighlight = useCallback(() => {
+    setHighlightedEvidence(null);
+  }, []);
+
+  const handlePassageChange = useCallback((idx: number) => {
+    setActivePassage(idx);
+    setHighlightedEvidence(null);
+  }, []);
+
+  const handleToggleNotes = useCallback(() => {
+    setIsNotesOpen((prev) => {
+      const next = !prev;
+      if (next) setIsTutorOpen(false);
+      return next;
+    });
+  }, []);
+
+  const handleTutorOpenChange = useCallback((nextOpen: boolean) => {
+    setIsTutorOpen(nextOpen);
+    if (nextOpen) setIsNotesOpen(false);
+  }, []);
+
+  const handleJumpToScope = useCallback(
+    (scopeId: string) => {
+      const parts = scopeId.split(':');
+      const prefix = parts[0];
+      const key = parts[1];
+      let targetIdx = -1;
+
+      if (prefix === 'p' && key) {
+        targetIdx = availablePassages.findIndex((p) => p.passage.id === key);
+      } else if (prefix === 'q' && key) {
+        const qNum = Number(key);
+        targetIdx = availablePassages.findIndex((p) =>
+          p.question_groups.some((g) => g.questions.some((item) => item.question_number === qNum))
+        );
+      } else if ((prefix === 'g' || prefix === 't' || prefix === 'tbl') && key) {
+        targetIdx = availablePassages.findIndex((p) =>
+          p.question_groups.some((g) => g.group_id === key)
+        );
+      }
+
+      if (targetIdx !== -1 && targetIdx !== activePassage) {
+        setActivePassage(targetIdx);
+        setHighlightedEvidence(null);
+      }
+
+      setTimeout(() => {
+        const root = hlRootRef.current;
+        if (!root) return;
+        const target = Array.from(root.querySelectorAll<HTMLElement>('[data-hl-scope]')).find(
+          (el) => el.getAttribute('data-hl-scope') === scopeId
+        );
+        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 110);
+    },
+    [availablePassages, activePassage]
+  );
 
   const unansweredQuestionNumbers = useMemo(() => {
     return allQuestions
@@ -168,6 +249,7 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
     setIsGrading(true);
     try {
       await onSubmit(userAnswers);
+      clearFlags();
     } catch {
       setIsGrading(false);
     }
@@ -180,7 +262,7 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
   };
 
   return (
-    <div className="flex flex-col h-dvh w-full bg-zinc-50 overflow-hidden">
+    <div className="flex flex-col h-dvh w-full bg-zinc-50 overflow-hidden relative">
       <ReadingWorkspaceHeader
         title={testData.title}
         mode={mode}
@@ -188,22 +270,26 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
         onFontSizeChange={setFontSize}
         timerSeconds={timerSeconds}
         initialExamSeconds={initialExamSeconds}
+        notesCount={notesCount}
+        isNotesOpen={isNotesOpen}
+        onToggleNotes={handleToggleNotes}
         onExitClick={() => setIsExitModalOpen(true)}
         onSubmit={() => setIsSubmitModalOpen(true)}
       />
 
-      <div className={`flex-1 flex overflow-hidden ${isExpired ? 'pointer-events-none opacity-60 select-none' : ''}`}>
+      <div
+        ref={hlRootRef}
+        data-hl-root="true"
+        className={`flex-1 flex overflow-hidden relative ${isExpired ? 'pointer-events-none opacity-60 select-none' : ''}`}
+      >
         <ReadingPassagePane
           availablePassages={availablePassages}
           activePassage={activePassage}
           fontSize={fontSize}
           highlightedEvidence={highlightedEvidence}
           userAnswers={userAnswers}
-          onClearHighlight={() => setHighlightedEvidence(null)}
-          onPassageChange={(idx) => {
-            setActivePassage(idx);
-            setHighlightedEvidence(null);
-          }}
+          onClearHighlight={handleClearHighlight}
+          onPassageChange={handlePassageChange}
           passageScrollRef={passageScrollRef}
         />
 
@@ -213,7 +299,7 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
           answeredCount={answeredCount}
           userAnswers={userAnswers}
           flaggedQuestions={flaggedQuestions}
-          onAnswerChange={(qNum, val) => { setFocusedQuestionNo(qNum); setUserAnswers(prev => ({ ...prev, [qNum]: val })); }}
+          onAnswerChange={handleAnswerChange}
           onSelectEvidence={handleSelectEvidence}
           onQuestionClick={handleQuestionPaletteClick}
           onToggleFlag={handleToggleFlag}
@@ -230,9 +316,18 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
             focusedQuestionNo={focusedQuestionNo}
             userAnswers={userAnswers}
             onHighlightParagraph={(para, quoteHint, secNo) => handleSelectEvidence(para, quoteHint || '', secNo)}
+            externalOpen={isTutorOpen}
+            onOpenChange={handleTutorOpenChange}
           />
         )}
       </div>
+
+      <AnnotationToolbarPopover rootRef={hlRootRef} />
+      <ExamNotesDrawer
+        isOpen={isNotesOpen}
+        onClose={() => setIsNotesOpen(false)}
+        onJumpToScope={handleJumpToScope}
+      />
 
       <ExitConfirmModal
         isOpen={isExitModalOpen}

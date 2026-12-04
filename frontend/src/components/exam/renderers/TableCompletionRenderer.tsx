@@ -2,7 +2,9 @@
 
 import React from 'react';
 import { BaseRendererProps, ReviewEvidenceAccordion } from './shared';
-import { sanitizeHtml } from '@/lib/sanitize-html';
+import { FlagQuestionButton } from './FlagQuestionButton';
+import { HighlightableText } from '@/components/exam/annotations/HighlightableText';
+import { SanitizedHtmlHighlightable } from '@/components/exam/annotations/SanitizedHtmlHighlightable';
 
 interface TableCellItem {
   is_input?: boolean;
@@ -20,7 +22,9 @@ export const TableCompletionRenderer: React.FC<BaseRendererProps> = ({
   group,
   mode,
   userAnswers,
+  flaggedQuestions,
   onAnswerChange,
+  onToggleFlag,
 }) => {
   const isReview = mode === 'review';
   const tableData = group.table_data;
@@ -56,7 +60,15 @@ export const TableCompletionRenderer: React.FC<BaseRendererProps> = ({
                             if (!item.is_input) {
                               return (
                                 <span key={iIdx} className="mr-1.5 font-normal leading-relaxed">
-                                  {item.value}
+                                  {!isReview && item.value ? (
+                                    <HighlightableText
+                                      scopeId={`tbl:${group.group_id || 't'}:r${rIdx}:c${cIdx}:i${iIdx}`}
+                                      scopeLabel={`Bảng dòng ${rIdx + 1}`}
+                                      text={item.value}
+                                    />
+                                  ) : (
+                                    item.value
+                                  )}
                                 </span>
                               );
                             }
@@ -75,9 +87,19 @@ export const TableCompletionRenderer: React.FC<BaseRendererProps> = ({
                                 id={`reading-question-${qNum}`}
                                 className="inline-flex items-center gap-1.5 my-1 mr-2 align-middle"
                               >
-                                <span className="w-5 h-5 rounded-full bg-zinc-800 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
-                                  {qNum}
-                                </span>
+                                {!isReview && onToggleFlag ? (
+                                  <FlagQuestionButton
+                                    variant="badge"
+                                    label={String(qNum)}
+                                    isFlagged={Boolean(flaggedQuestions?.[qNum])}
+                                    onClick={() => onToggleFlag(qNum)}
+                                    baseBadgeClass="w-6 h-6 rounded-full bg-zinc-800 text-white text-[10px] font-bold shrink-0"
+                                  />
+                                ) : (
+                                  <span className="w-5 h-5 rounded-full bg-zinc-800 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                                    {qNum}
+                                  </span>
+                                )}
                                 <input
                                   type="text"
                                   disabled={isReview}
@@ -144,12 +166,19 @@ export const TableCompletionRenderer: React.FC<BaseRendererProps> = ({
     }));
   });
 
-  const renderCellContent = (cellInner: string) => {
+  const renderCellContent = (cellInner: string, rIdx: number, cIdx: number) => {
     const tokens = cellInner.split(/({{\d+}})/g);
     return tokens.map((part, idx) => {
       const m = part.match(/^{{(\d+)}}$/);
       if (!m) {
-        return <span key={idx} dangerouslySetInnerHTML={{ __html: sanitizeHtml(part) }} />;
+        return (
+          <SanitizedHtmlHighlightable
+            key={idx}
+            scopePrefix={`tbl:${group.group_id || 't'}:r${rIdx}:c${cIdx}:p${idx}`}
+            scopeLabel={`Bảng dòng ${rIdx + 1}`}
+            html={part}
+          />
+        );
       }
       const qNum = Number(m[1]);
       const qData = group.questions.find((q) => q.question_number === qNum);
@@ -173,19 +202,33 @@ export const TableCompletionRenderer: React.FC<BaseRendererProps> = ({
                 : 'border-zinc-300 bg-white hover:border-zinc-400 focus-within:border-[#932120] focus-within:ring-2 focus-within:ring-[#932120]/20'
           }`}
         >
-          <span
-            className={`px-2 py-1 text-[11px] font-bold select-none shrink-0 border-r ${
-              isReview
-                ? isCorrect
-                  ? 'bg-emerald-600 text-white border-emerald-600'
-                  : 'bg-red-600 text-white border-red-500'
-                : hasAnswer
+          {!isReview && onToggleFlag ? (
+            <FlagQuestionButton
+              variant="badge"
+              label={String(qNum)}
+              isFlagged={Boolean(flaggedQuestions?.[qNum])}
+              onClick={() => onToggleFlag(qNum)}
+              baseBadgeClass={`px-2 py-1 text-[11px] font-bold shrink-0 border-r ${
+                hasAnswer
                   ? 'bg-[#932120] text-white border-[#932120]'
                   : 'bg-zinc-100 text-zinc-700 border-zinc-200'
-            }`}
-          >
-            {qNum}
-          </span>
+              }`}
+            />
+          ) : (
+            <span
+              className={`px-2 py-1 text-[11px] font-bold select-none shrink-0 border-r ${
+                isReview
+                  ? isCorrect
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-red-600 text-white border-red-500'
+                  : hasAnswer
+                    ? 'bg-[#932120] text-white border-[#932120]'
+                    : 'bg-zinc-100 text-zinc-700 border-zinc-200'
+              }`}
+            >
+              {qNum}
+            </span>
+          )}
           <input
             type="text"
             disabled={isReview}
@@ -230,7 +273,7 @@ export const TableCompletionRenderer: React.FC<BaseRendererProps> = ({
                             : 'text-zinc-800'
                         }`}
                       >
-                        {renderCellContent(cell.inner)}
+                        {renderCellContent(cell.inner, rIdx, cIdx)}
                       </Tag>
                     );
                   })}
@@ -251,9 +294,19 @@ export const TableCompletionRenderer: React.FC<BaseRendererProps> = ({
                 id={`reading-question-${q.question_number}`}
                 className="flex items-center gap-2 p-2.5 rounded-lg border border-zinc-200 bg-zinc-50"
               >
-                <span className="w-6 h-6 rounded-full bg-zinc-800 text-white text-xs font-bold flex items-center justify-center shrink-0">
-                  {q.question_number}
-                </span>
+                {!isReview && onToggleFlag ? (
+                  <FlagQuestionButton
+                    variant="badge"
+                    label={String(q.question_number)}
+                    isFlagged={Boolean(flaggedQuestions?.[q.question_number])}
+                    onClick={() => onToggleFlag(q.question_number)}
+                    baseBadgeClass="w-7 h-7 rounded-full bg-zinc-800 text-white text-xs font-bold shrink-0"
+                  />
+                ) : (
+                  <span className="w-6 h-6 rounded-full bg-zinc-800 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    {q.question_number}
+                  </span>
+                )}
                 <input
                   type="text"
                   disabled={isReview}

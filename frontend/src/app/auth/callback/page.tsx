@@ -19,8 +19,26 @@ function CallbackContent() {
   useEffect(() => {
     const handleAuthCallback = async () => {
       try {
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
+        const oauthError = searchParams.get('error_description') || searchParams.get('error');
+        if (oauthError) {
+          throw new Error(oauthError);
+        }
+
+        // getSession() trong supabase-js v2 tự chờ quá trình detectSessionInUrl/PKCE hoàn tất;
+        // nếu có ?code= mà chưa có phiên hoặc là phiên recovery mới thì trao đổi mã rõ ràng để tránh race.
+        let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        const code = searchParams.get('code');
+        const nextRaw = searchParams.get('next');
+        if (code && (!session || nextRaw === '/reset-password')) {
+          const { data: exchanged, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+          if (!exchangeError && exchanged?.session) {
+            session = exchanged.session;
+            sessionError = null;
+          } else if (!session && exchangeError) {
+            sessionError = exchangeError;
+          }
+        }
+
         if (sessionError) throw sessionError;
         if (!session) throw new Error('Không tìm thấy phiên đăng nhập. Vui lòng thử lại.');
 

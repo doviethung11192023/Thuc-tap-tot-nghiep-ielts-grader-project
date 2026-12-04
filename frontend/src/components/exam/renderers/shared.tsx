@@ -6,7 +6,9 @@ export interface BaseRendererProps {
   group: QuestionGroupData;
   mode: QuestionMode;
   userAnswers: Record<number, string | string[]>;
+  flaggedQuestions?: Record<number, boolean>;
   onAnswerChange?: (questionNumber: number, value: any) => void;
+  onToggleFlag?: (questionNumber: number) => void;
   onSelectEvidence?: (paragraph: string, quote: string) => void;
 }
 

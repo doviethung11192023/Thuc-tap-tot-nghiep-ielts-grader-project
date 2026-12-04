@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle } from 'lucide-react';
 import { MoonLabLogo } from '@/components/brand/MoonLabLogo';
+import { PasswordInput } from '@/components/ui/password-input';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { toast } from "sonner";
@@ -18,6 +19,10 @@ export default function RegisterPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (password.length < 8) {
+      toast.error('Mật khẩu phải có ít nhất 8 ký tự!');
+      return;
+    }
     setLoading(true);
     
     try {
@@ -170,16 +175,17 @@ export default function RegisterPage() {
                 Mật khẩu
               </label>
               <div className="mt-1">
-                <input
+                <PasswordInput
                   id="password"
                   name="password"
-                  type="password"
                   autoComplete="new-password"
-                  placeholder="Tối thiểu 6 ký tự"
+                  placeholder="Tối thiểu 8 ký tự"
+                  minLength={8}
+                  maxLength={128}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="appearance-none block w-full px-3.5 py-2.5 border border-[var(--ux-line-2)] rounded-xl shadow-2xs placeholder:text-[var(--ux-ink-3)] focus:outline-none focus:ring-2 focus:ring-[#932120]/25 focus:border-[#932120] sm:text-sm transition-colors"
+                  className="appearance-none block w-full pl-3.5 py-2.5 border border-[var(--ux-line-2)] rounded-xl shadow-2xs placeholder:text-[var(--ux-ink-3)] focus:outline-none focus:ring-2 focus:ring-[#932120]/25 focus:border-[#932120] sm:text-sm transition-colors"
                 />
               </div>
             </div>

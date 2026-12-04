@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useExamCountdown } from '@/hooks/useExamCountdown';
+import { useExamFlags } from '@/hooks/useExamFlags';
 import { ListeningTestData } from "@/types/exam-listening";
 import { ExitConfirmModal } from '@/components/exam/shared/ExitConfirmModal';
 import { SubmitConfirmModal } from '@/components/exam/shared/SubmitConfirmModal';
@@ -11,7 +12,10 @@ import { GradingProgressOverlay } from '@/components/exam/shared/GradingProgress
 import { ListeningWorkspaceHeader } from '@/components/exam/listening/ListeningWorkspaceHeader';
 import { ListeningAudioBar } from '@/components/exam/listening/ListeningAudioBar';
 import { ListeningQuestionsPane } from '@/components/exam/listening/ListeningQuestionsPane';
+import { AnnotationToolbarPopover } from '@/components/exam/annotations/AnnotationToolbarPopover';
+import { ExamNotesDrawer } from '@/components/exam/annotations/ExamNotesDrawer';
 import { useListeningPlayer } from '@/hooks/useListeningPlayer';
+import { useExamAnnotationsStore } from '@/stores/exam-annotations-store';
 import { useSuppressSiteGuide } from '@/stores/site-guide-store';
 
 const PracticeAiTutorDrawer = dynamic(
@@ -56,11 +60,24 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
     setUserAnswers(prev => ({ ...restored, ...prev }));
   }
   useEffect(() => { onAnswersChange?.(userAnswers); }, [userAnswers, onAnswersChange]);
-  const [flaggedQuestions, setFlaggedQuestions] = useState<Record<number, boolean>>({});
+  const { flaggedQuestions, toggleFlag: handleToggleFlag, clearFlags } = useExamFlags(
+    'listening',
+    testData.test_id,
+    attemptId
+  );
+  const initAnnotations = useExamAnnotationsStore((s) => s.initSession);
+  const notesCount = useExamAnnotationsStore((s) => s.orderedIds.length);
+  useEffect(() => {
+    initAnnotations(`listening:${attemptId || testData.test_id}`);
+  }, [initAnnotations, attemptId, testData.test_id]);
+
   const [focusedQuestionNo, setFocusedQuestionNo] = useState<number | null>(null);
+  const [isNotesOpen, setIsNotesOpen] = useState<boolean>(false);
+  const [isTutorOpen, setIsTutorOpen] = useState<boolean>(false);
   const [isExitModalOpen, setIsExitModalOpen] = useState<boolean>(false);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState<boolean>(false);
   const [isGrading, setIsGrading] = useState<boolean>(false);
+  const hlRootRef = useRef<HTMLDivElement>(null);
 
   const availableSections = useMemo(() => {
     const list = testData.sections.map((s, idx) => ({ ...s, sectionNumber: s.section_number || idx + 1 }));
@@ -144,25 +161,80 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
     return () => clearInterval(id);
   }, [mode, examPhase, triggerAutoSubmit]);
 
-  const handleToggleFlag = (qNumber: number) => {
-    setFlaggedQuestions((prev) => ({ ...prev, [qNumber]: !prev[qNumber] }));
-  };
+  const handleQuestionPaletteClick = useCallback(
+    (qNumber: number) => {
+      setFocusedQuestionNo(qNumber);
+      const targetIdx = availableSections.findIndex((s) =>
+        s.question_groups.some((g) => g.questions.some((item: { question_number: number }) => item.question_number === qNumber))
+      );
+      if (targetIdx !== -1 && targetIdx !== activeSection) {
+        setActiveSection(targetIdx);
+      }
+      setTimeout(() => {
+        const el =
+          document.getElementById(`reading-question-${qNumber}`) ||
+          document.querySelector(`[data-question-numbers~="${qNumber}"]`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 90);
+    },
+    [availableSections, activeSection]
+  );
 
-  const handleQuestionPaletteClick = (qNumber: number) => {
-    setFocusedQuestionNo(qNumber);
-    const targetIdx = availableSections.findIndex(s =>
-      s.question_groups.some((g: any) => g.questions.some((item: any) => item.question_number === qNumber))
-    );
-    if (targetIdx !== -1 && targetIdx !== activeSection) {
-      setActiveSection(targetIdx);
-    }
-    setTimeout(() => {
-      const el =
-        document.getElementById(`reading-question-${qNumber}`) ||
-        document.querySelector(`[data-question-numbers~="${qNumber}"]`);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 90);
-  };
+  const handleSectionChange = useCallback((idx: number) => {
+    setActiveSection(idx);
+  }, []);
+
+  const handleAnswerChange = useCallback((qNum: number, val: string | string[]) => {
+    setFocusedQuestionNo(qNum);
+    setUserAnswers((prev) => ({ ...prev, [qNum]: val }));
+  }, []);
+
+  const handleToggleNotes = useCallback(() => {
+    setIsNotesOpen((prev) => {
+      const next = !prev;
+      if (next) setIsTutorOpen(false);
+      return next;
+    });
+  }, []);
+
+  const handleTutorOpenChange = useCallback((nextOpen: boolean) => {
+    setIsTutorOpen(nextOpen);
+    if (nextOpen) setIsNotesOpen(false);
+  }, []);
+
+  const handleJumpToScope = useCallback(
+    (scopeId: string) => {
+      const parts = scopeId.split(':');
+      const prefix = parts[0];
+      const key = parts[1];
+      let targetIdx = -1;
+
+      if (prefix === 'q' && key) {
+        const qNum = Number(key);
+        targetIdx = availableSections.findIndex((s) =>
+          s.question_groups.some((g) => g.questions.some((item: { question_number: number }) => item.question_number === qNum))
+        );
+      } else if ((prefix === 'g' || prefix === 't' || prefix === 'tbl') && key) {
+        targetIdx = availableSections.findIndex((s) =>
+          s.question_groups.some((g) => g.group_id === key)
+        );
+      }
+
+      if (targetIdx !== -1 && targetIdx !== activeSection) {
+        setActiveSection(targetIdx);
+      }
+
+      setTimeout(() => {
+        const root = hlRootRef.current;
+        if (!root) return;
+        const target = Array.from(root.querySelectorAll<HTMLElement>('[data-hl-scope]')).find(
+          (el) => el.getAttribute('data-hl-scope') === scopeId
+        );
+        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 110);
+    },
+    [availableSections, activeSection]
+  );
 
   const unansweredQuestionNumbers = useMemo(() => {
     return allQuestions.map(q => q.question_number).filter(qNum => {
@@ -180,6 +252,7 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
     setIsGrading(true);
     try {
       await onSubmit(userAnswers);
+      clearFlags();
     } catch {
       setIsGrading(false);
     }
@@ -204,6 +277,9 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
         reviewSeconds={reviewSeconds}
         activeAudioSectionNumber={audioSection?.sectionNumber || activeAudioSection + 1}
         totalSections={availableSections.length}
+        notesCount={notesCount}
+        isNotesOpen={isNotesOpen}
+        onToggleNotes={handleToggleNotes}
         onExitClick={() => setIsExitModalOpen(true)}
         onSubmit={() => setIsSubmitModalOpen(true)}
       />
@@ -251,7 +327,7 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
         </div>
       )}
 
-      <div className="flex-1 flex overflow-hidden">
+      <div ref={hlRootRef} data-hl-root="true" className="flex-1 flex overflow-hidden relative">
         <ListeningQuestionsPane
           availableSections={availableSections}
           activeSection={activeSection}
@@ -263,8 +339,8 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
           userAnswers={userAnswers}
           flaggedQuestions={flaggedQuestions}
           isLocked={mode === 'exam' && examPhase === 'expired'}
-          onSectionChange={(idx) => setActiveSection(idx)}
-          onAnswerChange={(qNum, val) => { setFocusedQuestionNo(qNum); setUserAnswers(prev => ({ ...prev, [qNum]: val })); }}
+          onSectionChange={handleSectionChange}
+          onAnswerChange={handleAnswerChange}
           onQuestionClick={handleQuestionPaletteClick}
           onToggleFlag={handleToggleFlag}
         />
@@ -279,9 +355,18 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
             allowedSectionNos={availableSections.map((s) => s.sectionNumber)}
             focusedQuestionNo={focusedQuestionNo}
             userAnswers={userAnswers}
+            externalOpen={isTutorOpen}
+            onOpenChange={handleTutorOpenChange}
           />
         )}
       </div>
+
+      <AnnotationToolbarPopover rootRef={hlRootRef} />
+      <ExamNotesDrawer
+        isOpen={isNotesOpen}
+        onClose={() => setIsNotesOpen(false)}
+        onJumpToScope={handleJumpToScope}
+      />
 
       <ExitConfirmModal
         isOpen={isExitModalOpen}
