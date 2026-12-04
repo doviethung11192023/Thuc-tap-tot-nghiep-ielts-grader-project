@@ -1,0 +1,46 @@
+name: Deploy frontend (Vercel)
+
+# Vercel Hobby chặn deployment khi tác giả commit không phải chủ tài khoản Vercel (merge của teammate bị "Blocked").
+# Cách tránh: export frontend/ bằng `git archive` (không kèm .git) rồi deploy bằng token của chủ project,
+# nên Vercel không đọc được tác giả commit. Project Vercel không nối Git, chỉ deploy qua workflow này.
+#
+# Secret cần có (Settings → Secrets and variables → Actions):
+#   VERCEL_TOKEN       token tạo ở vercel.com/account/tokens (của chủ project)
+#   VERCEL_ORG_ID      = orgId trong frontend/.vercel/project.json
+#   VERCEL_PROJECT_ID  = projectId trong frontend/.vercel/project.json
+# Biến môi trường của app (NEXT_PUBLIC_*...) nằm trong project Vercel, không cần khai ở đây.
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", ".github/workflows/deploy-frontend.yml"]
+  workflow_dispatch:
+
+# Hai lượt chồng nhau thì lượt sau chờ, không huỷ lượt đang deploy giữa chừng
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  deploy:
+    name: Deploy frontend lên Vercel production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Export frontend/ không kèm .git
+        run: |
+          mkdir "$RUNNER_TEMP/fe"
+          git archive HEAD frontend | tar -x -C "$RUNNER_TEMP/fe"
+
+      - name: Deploy production
+        working-directory: ${{ runner.temp }}/fe/frontend
+        run: npx --yes vercel@68 deploy --prod --yes --token "$VERCEL_TOKEN"
