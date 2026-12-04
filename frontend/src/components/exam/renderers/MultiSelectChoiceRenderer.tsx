@@ -9,7 +9,6 @@ export const MultiSelectChoiceRenderer: React.FC<BaseRendererProps> = ({
   mode,
   userAnswers,
   onAnswerChange,
-  onSelectEvidence,
 }) => {
   const isReview = mode === 'review';
   const qList = group.questions || [];

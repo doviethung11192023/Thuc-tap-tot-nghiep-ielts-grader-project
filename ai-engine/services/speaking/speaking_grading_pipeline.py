@@ -10,15 +10,15 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import time
 from dataclasses import dataclass
 
-from handlers.grammar_checker import check as check_grammar
 from handlers.lexical_stats import compute as compute_lexical
 from schemas.llm_output import AgentCriterionOutput
 from schemas.input import EssayInput
-from services.llm_evaluator import evaluate_criterion
-from services.prompt_builder import get_prompt_manager
+from services.llm.llm_evaluator import evaluate_criterion
+from services.llm.prompt_builder import GRAMMAR_NOT_AVAILABLE, get_prompt_manager
 from services.speaking.answer_analysis import (
     AnswerAnalysis, analyze_answer, combine_comparison, combine_metrics, combine_quality, mean_word_confidence,
 )
@@ -71,7 +71,7 @@ def _question_and_answer_transcript(answers: list[AnswerAnalysis],
 
 
 def _text_without_fillers(answers: list[AnswerAnalysis]) -> str:
-    """Grammar and lexical tools read language; fillers are fluency evidence and already counted."""
+    """The lexical tool reads language; fillers are fluency evidence and already counted."""
     sentences = []
     for answer in answers:
         words = [w.text for w in answer.transcript.words if w.text.strip(" ,.?!").lower() not in _FILLER_WORDS]
@@ -123,13 +123,8 @@ def _criterion_payload(output: AgentCriterionOutput) -> dict:
 
 
 def _ielts_round(value: float) -> float:
-    whole = int(value)
-    rem = value - whole
-    if rem < 0.25:
-        return float(whole)
-    if rem < 0.75:
-        return float(whole) + 0.5
-    return float(whole) + 1.0
+    """IELTS overall rounding: .25 rounds up to .5 and .75 up to the next whole band."""
+    return math.floor(value * 2 + 0.5) / 2
 
 
 async def run_speaking_pipeline(title: str, inputs: list[SpeakingAnswerInput],
@@ -147,16 +142,15 @@ async def run_speaking_pipeline(title: str, inputs: list[SpeakingAnswerInput],
     metrics = combine_metrics(spoken)
     word_count = int(metrics.get("word_count", 0))
     comparison = combine_comparison(spoken)
-    assessment = assess_pronunciation(comparison, combine_quality(spoken),
-                                      mean_word_confidence([a.transcript for a in spoken]),
+    word_confidence = mean_word_confidence([a.transcript for a in spoken])
+    assessment = assess_pronunciation(comparison, combine_quality(spoken), word_confidence,
                                       metrics.get("pitch_range_semitones", 0.0), metrics.get("rhythm_npvi", 0.0))
     weak_words = likely_mispronounced([word for a in spoken for word in a.word_results]) \
         if assessment.phoneme_usable else []
 
     plain_text = _text_without_fillers(spoken)
     processed = await asyncio.to_thread(preprocess, EssayInput(title=title, essay=plain_text))
-    grammar, lexical = await asyncio.gather(asyncio.to_thread(check_grammar, processed),
-                                            asyncio.to_thread(compute_lexical, processed))
+    lexical = await asyncio.to_thread(compute_lexical, processed)
     pronunciation_evidence = {**assessment.as_dict(), "words_possibly_mispronounced": weak_words}
     # Part reports read only the answers, so they run beside the criteria instead of after them
     parts_task = asyncio.create_task(generate_part_feedback(title, [
@@ -167,7 +161,7 @@ async def run_speaking_pipeline(title: str, inputs: list[SpeakingAnswerInput],
         (fc_full, fc_v), (lr_full, lr_v), (gra_full, gra_v), (pr, pr_v) = await asyncio.gather(
             _criterion_with_evidence("fc", title, qa_transcript, word_count, speech_metrics=json.dumps(metrics)),
             _criterion_with_evidence("lr", title, transcript, word_count, lexical_stats=str(lexical)),
-            _criterion_with_evidence("gra", title, transcript, word_count, grammar=str(grammar)),
+            _criterion_with_evidence("gra", title, transcript, word_count, grammar=GRAMMAR_NOT_AVAILABLE),
             _criterion("pr", title, transcript, word_count,
                        pronunciation_assessment=json.dumps(_evidence_for_llm(pronunciation_evidence),
                                                            ensure_ascii=False),
@@ -178,7 +172,7 @@ async def run_speaking_pipeline(title: str, inputs: list[SpeakingAnswerInput],
         off_topic = len(spoken_numbers & set(fc_full.off_topic_answers))   # an off-topic answer counts as unanswered
         # before the reports, so their text matches the final bands
         ceilings = apply_ceilings({"fc": fc, "lr": lr, "gra": gra, "pr": pr}, spoken, len(answers) + len(unanswered),
-                                  off_topic, comparison, word_count)
+                                  off_topic, comparison, word_count, metrics, word_confidence)
         feedback, anchoring = build_response_feedback(
             spoken, gra_full.edits, lr_full.edits, lr_full.strength_spans + gra_full.strength_spans,
             assessment.phoneme_usable)
@@ -200,6 +194,8 @@ async def run_speaking_pipeline(title: str, inputs: list[SpeakingAnswerInput],
         "coverage": ceilings.coverage.as_dict(),
         "intelligibility": ceilings.intelligibility.as_dict(),
         "length": ceilings.length.as_dict(),
+        "fluency": ceilings.fluency.as_dict(),
+        "transcript_trust": ceilings.transcript_trust.as_dict(),
         "speech_metrics": metrics,
         "parts": parts,
         "overall": overall,

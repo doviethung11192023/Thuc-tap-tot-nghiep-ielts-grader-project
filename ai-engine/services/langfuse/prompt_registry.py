@@ -8,8 +8,8 @@ folder layout shown in the Langfuse UI (label "production" is what the code read
       common/   cc, lr, gra            criteria shared by Task 1 and Task 2
       task1/    classify               visual type from the image (light vision model)
                 ta, chart, rewrite     Task Achievement, vision chart reader, upgraded report
-      task2/    ta, rewrite, classify  Task Response, upgraded essay, essay type classifier
-                grade                  all four criteria in one call (reference flow)
+      task2/    rewrite, classify      upgraded essay, essay type classifier
+                grade                  all four criteria in one call (the only Task 2 grading flow)
       task1/    answer-key, keycheck   per-task answer key draft; key-point extraction (spec 006)
       common/   outline, sample        per-task outline and sample essay drafts (spec 006)
     speaking/
@@ -32,15 +32,15 @@ SpeakingCriterion = Literal["fc", "lr", "gra", "pr"]
 SpeakingPart = Literal["part1", "part2", "part3"]
 
 # ── Writing ───────────────────────────────────────────────────────────────────
-# Task 2 criterion agents (CC/LR/GRA are shared with Task 1).
+# Criterion agents of Task 1 (CC/LR/GRA here, TA below). Task 2 grades all four in one call
+# (GRADE_PROMPT_NAME); the old writing/task2/ta prompt stays on Langfuse but is no longer used.
 PROMPT_NAMES: dict[AgentCriterion, str] = {
-    "ta": "writing/task2/ta",
     "cc": "writing/common/cc",
     "lr": "writing/common/lr",
     "gra": "writing/common/gra",
 }
 
-# Task 1 overrides (only TA differs: Task Achievement instead of Task Response).
+# Task 1 Task Achievement agent.
 TASK1_PROMPT_NAMES: dict[AgentCriterion, str] = {
     "ta": "writing/task1/ta",
 }
@@ -106,8 +106,10 @@ ALL_SPEAKING_PROMPT_NAMES: tuple[str, ...] = tuple(sorted({
 ALL_PROMPT_NAMES: tuple[str, ...] = WRITING_PROMPT_NAMES + ALL_SPEAKING_PROMPT_NAMES
 
 
-def resolve_agent_prompt_name(criterion: AgentCriterion, task: WritingTask = "task2") -> str:
-    """Langfuse prompt name of a Writing criterion agent for the given task."""
-    if task == "task1" and criterion in TASK1_PROMPT_NAMES:
-        return TASK1_PROMPT_NAMES[criterion]
+def resolve_agent_prompt_name(criterion: AgentCriterion, task: WritingTask = "task1") -> str:
+    """Langfuse prompt name of a Writing criterion agent. Only Task 1 has a TA agent."""
+    if criterion == "ta":
+        if task != "task1":
+            raise ValueError("Task 2 has no TA agent prompt: it grades all criteria in writing/task2/grade")
+        return TASK1_PROMPT_NAMES["ta"]
     return PROMPT_NAMES[criterion]

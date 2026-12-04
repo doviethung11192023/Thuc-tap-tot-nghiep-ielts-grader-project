@@ -49,7 +49,7 @@ export default function LoginPage() {
 
         toast.success('Đăng nhập thành công!');
         
-        const { data: userData, error: userError } = await supabase
+        const { data: userData } = await supabase
           .from('profiles')
           .select('role')
           .eq('id', data.session.user.id)

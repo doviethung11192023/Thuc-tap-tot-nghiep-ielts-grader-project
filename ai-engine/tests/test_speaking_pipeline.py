@@ -1,5 +1,6 @@
 """Pipeline control flow with speech layers and the LLM stubbed: silence, band ownership, data sent to the LLM."""
 import asyncio
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -22,11 +23,12 @@ INPUTS = [pipeline.SpeakingAnswerInput("r1", 1, "Do you like music?", "https://r
           pipeline.SpeakingAnswerInput("r2", 2, "Describe a trip.", "https://r2.test/b")]
 
 
-def _spoken(response_id, part):
-    transcript = Transcript("um I like music", (TimedWord("um", 0, 0.2, 0.9), TimedWord("I", 0.3, 0.4, 0.9),
-                                                TimedWord("like", 0.4, 0.6, 0.9), TimedWord("music", 0.6, 1.0, 0.9)))
+def _spoken(response_id, part, confidence=0.9, acoustic=ACOUSTIC, quality=QUALITY):
+    c = confidence
+    transcript = Transcript("um I like music", (TimedWord("um", 0, 0.2, c), TimedWord("I", 0.3, 0.4, c),
+                                                TimedWord("like", 0.4, 0.6, c), TimedWord("music", 0.6, 1.0, c)))
     words = [WordResult("music", 5, 4, [], [], False, True) for _ in range(40)]
-    return AnswerAnalysis(response_id, part, "q", False, QUALITY, transcript, ACOUSTIC, words, 0,
+    return AnswerAnalysis(response_id, part, "q", False, quality, transcript, acoustic, words, 0,
                           {"word_count": 40, "filler_count": 1, "repetition_count": 0, "self_correction_count": 0})
 
 
@@ -71,7 +73,6 @@ def stubs(monkeypatch):
     monkeypatch.setattr(pipeline, "get_prompt_manager", lambda: Manager())
     monkeypatch.setattr(pipeline, "generate_part_feedback", fake_parts)
     monkeypatch.setattr(pipeline, "generate_overall", fake_overall)
-    monkeypatch.setattr(pipeline, "check_grammar", lambda processed: [])
     monkeypatch.setattr(pipeline, "compute_lexical", lambda processed: {"ttr": 0.5})
     monkeypatch.setattr(pipeline, "preprocess", lambda essay: essay)
     # the stub answers are short; length ceilings have their own tests
@@ -166,9 +167,9 @@ def test_answering_every_question_has_no_ceiling(stubs, monkeypatch):
 def test_partly_answered_test_is_capped_on_every_criterion(stubs, monkeypatch):
     skipped = [UnansweredQuestion(1, f"Skipped {i}") for i in range(5)]
     result = _run(monkeypatch, [_spoken("r1", 1), _spoken("r2", 2)], skipped)     # 2/7
-    assert result["coverage"]["max_band"] == 5.0 and "2/7" in result["coverage"]["note"]
-    assert all(c["band"] <= 5.0 for c in result["criteria"].values())
-    assert stubs["overall_criteria"]["fc"]["band"] == 5.0          # reports see the final band
+    assert result["coverage"]["max_band"] == 4.0 and "2/7" in result["coverage"]["note"]
+    assert all(c["band"] <= 4.0 for c in result["criteria"].values())
+    assert stubs["overall_criteria"]["fc"]["band"] == 4.0          # reports see the final band
 
 
 def test_fluency_sees_skipped_questions_in_part_order(stubs, monkeypatch):
@@ -182,9 +183,9 @@ def test_off_topic_answer_counts_as_unanswered(stubs, monkeypatch):
     stubs["off_topic"] = [2, 3]           # Q3 is the skipped question: already unanswered, not counted twice
     result = _run(monkeypatch, [_spoken("r1", 1), _spoken("r2", 2)], [UnansweredQuestion(3, "Why?")])
     assert result["coverage"]["answered"] == 1 and result["coverage"]["total"] == 3
-    assert result["coverage"]["off_topic"] == 1 and result["coverage"]["max_band"] == 5.0
+    assert result["coverage"]["off_topic"] == 1 and result["coverage"]["max_band"] == 4.0
     assert "1 câu lạc đề" in result["coverage"]["note"]
-    assert all(c["band"] <= 5.0 for c in result["criteria"].values())
+    assert all(c["band"] <= 4.0 for c in result["criteria"].values())
 
 
 def test_silent_upload_counts_as_unanswered(stubs, monkeypatch):
@@ -193,7 +194,8 @@ def test_silent_upload_counts_as_unanswered(stubs, monkeypatch):
 
 
 @pytest.mark.parametrize("answered, total, ceiling", [
-    (7, 7, None), (6, 7, None), (5, 7, 6.0), (4, 7, 6.0), (3, 7, 5.0), (2, 7, 5.0), (1, 7, 4.0), (1, 1, None),
+    (7, 7, None), (6, 7, None), (5, 7, 6.0), (4, 7, 5.0), (3, 7, 4.0), (2, 7, 4.0), (1, 7, 3.0), (1, 1, None),
+    (0, 7, 3.0), (17, 20, None), (13, 20, 6.0), (9, 20, 5.0), (5, 20, 4.0), (4, 20, 3.0),       # exact boundaries
 ])
 def test_coverage_ceilings(answered, total, ceiling):
     assert measure_coverage(answered, total).max_band == ceiling
@@ -215,6 +217,26 @@ def test_short_test_caps_fluency_and_language_separately(stubs, monkeypatch):
     assert bands["fc"] == 5.0 and bands["lr"] == 5.0 and bands["gra"] == 5.0
     assert bands["pr"] == result["pronunciation"]["band"]          # P has its own evidence rules
     assert "30 giây" in result["length"]["note"] and "80 từ" in result["length"]["note"]
+
+
+def test_stub_test_gets_fluency_and_trust_ceilings_in_output(stubs, monkeypatch):
+    result = _run(monkeypatch, [_spoken("r1", 1), _spoken("r2", 2)])
+    # 50 s of speech in all: under the 1-minute minimum, so the stub's 20% pauses set no FC ceiling
+    assert result["fluency"]["fc_max"] is None and result["fluency"]["pause_ratio"] == 0.2
+    assert result["transcript_trust"] == {"mean_word_confidence": 0.9, "word_count": 80, "language_max": None,
+                                          "note": None}
+
+
+def test_broken_audio_and_unsure_transcript_cap_fc_lr_gra_before_the_reports(stubs, monkeypatch):
+    broken, long = replace(ACOUSTIC, pause_ratio=0.52, mean_run_syllables=3.5), replace(QUALITY, speech_seconds=40.0)
+    result = _run(monkeypatch, [_spoken("r1", 1, 0.7, broken, long), _spoken("r2", 2, 0.7, broken, long)])
+    bands = {name: c["band"] for name, c in result["criteria"].items()}
+    assert bands["fc"] == 4.0                                   # audio: pauses 52%, 3.5 syllables per run
+    assert bands["lr"] == 5.0 and bands["gra"] == 5.0           # Whisper only 70% sure of its words
+    assert bands["pr"] == result["pronunciation"]["band"]       # neither ceiling touches P
+    assert {n: stubs["overall_criteria"][n]["band"] for n in ("fc", "lr", "gra")} == {"fc": 4.0, "lr": 5.0, "gra": 5.0}
+    assert result["fluency"]["fc_max"] == 4.0 and "52%" in result["fluency"]["note"]
+    assert result["transcript_trust"]["language_max"] == 5.0 and "70%" in result["transcript_trust"]["note"]
 
 
 def test_part_reports_run_beside_the_criteria(stubs, monkeypatch):

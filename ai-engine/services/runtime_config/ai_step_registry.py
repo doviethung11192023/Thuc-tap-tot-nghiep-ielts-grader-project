@@ -26,8 +26,7 @@ from services.langfuse.prompt_registry import (
 
 # Order matters only for display: the Admin page lists steps in this order.
 STEP_PROMPTS: dict[str, tuple[str, ...]] = {
-    "writing_criteria": (TASK1_PROMPT_NAMES["ta"], PROMPT_NAMES["ta"], PROMPT_NAMES["cc"],
-                         PROMPT_NAMES["lr"], PROMPT_NAMES["gra"]),
+    "writing_criteria": (TASK1_PROMPT_NAMES["ta"], PROMPT_NAMES["cc"], PROMPT_NAMES["lr"], PROMPT_NAMES["gra"]),
     "writing_task2_grade": (GRADE_PROMPT_NAME,),
     "writing_rewrite": (REWRITE_PROMPT_NAMES["task1"], REWRITE_PROMPT_NAMES["task2"]),
     "writing_vision": (CHART_PROMPT_NAME, ANSWER_KEY_PROMPT_NAME),

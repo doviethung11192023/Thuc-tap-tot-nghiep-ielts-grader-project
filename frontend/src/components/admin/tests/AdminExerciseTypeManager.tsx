@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Plus, Filter, Loader2, Layers } from "lucide-react";
 import { useSkillExercises } from "@/hooks/useSkillExercises";
 import { AdminExerciseTableRow } from "@/components/admin/tests/AdminExerciseTableRow";
-import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
+import { AdminTablePagination } from "@/components/admin/tests/AdminTablePagination";
 import type { SkillType } from "@/types/exam";
 
 const SKILLS = ["Reading", "Listening", "Writing", "Speaking"] as const;

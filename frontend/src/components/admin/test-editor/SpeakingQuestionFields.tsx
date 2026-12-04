@@ -32,7 +32,7 @@ export function SpeakingQuestionFields({
       const res = await uploadMedia(file, "audio/speaking");
       onPromptAudioKeyChange(res.url || res.key);
       toast.success("Tải audio Speaking thành công");
-    } catch (err: any) {
+    } catch {
       toast.error("Lỗi tải file audio lên Cloudflare R2");
     } finally {
       setUploading(false);

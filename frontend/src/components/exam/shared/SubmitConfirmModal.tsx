@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from 'react';
-import { AlertTriangle, CheckCircle2, Send, ArrowLeft, Clock, HelpCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Send, ArrowLeft, Clock } from 'lucide-react';
 
 interface SubmitConfirmModalProps {
   isOpen: boolean;

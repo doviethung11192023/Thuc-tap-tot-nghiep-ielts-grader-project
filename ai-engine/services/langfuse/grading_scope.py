@@ -11,7 +11,7 @@ from typing import Any, AsyncIterator
 from fastapi.responses import JSONResponse
 
 from services.langfuse.prompt_registry import (
-    ANSWER_KEY_PROMPT_NAME, GRADE_PROMPT_NAME, OUTLINE_PROMPT_NAME, PROMPT_NAMES, SAMPLE_PROMPT_NAME,
+    ANSWER_KEY_PROMPT_NAME, GRADE_PROMPT_NAME, OUTLINE_PROMPT_NAME, SAMPLE_PROMPT_NAME,
     SPEAKING_PROMPT_NAMES, TASK1_PROMPT_NAMES,
 )
 from services.langfuse.run_trace import RunContext, RunTrace, run_trace
@@ -23,7 +23,7 @@ from services.runtime_config.request_runtime_config import (
 from settings.config import get_settings
 
 # The model of the "main grading step" is the first of these that ran in the request.
-_MAIN_STEP_PROMPTS = (GRADE_PROMPT_NAME, TASK1_PROMPT_NAMES["ta"], PROMPT_NAMES["ta"], SPEAKING_PROMPT_NAMES["fc"],
+_MAIN_STEP_PROMPTS = (GRADE_PROMPT_NAME, TASK1_PROMPT_NAMES["ta"], SPEAKING_PROMPT_NAMES["fc"],
                       ANSWER_KEY_PROMPT_NAME, OUTLINE_PROMPT_NAME, SAMPLE_PROMPT_NAME)
 
 

@@ -13,7 +13,7 @@ interface SkillItemCardProps {
   onOpenPrepModal: (skill: "Reading" | "Listening" | "Writing" | "Speaking") => void;
 }
 
-export function SkillItemCard({ skillItem, testId, testTitle, returnUrl, onOpenPrepModal }: SkillItemCardProps) {
+export function SkillItemCard({ skillItem, testId, returnUrl, onOpenPrepModal }: SkillItemCardProps) {
   const isCompleted = skillItem.status === "completed";
   const isDraft = skillItem.status === "draft";
   const skillRoute = skillItem.skill.toLowerCase();

@@ -1,7 +1,7 @@
 """Tests cho cơ chế phân giải API Key của MoonBot Tutor (Override > Service AI DashScope > .env)."""
 from types import SimpleNamespace
 
-from services import tutor_streaming_service as tss
+from services.tutor import streaming_service as tss
 from services.runtime_config.runtime_config_model import RuntimeConfig
 
 

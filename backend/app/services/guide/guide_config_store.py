@@ -1,4 +1,5 @@
 """Dynamic Site Guide configuration store in system_settings (zero new DB tables)."""
+from datetime import datetime, timezone
 from typing import Any, Dict, List
 
 from app.db.supabase import db
@@ -81,6 +82,23 @@ def get_guide_config_cached() -> Dict[str, Any]:
 
 def invalidate_guide_config_cache() -> None:
     set_to_cache(SITE_GUIDE_CACHE_KEY, None, ttl_seconds=0)
+
+
+def save_guide_config(admin_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
+    """Validate and persist MoonGuide config into system_settings, invalidating cache."""
+    validated = validate_guide_config(body)
+    db().table("system_settings").upsert(
+        {
+            "key": SITE_GUIDE_SETTING_KEY,
+            "value": validated,
+            "updated_by": admin_id,
+            "admin_role": "admin",
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        },
+        on_conflict="key",
+    ).execute()
+    invalidate_guide_config_cache()
+    return validated
 
 
 def extract_public_guide_config(cfg: Dict[str, Any]) -> Dict[str, Any]:

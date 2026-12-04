@@ -19,9 +19,9 @@ import { User } from "@/types";
 import { UserTable } from "@/components/admin/users/UserTable";
 import { UserPagination } from "@/components/admin/users/UserPagination";
 import { UserCreateModal } from "@/components/admin/users/UserCreateModal";
-import { LearnerAnalyticsMatrix, type LearnerAnalyticsRow } from "@/components/admin/LearnerAnalyticsMatrix";
-import { LearnerWhiteBoxAuditModal } from "@/components/admin/LearnerWhiteBoxAuditModal";
-import { AdminBaselineCalibrateModal } from "@/components/admin/AdminBaselineCalibrateModal";
+import { LearnerAnalyticsMatrix, type LearnerAnalyticsRow } from "@/components/admin/users/LearnerAnalyticsMatrix";
+import { LearnerWhiteBoxAuditModal } from "@/components/admin/users/LearnerWhiteBoxAuditModal";
+import { AdminBaselineCalibrateModal } from "@/components/admin/users/AdminBaselineCalibrateModal";
 
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth();

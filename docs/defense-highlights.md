@@ -55,7 +55,7 @@ Cả 4 tiêu chí ra 4,0, kèm lý do và lời nhắc thu lại. Trước khi c
 
 | | PREP (suy luận) | Hệ thống của nhóm |
 |---|---|---|
-| Lỗi GRA/LR | GEC đánh dấu từng chỗ sửa, giải thích bằng template | LLM chấm từ bằng chứng (grammar checker, thống kê từ vựng) |
+| Lỗi GRA/LR | GEC đánh dấu từng chỗ sửa, giải thích bằng template | LLM chấm từ bằng chứng (thống kê từ vựng; tự tìm lỗi ngữ pháp, chính tả) |
 | Band | Model huấn luyện trên dữ liệu lớn | LLM cho FC/LR/GRA, code tính P (ADR-21) |
 | Phát âm | Từng từ và trọng âm | Độ tin cậy nhận dạng và ngữ điệu, gắn nhãn ước lượng |
 | Lạc đề | Không thấy bằng chứng trong bài mẫu | FC nhận câu hỏi để xét lạc đề, có trần điểm |
@@ -117,6 +117,19 @@ Nhóm tải audio demo công khai của PREP (WAV 16 kHz, 73 s) và chạy qua p
 - Prompt có phiên bản trên Langfuse; mỗi lượt chấm lưu model và phiên bản prompt.
 
 **Tự nêu giới hạn:** nhãn của bộ đo chưa kiểm chứng; p90 74,4 s, vượt mục tiêu 60 s.
+
+## 2a. Chặn AI chấm quá nhẹ bằng trần điểm do code đặt (🔧 2026-11-30, spec 009, BR-26 đến BR-30)
+
+- Phát hiện bằng đo, không bằng cảm giác: bộ 10 bài tự soạn (1 bài tốt và 9 bản làm hỏng có kiểm soát: cắt ngang, chỉ mở bài, dày lỗi, đảo câu, lạc đề, văn mẫu rỗng), mỗi bài có trần điểm biết trước nên không cần nhãn ngoài. Luồng đang chạy thật đạt 1/10 case: bài chỉ có mở bài 55 từ được 8.0.
+- Nguyên nhân gốc: (1) Task 2 thực tế chạy luồng legacy vì biến cấu hình mặc định `legacy`, lệch với tài liệu; (2) Writing không có trần nào do code đặt, nên LLM chấm chất lượng của mẩu đã viết rồi lấy trung bình.
+- Cách sửa giống Speaking: LLM chỉ báo sự kiện (lạc đề, thiếu kết luận/overview); code áp trần theo số từ, câu dở, chia đoạn; band tổng tính lại trong code.
+- Sau sửa (eval live 2026-11-30, sau hai lần siết: bài dở dang/không kết luận thêm trần CC 5.0; bậc r<0,8 hạ CC/LR/GRA còn 5.5, bậc r<0,3 còn 3.5; lạc đề hoàn toàn hạ CC/LR/GRA còn 3.0): mở bài 55 từ 8.0 → 3.5; bài lạc đề 6.0 → 2.0; bài 90 từ 6.0 → 4.5; bài 167 từ cắt giữa thân bài 6.0 → 5.5. Đạt **8/10** case (1/10 trước sửa; 5/10 rồi 6/10 qua hai lần siết).
+- Còn trượt: bài không kết luận 6.5 (giới hạn 6.0; LR 7, GRA 8 không bị trần); bài dày lỗi 5.5 (giới hạn 5.0, LLM vẫn nhẹ, không có trần nào áp). Bài đảo câu một đoạn đạt ở lượt này (5.5) nhưng lượt trước được 6.5 do LLM dao động, chưa phải nhờ trần.
+- Speaking: không tin tuyệt đối transcript Whisper. FC có trần theo số đo âm thanh (tỉ lệ ngắt nghỉ, độ dài cụm nói); LR/GRA có trần khi độ tin cậy nhận dạng thấp.
+
+- Kiểm chiều ngược lại trên 12 bài thi mẫu chính thức có điểm giám khảo (band 4–8.5, 2026-11-30): AI vẫn chấm **thấp hơn** giám khảo, lệch −1,00 band, MAE 1,00 (trước khi có trần: −0,96 / 1,04). Trần mới không làm lệch thêm, và cũng không có dấu hiệu AI chấm cao ở band trên. Task 1 lệch nhiều nhất (−1,21), band 7–8.5 bị chấm thấp 1,5–2,5.
+
+**Tự nêu giới hạn:** ngưỡng là tạm thời, chưa có điểm giáo viên để hiệu chỉnh. Bài tốt tự soạn được 9.0, nhưng đó là một bài, trái với kết quả trên bộ thi mẫu. Transcript bộ thi mẫu do AI chép từ chữ viết tay, chưa được giáo viên kiểm lại (2 bài mất dấu xuống dòng).
 
 ## 2b. Writing Task 1: chấm theo đáp án đã duyệt, đo được hơn PREP ở số liệu (✅ code, 📏 cần đo nhiều đề, ADR-30)
 
@@ -231,7 +244,7 @@ Nhóm tải audio demo công khai của PREP (WAV 16 kHz, 73 s) và chạy qua p
 - **Mỗi lượt chấm một trace**, nhóm theo attempt; mỗi lần gọi LLM trong trace mang tên prompt (`writing/common/cc`...) và nối với phiên bản prompt. Đo trên một bài Task 2 thật: 1 span + 5 lần gọi, **tổng token trong trace khớp đúng** số engine trả về để tính chi phí (11 451 vào / 5 626 ra).
 - **Admin đổi model, tham số, API key trong app, không khởi động lại gì**; **bắt gọi thử trước khi lưu**: thử với model không tồn tại → DashScope trả `model_not_found`, key sai → `invalid_api_key`, cả hai đều không được lưu. Có hiệu lực ≤ 60 s; lượt đang chạy giữ cấu hình đã lấy.
 - **Key không bao giờ ra khỏi server dạng rõ**: mã hoá Fernet trong bảng không có policy RLS, audit chỉ ghi 4 ký tự cuối; quét log Core và log engine sau các lần gọi thử: 0 lần xuất hiện; test tự động quét response và audit của luồng thay key (SC-011).
-- **Sức khoẻ 7 service** (LLM, Jev, Langfuse, Whisper, wav2vec2, LanguageTool, đồng bộ cấu hình) trong 1,5 s, không nạp model vài GB chỉ để kiểm.
+- **Sức khoẻ 6 service** (LLM, Jev, Langfuse, Whisper, wav2vec2, đồng bộ cấu hình) trong 1,5 s, không nạp model vài GB chỉ để kiểm.
 - **Chạy lại chấm** 1 hoặc ≤ 50 bài, luôn tạo evaluation mới (không ghi đè, constitution II); test SQL 30/30 trên Supabase thật, gồm "bấm chạy lại hai lần liên tiếp thì lần sau bị bỏ qua".
 - **Tìm nguyên nhân AI lệch Expert**: chênh lệch chia theo phiên bản prompt, model, dạng đề, khoảng band; trang so sánh hai cột trên cùng bài (63/63 vị trí lỗi khớp văn bản); độ lệch gửi lên trace dạng score để lọc ngay trên Langfuse.
 - **Lỗi tìm ra khi kiểm với dịch vụ thật** (nên kể, cho thấy quy trình): API cấp thấp của Langfuse SDK không mã hoá `/` trong tên prompt (danh sách prompt rỗng, test mock không bắt được); Langfuse Cloud gỡ API đọc trace v1 ngày 2026-11-16; route Admin gọi DB đồng bộ trong `async def` chặn cả API (chạy lại 50 bài ≈ 15 s đứng) → sau sửa, route nhẹ vẫn 1–4 ms khi route Admin chậm nhất đang chạy.

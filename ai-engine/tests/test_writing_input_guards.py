@@ -2,11 +2,12 @@
 from types import SimpleNamespace
 import pytest
 
-import services.grading_pipeline as gp
+import services.writing.grading_pipeline as gp
+import services.writing.task2_reference_pipeline as t2p
 from schemas.llm_output import AgentCriterionOutput, AllAgentOutputs
-from services.key_point_checker import KeyPointCheck, KeyPointItem
-from services.task_type_classifier import TaskTypeResult
-from services.writing_input_guards import analyze_writing_input, apply_writing_caps
+from services.writing.key_point_checker import KeyPointCheck, KeyPointItem
+from services.writing.task_type_classifier import TaskTypeResult
+from services.writing.writing_input_guards import analyze_writing_input, apply_writing_caps
 from utils.preprocessor import count_words
 
 
@@ -87,13 +88,25 @@ def test_task1_inverted_key_points_caps_ta_at_4_0():
 
 @pytest.mark.asyncio
 async def test_task2_reference_pipeline_does_not_bypass_guards(monkeypatch):
-    async def fake_ref(title, essay, guard=None):
-        outs = _outputs(ta=4.0, cc=5.0, lr=4.0, gra=4.0)
-        apply_writing_caps(outs, guard)
-        return {"scores": {"overall_band": outs.overall_band}, "guard_warnings": guard.warnings}
+    async def fake_grade(_compiled):
+        return _outputs(ta=4.0, cc=5.0, lr=4.0, gra=4.0)
 
-    monkeypatch.setattr(gp, "run_task2_reference_pipeline", fake_ref)
+    class FakeSynthesis:
+        def __init__(self, prompt_manager=None):
+            pass
+
+        async def synthesize_and_rewrite(self, **_kwargs):
+            return {"scores": {"overall_band": _kwargs["all_agent_outputs"].overall_band}}
+
+    monkeypatch.setattr(t2p, "classify_task_type", lambda _t: SimpleNamespace(task_type="opinion", classifier="stub"))
+    monkeypatch.setattr(t2p, "compute_lexical", lambda _p: object())
+    monkeypatch.setattr(t2p, "select_ladder", lambda _tt, _e: SimpleNamespace(references=(), gaps=()))
+    monkeypatch.setattr(t2p, "build_grade_prompt", lambda *_a: SimpleNamespace(model="m", langfuse_prompt=SimpleNamespace(version=1)))
+    monkeypatch.setattr(t2p, "get_prompt_manager", lambda: None)
+    monkeypatch.setattr(t2p, "grade_all_criteria", fake_grade)
+    monkeypatch.setattr(t2p, "SynthesisService", FakeSynthesis)
+
     vietnamese = " ".join(["Học đại học nên miễn phí cho sinh viên nghèo 🎓"] * 4)
-    res = await gp.run_grading_pipeline("Free college", vietnamese, task_type="task2", pipeline="reference")
+    res = await gp.run_grading_pipeline("Free college", vietnamese, task_type="task2")
     assert res["scores"]["overall_band"] == 1.0
     assert "non_english_content" in res["guard_warnings"]

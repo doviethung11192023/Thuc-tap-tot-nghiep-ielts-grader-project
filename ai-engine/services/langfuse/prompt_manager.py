@@ -117,7 +117,7 @@ class PromptManager:
         *,
         title: str,
         essay: str,
-        task: WritingTask = "task2",
+        task: WritingTask = "task1",
         **variables: Any,
     ) -> CompiledPrompt:
         name = resolve_agent_prompt_name(criterion, task)

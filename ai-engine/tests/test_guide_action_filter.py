@@ -1,6 +1,6 @@
 """Unit tests for MoonBot Site Guide action stream filter & grounded prompt builder."""
-from services.guide_action_filter import _GuideActionStreamFilter
-from services.guide_prompts import build_guide_messages
+from services.guide.action_filter import _GuideActionStreamFilter
+from services.guide.prompts import build_guide_messages
 
 
 def test_action_filter_handles_chunk_splits_and_strips_raw_tags():

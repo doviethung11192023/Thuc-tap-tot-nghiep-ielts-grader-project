@@ -3,13 +3,14 @@ import asyncio
 from datetime import datetime, timedelta
 
 from tests.fake_supabase import FakeSupabase
-from app.api.endpoints import expert as expert_ep
+from app.api.endpoints.expert import workspace as expert_workspace_ep
 from app.core.security import User
 from app.services.expert import (
     ai_prefill_sanitizer,
     dispatcher,
     expert_draft_service,
     expert_policy_config,
+    expert_workspace_service,
     review_completeness_validator,
     review_submit_service,
 )
@@ -115,11 +116,11 @@ def test_speaking_workspace_enriches_context_and_sanitizes_dirty_draft(monkeypat
             },
         }],
     )
-    monkeypatch.setattr(expert_ep, "db", lambda: fake)
+    monkeypatch.setattr(expert_workspace_service, "db", lambda: fake)
     monkeypatch.setattr(expert_policy_config, "db", lambda: fake)
 
     user = User(id="exp1", email="exp@test.vn", role="expert")
-    ws = asyncio.run(expert_ep.get_assignment_workspace("asg1", current_user=user))
+    ws = asyncio.run(expert_workspace_ep.get_assignment_workspace("asg1", current_user=user))
 
     q0 = ws["content"]["questions"][0]
     assert q0["metrics"]["words_per_minute"] == 146.8

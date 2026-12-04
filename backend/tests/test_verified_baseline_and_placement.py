@@ -13,7 +13,7 @@ from app.api.endpoints.student_practice import placement as placement_ep
 from app.core.domain_errors import DomainError
 from app.core.security import User, get_current_user, require_admin
 from app.main import domain_error_handler
-from app.services.admin import learner_baseline_admin, test_difficulty_calibrator
+from app.services.admin import learner_baseline_admin, system_settings_service, test_difficulty_calibrator
 from app.services.cms import cms_tests
 from app.services.learning_profile import (
     baseline_service,
@@ -231,8 +231,8 @@ def test_bl09_and_bl10_admin_settings_and_test_metadata(monkeypatch):
         "tests": [{"id": "t1", "title": "Listening Test 6", "skill": "listening", "status": "published", "difficulty": "medium", "is_placement": False, "allowed_mode": "practice", "source_type": "original", "created_at": "2026-11-01T00:00:00Z"}],
     }
     fake = _mem_db(tables)
-    monkeypatch.setattr(admin_core_ep, "db", lambda: fake)
-    monkeypatch.setattr(admin_core_ep, "write_audit", lambda *a, **kw: None)
+    monkeypatch.setattr(system_settings_service, "db", lambda: fake)
+    monkeypatch.setattr(system_settings_service, "write_audit", lambda *a, **kw: None)
     monkeypatch.setattr(cms_tests, "db", lambda: fake)
     audits = []
     monkeypatch.setattr(cms_tests, "write_audit", lambda *a, **kw: audits.append(a[1]))

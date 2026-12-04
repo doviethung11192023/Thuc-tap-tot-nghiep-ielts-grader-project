@@ -4,7 +4,7 @@ Khớp ai_step_registry của AI engine (service riêng nên không import chéo
 # khoá bước -> (nhãn tiếng Việt, tên prompt)
 STEPS: dict[str, tuple[str, list[str]]] = {
     "writing_criteria": ("Writing: chấm từng tiêu chí", [
-        "writing/task1/ta", "writing/task2/ta", "writing/common/cc", "writing/common/lr", "writing/common/gra"]),
+        "writing/task1/ta", "writing/common/cc", "writing/common/lr", "writing/common/gra"]),
     "writing_task2_grade": ("Writing Task 2: chấm một lượt", ["writing/task2/grade"]),
     "writing_rewrite": ("Writing: viết lại bài", ["writing/task1/rewrite", "writing/task2/rewrite"]),
     "writing_vision": ("Writing Task 1: đọc biểu đồ", ["writing/task1/chart", "writing/task1/answer-key"]),

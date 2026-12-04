@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Plus, Trash2, CheckCircle2 } from "lucide-react";
 
 interface MatchingHeadingsEditorProps {

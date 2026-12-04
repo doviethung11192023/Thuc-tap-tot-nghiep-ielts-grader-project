@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { User as UserIcon, LogOut, ArrowLeft, ShieldAlert, ArrowRight, Loader2, Menu, Search, ClipboardList } from 'lucide-react';
+import { User as UserIcon, LogOut, ShieldAlert, ArrowRight, Loader2, Menu, Search, ClipboardList } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { MoonLabLogo } from '@/components/brand/MoonLabLogo';
 import { usePathname, useRouter } from 'next/navigation';

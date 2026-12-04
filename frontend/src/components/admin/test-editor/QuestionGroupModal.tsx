@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { toast } from "sonner";
-import { PlusCircle, X, Loader2, Image as ImageIcon, Upload } from "lucide-react";
+import { PlusCircle, X, Loader2, Upload } from "lucide-react";
 import { createQuestionGroup, uploadMedia } from "@/services/admin-content";
 import type { SkillType } from "@/types/exam";
 

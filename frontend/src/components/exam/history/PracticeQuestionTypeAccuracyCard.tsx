@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, Layers } from "lucide-react";
+import { Layers } from "lucide-react";
 
 interface QuestionTypeItem {
   type_name: string;

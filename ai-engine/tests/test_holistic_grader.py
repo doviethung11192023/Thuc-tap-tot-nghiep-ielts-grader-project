@@ -1,17 +1,15 @@
 """One-call grading: parsing, prompt building and flow routing."""
 import asyncio
 import json
-import time
-from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 import pytest
 
-from handlers import grammar_checker
 from schemas.llm_output import AgentCriterionOutput, AllAgentOutputs
-from services import grading_pipeline as gp, holistic_grader, llm_evaluator, prompt_builder
-from services.holistic_grader import parse_all_criteria
-from services.reference_corpus import BandLadder, Reference
+from services.writing import holistic_grader, task2_reference_pipeline as t2
+from services.llm import llm_evaluator, prompt_builder
+from services.writing.holistic_grader import parse_all_criteria
+from services.writing.reference_corpus import BandLadder, Reference
 
 
 def criterion(band=6.0):
@@ -75,34 +73,54 @@ def test_no_references_is_stated_rather_than_blank():
     assert prompt_builder.format_references(BandLadder((), (5.0,))) == "(none available)"
 
 
-def outputs():
-    item = AgentCriterionOutput(band=6.0, summary="s")
-    return AllAgentOutputs(ta=item, cc=item, lr=item, gra=item)
+def test_parse_keeps_top_level_task_flags():
+    parsed = parse_all_criteria(json.dumps({**output(), "task_flags": {"off_topic": "partly", "has_conclusion": False}}))
+    assert parsed.task_flags == {"off_topic": "partly", "has_conclusion": False}
 
 
-def route(monkeypatch, pipeline):
-    calls = []
-
-    async def fake_reference(title, essay):
-        calls.append("reference")
-        return {"pipeline": "reference"}
-
-    monkeypatch.setattr(gp, "run_task2_reference_pipeline", fake_reference)
-    monkeypatch.setattr(gp, "get_settings", lambda: SimpleNamespace(
-        writing_task2_pipeline=pipeline, default_llm_model="m"))
-    return calls
+@pytest.mark.parametrize("flags", [None, "fully", ["no"], 3])
+def test_parse_ignores_missing_or_invalid_task_flags(flags):
+    data = output() if flags is None else {**output(), "task_flags": flags}
+    assert parse_all_criteria(json.dumps(data)).task_flags is None
 
 
-def test_setting_routes_task2_to_the_reference_flow(monkeypatch):
-    calls = route(monkeypatch, "reference")
-    result = asyncio.run(gp.run_grading_pipeline("t", "e", task_type="task2"))
-    assert calls == ["reference"] and result["pipeline"] == "reference"
+def test_reference_flow_applies_ceilings_before_synthesis(monkeypatch):
+    """A 55-word intro-only Task 2 must not reach synthesis with the LLM's 8.0 (spec 009)."""
+    seen = {}
+    eight = AgentCriterionOutput(band=8.0, summary="Clear position.")
 
+    async def fake_grade(compiled):
+        return AllAgentOutputs(ta=eight, cc=eight, lr=eight, gra=eight, task_flags={"has_conclusion": False})
 
-def test_explicit_argument_overrides_the_setting(monkeypatch):
-    calls = route(monkeypatch, "legacy")
-    asyncio.run(gp.run_grading_pipeline("t", "e", task_type="task2", pipeline="reference"))
-    assert calls == ["reference"]
+    class FakeSynthesis:
+        def __init__(self, prompt_manager=None):
+            pass
+
+        async def synthesize_and_rewrite(self, **kwargs):
+            seen["outputs"] = kwargs["all_agent_outputs"]
+            return {"scores": {"overall_band": kwargs["all_agent_outputs"].overall_band}}
+
+    monkeypatch.setattr(t2, "classify_task_type", lambda title: SimpleNamespace(task_type="Opinion", classifier="q"))
+    monkeypatch.setattr(t2, "compute_lexical", lambda processed: object())
+    monkeypatch.setattr(t2, "select_ladder", lambda task_type, essay: BandLadder((), ()))
+    monkeypatch.setattr(t2, "build_grade_prompt", lambda *a: SimpleNamespace(
+        model="m", langfuse_prompt=SimpleNamespace(version=7)))
+    monkeypatch.setattr(t2, "grade_all_criteria", fake_grade)
+    monkeypatch.setattr(t2, "get_prompt_manager", lambda: object())
+    monkeypatch.setattr(t2, "SynthesisService", FakeSynthesis)
+
+    essay = (
+        "Urban congestion threatens daily productivity while exhaust fumes damage public health across rapidly expanding modern cities. "
+        "Express bus corridors combined with affordable commuter rail offer families reliable alternatives to private automobiles every morning. "
+        "Before widening highways again, municipal planners should evaluate long term environmental costs and redirect subsidies toward electric transit networks across districts."
+    )    # 54 words
+    result = asyncio.run(t2.run_task2_reference_pipeline("Discuss both views.", essay))
+    capped = seen["outputs"]
+    assert (capped.ta.band, capped.cc.band, capped.lr.band, capped.gra.band) == (3.0, 3.5, 3.5, 3.5)
+    assert capped.ta.summary.startswith("Bài có 54/250 từ nên TA tối đa 3.0.")
+    assert result["scores"]["overall_band"] == 3.5
+    assert {(c["criterion"], c["rule"]) for c in result["ceilings"] if c["criterion"] == "ta"} == {
+        ("ta", "word_count"), ("ta", "no_conclusion")}
 
 
 def llm_reply(text, finish_reason="stop"):
@@ -132,17 +150,3 @@ def test_output_cut_off_by_max_tokens_retries_from_the_original_prompt(monkeypat
     assert asyncio.run(holistic_grader.grade_all_criteria(compiled)).ta.band == 6.0
     assert seen == [1, 1]
 
-
-def test_concurrent_first_calls_start_one_language_tool(monkeypatch):
-    started = []
-
-    def fake_tool(language):
-        started.append(language)
-        time.sleep(0.05)
-        return object()
-
-    monkeypatch.setattr(grammar_checker, "_tool", None)
-    monkeypatch.setattr(grammar_checker.language_tool_python, "LanguageTool", fake_tool)
-    with ThreadPoolExecutor(8) as pool:
-        tools = list(pool.map(lambda _: grammar_checker._get_tool(), range(8)))
-    assert len(started) == 1 and len(set(map(id, tools))) == 1

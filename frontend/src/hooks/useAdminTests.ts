@@ -139,7 +139,7 @@ export function useAdminTests(testFormat: "full" | "exercise" = "full") {
       setSelectedIds(failed.map((f) => f.test_id));
       testsCacheMap.clear();
       fetchTests(true);
-    } catch (_) {
+    } catch {
       toast.error("Lỗi khi cập nhật hàng loạt");
     }
   };
@@ -152,7 +152,7 @@ export function useAdminTests(testFormat: "full" | "exercise" = "full") {
       setSelectedIds((prev) => prev.filter((id) => id !== testId));
       testsCacheMap.clear();
       fetchTests(true);
-    } catch (_) {
+    } catch {
       toast.error("Xóa bài thi thất bại");
     }
   };
