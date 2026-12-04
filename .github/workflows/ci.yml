@@ -1,10 +1,12 @@
-# CI: chạy mỗi PR và mỗi push lên main / feat/**. 5 job song song, không cần secret thật.
+# CI: chỉ chạy cho main (PR vào main và push lên main). Nhánh dev LongRevert và feat/* không chạy để tiết kiệm phút Actions;
+# lỗi sẽ lộ ra ở PR LongRevert -> main. 5 job song song, không cần secret thật.
 name: CI
 
 on:
   pull_request:
+    branches: [main]
   push:
-    branches: [main, "feat/**"]
+    branches: [main]
   workflow_dispatch:
 
 # Lượt mới trên cùng ref huỷ lượt cũ đang chạy
