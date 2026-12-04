@@ -1,5 +1,6 @@
+import re
 from pydantic import BaseModel, Field, validator
-from typing import Optional
+from typing import List, Optional
 from datetime import date, datetime
 
 def validate_band_score(v: Optional[float]) -> Optional[float]:
@@ -51,6 +52,12 @@ class LearnerGoalUpdate(BaseModel):
 class LearnerGoalResponse(BaseModel):
     user_id: str
     input_band: Optional[float] = None
+    baseline_source: Optional[str] = None
+    baseline_listening: Optional[float] = None
+    baseline_reading: Optional[float] = None
+    baseline_writing: Optional[float] = None
+    baseline_speaking: Optional[float] = None
+    baseline_verified_at: Optional[datetime] = None
     target_overall: Optional[float] = None
     target_listening: Optional[float] = None
     target_reading: Optional[float] = None
@@ -68,3 +75,44 @@ class UserProgressResponse(BaseModel):
     avg_gra_score: float
     best_overall_band: float
     last_submission_at: Optional[datetime] = None
+
+
+_GUIDE_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{1,80}$")
+_VALID_GUIDE_TABS = {"quests", "xray", "ask"}
+
+
+class GuidePreferencesResponse(BaseModel):
+    completed_tours: List[str] = Field(default_factory=list)
+    dismissed_nudges: List[str] = Field(default_factory=list)
+    xray_default: bool = False
+    last_tab: str = "quests"
+
+
+class GuidePreferencesUpdate(BaseModel):
+    completed_tours: Optional[List[str]] = None
+    dismissed_nudges: Optional[List[str]] = None
+    xray_default: Optional[bool] = None
+    last_tab: Optional[str] = None
+
+    @validator("completed_tours", "dismissed_nudges")
+    def validate_id_list(cls, v):
+        if v is None:
+            return v
+        if len(v) > 50:
+            raise ValueError("Maximum 50 entries allowed")
+        cleaned: List[str] = []
+        seen = set()
+        for item in v:
+            s = str(item or "").strip()
+            if not _GUIDE_ID_RE.match(s):
+                raise ValueError(f"Invalid guide identifier: {s[:30]}")
+            if s not in seen:
+                seen.add(s)
+                cleaned.append(s)
+        return cleaned
+
+    @validator("last_tab")
+    def validate_last_tab(cls, v):
+        if v is not None and v not in _VALID_GUIDE_TABS:
+            raise ValueError("last_tab must be one of quests, xray, ask")
+        return v

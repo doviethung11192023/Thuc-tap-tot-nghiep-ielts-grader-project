@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Library, Target } from "lucide-react";
 import { m } from "motion/react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
@@ -13,7 +14,23 @@ import { PracticeHistorySidebarWidget } from "@/components/exam/student-practice
 import { TestPrepModal } from "@/components/exam/shared/TestPrepModal";
 import type { PublishedTestItem } from "@/types/test-practice";
 
+function TestPracticeTabQuerySync({
+  onSync,
+}: {
+  onSync: (tab: "explore" | "by-type") => void;
+}) {
+  const searchParams = useSearchParams();
+  const qTab = searchParams.get("tab");
+  useEffect(() => {
+    if (qTab === "explore" || qTab === "by-type") {
+      onSync(qTab);
+    }
+  }, [qTab, onSync]);
+  return null;
+}
+
 export default function TestPracticePage() {
+  const router = useRouter();
   const {
     page,
     setPage,
@@ -35,6 +52,8 @@ export default function TestPracticePage() {
   const [activeTab, setActiveTab] = useState<"explore" | "by-type">(() => {
     if (typeof window !== "undefined") {
       try {
+        const urlTab = new URLSearchParams(window.location.search).get("tab");
+        if (urlTab === "explore" || urlTab === "by-type") return urlTab;
         const saved = sessionStorage.getItem("moonlab_practice_active_tab");
         if (saved === "explore" || saved === "by-type") return saved;
       } catch {}
@@ -42,13 +61,18 @@ export default function TestPracticePage() {
     return "explore";
   });
 
-  const handleTabChange = (tab: "explore" | "by-type") => {
+  const syncTabFromUrl = useCallback((tab: "explore" | "by-type") => {
     setActiveTab(tab);
     if (typeof window !== "undefined") {
       try {
         sessionStorage.setItem("moonlab_practice_active_tab", tab);
       } catch {}
     }
+  }, []);
+
+  const handleTabChange = (tab: "explore" | "by-type") => {
+    syncTabFromUrl(tab);
+    router.replace(`/test-practice?tab=${tab}`, { scroll: false });
   };
 
   const [activeTestPrep, setActiveTestPrep] = useState<{
@@ -81,7 +105,10 @@ export default function TestPracticePage() {
 
   return (
     <div className="w-full max-w-[1536px] mx-auto px-1 sm:px-2">
-      <div className="flex flex-col 2xl:flex-row gap-6 items-start">
+      <Suspense fallback={null}>
+        <TestPracticeTabQuerySync onSync={syncTabFromUrl} />
+      </Suspense>
+      <div className="flex flex-col xl:flex-row gap-5 2xl:gap-6 items-start">
         {/* Main Content Area (Trái) */}
         <div className="flex-1 min-w-0 space-y-5 w-full">
           <StudentPracticeBanner />
@@ -140,28 +167,36 @@ export default function TestPracticePage() {
 
           {activeTab === "explore" && (
             <div className="space-y-6">
-              <StudentMockLauncherSection />
-              <StudentDirectTestsSection
-                skill={skill}
-                setSkill={setSkill}
-                difficulty={difficulty}
-                setDifficulty={setDifficulty}
-                search={search}
-                setSearch={setSearch}
-                tests={tests}
-                total={total}
-                page={page}
-                setPage={setPage}
-                limit={limit}
-                loading={loading}
-                skillCounts={skillCounts}
-                difficultyCounts={difficultyCounts}
-                onOpenTestPrep={handleOpenTestPrep}
-              />
+              <div data-tour="tp-mock-launcher">
+                <StudentMockLauncherSection />
+              </div>
+              <div data-tour="tp-direct-tests">
+                <StudentDirectTestsSection
+                  skill={skill}
+                  setSkill={setSkill}
+                  difficulty={difficulty}
+                  setDifficulty={setDifficulty}
+                  search={search}
+                  setSearch={setSearch}
+                  tests={tests}
+                  total={total}
+                  page={page}
+                  setPage={setPage}
+                  limit={limit}
+                  loading={loading}
+                  skillCounts={skillCounts}
+                  difficultyCounts={difficultyCounts}
+                  onOpenTestPrep={handleOpenTestPrep}
+                />
+              </div>
             </div>
           )}
 
-          {activeTab === "by-type" && <StudentSkillExercisesSection />}
+          {activeTab === "by-type" && (
+            <div data-tour="tp-by-type-grid">
+              <StudentSkillExercisesSection />
+            </div>
+          )}
         </div>
 
         {/* Right Sidebar: Lịch sử luyện đề + Bộ sưu tập của tôi (Hình 2 & 3) */}

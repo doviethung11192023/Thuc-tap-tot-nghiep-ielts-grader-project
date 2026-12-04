@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { SpeakingWorkspace } from '@/components/exam/speaking/SpeakingWorkspace';
 import { ExamWorkspaceSkeleton } from '@/components/exam/shared/ExamWorkspaceSkeleton';
 import { useExamWorkspaceContent } from '@/hooks/useExamWorkspaceContent';
 import { discardAttempt, submitSpeakingAttempt } from '@/services/student-test-practice';
+import { invalidatePracticeHistoryCache } from '@/services/practice-history-cache';
 import { ExamPageNotice } from '@/components/exam/shared/ExamPageNotice';
-import { closedAttemptMessage } from '@/lib/attempt-submission';
+import { closedAttemptMessage, examLoadFailureMessage } from '@/lib/attempt-submission';
 import { notifyAttemptSubmitted } from '@/stores/notification-store';
 import { safeInternalPath } from '@/lib/safe-redirect';
 
@@ -21,7 +21,7 @@ export default function SpeakingWorkspacePage() {
   const requestedMode = (searchParams.get('mode') as 'exam' | 'practice') || 'practice';
   const returnUrl = safeInternalPath(searchParams.get('returnUrl'), '');
 
-  const { loading, attemptId, attemptMode, attemptError, deadlineMs, speakingData, closedAttempt } =
+  const { loading, attemptId, attemptMode, attemptError, attemptErrorStatus, contentErrorStatus, deadlineMs, speakingData, closedAttempt } =
     useExamWorkspaceContent(testId, 'speaking', requestedMode);
 
   // Bài Mock đã kết thúc (tự nộp khi hết giờ): tới thẳng kết quả (spec 004 US2)
@@ -42,11 +42,13 @@ export default function SpeakingWorkspacePage() {
     const summaryPath = `/test-practice/speaking/${testId}/summary?attemptId=${attemptId}${returnQuery}`;
     try {
       await submitSpeakingAttempt(attemptId);
+      invalidatePracticeHistoryCache();
       notifyAttemptSubmitted(attemptId, speakingData?.title || 'IELTS Speaking Test', summaryPath);
       router.push(summaryPath);
     } catch (err) {
       const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
       if (detail === 'Bài thi đã được nộp trước đó') {   // nộp hai lần: lần đầu có hiệu lực (UC-08)
+        invalidatePracticeHistoryCache();
         router.push(summaryPath);
         return;
       }
@@ -54,16 +56,37 @@ export default function SpeakingWorkspacePage() {
     }
   };
 
+  const handleRestartFresh = async () => {
+    if (!attemptId) return;
+    await discardAttempt(attemptId);
+    const returnQuery = returnUrl ? `&returnUrl=${encodeURIComponent(returnUrl)}` : '';
+    window.location.replace(`/test-practice/speaking/${testId}?mode=practice${returnQuery}`);
+  };
+
   if (closedAttempt) return <ExamPageNotice message={closedAttemptMessage(closedAttempt)} />;
+
+  const isNotFoundOrInvalidTest =
+    contentErrorStatus === 404 ||
+    contentErrorStatus === 400 ||
+    attemptErrorStatus === 404 ||
+    attemptErrorStatus === 400;
+
+  if (isNotFoundOrInvalidTest && !speakingData && (!loading || attemptError)) {
+    return (
+      <ExamPageNotice
+        message={examLoadFailureMessage(contentErrorStatus, attemptErrorStatus)}
+        href={returnUrl || '/test-practice'}
+      />
+    );
+  }
 
   if (attemptError || (!loading && !speakingData)) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-sm text-slate-700">{attemptError || 'Không tải được đề thi.'}</p>
-        <Link href={returnUrl || '/test-practice'} className="text-sm font-semibold text-blue-600 hover:underline">
-          Quay lại
-        </Link>
-      </div>
+      <ExamPageNotice
+        message={attemptError || examLoadFailureMessage(contentErrorStatus, attemptErrorStatus)}
+        href={returnUrl || '/test-practice'}
+        linkLabel="Quay lại"
+      />
     );
   }
 
@@ -79,6 +102,7 @@ export default function SpeakingWorkspacePage() {
       deadlineMs={deadlineMs}
       submitError={submitError}
       onAbandon={mode === 'exam' ? () => discardAttempt(attemptId) : undefined}
+      onRestartFresh={mode === 'practice' ? handleRestartFresh : undefined}
       returnUrl={returnUrl || undefined}
       onSubmit={handleSubmit}
     />

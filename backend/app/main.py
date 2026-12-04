@@ -9,6 +9,7 @@ from app.core.domain_errors import DomainError
 from app.core.internal_path_guard import BlockInternalFromInternetMiddleware
 from postgrest.exceptions import APIError
 
+import asyncio
 import logging
 import sys
 
@@ -23,6 +24,16 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
+async def _warmup_published_catalog() -> None:
+    """Làm ấm cache danh mục đề dùng chung ở nền để lượt gọi Next-Step đầu tiên phản hồi nhanh."""
+    try:
+        from app.services.learner_journey.journey_data_readers import published_catalog
+        await asyncio.to_thread(published_catalog)
+        logger.info("[Warmup] Da nap cache danh muc de Next-Step")
+    except Exception as exc:
+        logger.debug("[Warmup] Bo qua warm-up catalog (%s)", exc)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # ARQ Redis Pool: hàng đợi chấm và cache. Redis sập thì API vẫn chạy, nhưng bài nộp chờ tới khi Redis và worker hoạt động
@@ -35,7 +46,14 @@ async def lifespan(app: FastAPI):
         from app.core.null_redis_cache import NullRedisCache
         app.state.redis = NullRedisCache()
         logger.warning(f"[ARQ] Khong ket noi duoc Redis ({e}) -> chay khong cache")
+    warmup_task = asyncio.create_task(_warmup_published_catalog())
     yield
+    if not warmup_task.done():
+        warmup_task.cancel()
+        try:
+            await warmup_task
+        except asyncio.CancelledError:
+            pass
     # Teardown
     await app.state.redis.close()
 

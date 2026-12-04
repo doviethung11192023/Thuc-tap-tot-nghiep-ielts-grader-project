@@ -7,6 +7,8 @@ import { AdminAiTutorTraceTable } from "@/components/admin/ai-tutor/AdminAiTutor
 
 interface Props {
   stats: AdminTutorStats;
+  namespace?: "tutor" | "guide";
+  onNamespaceChange?: (ns: "tutor" | "guide") => void;
   onRefresh: () => void;
 }
 
@@ -18,11 +20,11 @@ const CONTEXT_BARS = [
   { key: "query", label: "Câu hỏi học viên", color: "bg-zinc-500" },
 ] as const;
 
-export function AdminAiTutorTelemetrySection({ stats, onRefresh }: Props) {
+export function AdminAiTutorTelemetrySection({ stats, namespace = "tutor", onNamespaceChange, onRefresh }: Props) {
   const tel = stats.telemetry;
   if (!tel) {
     return (
-      <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-xs font-semibold text-zinc-500">
+      <div data-tour="admin-tutor-telemetry" className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-xs font-semibold text-zinc-500">
         Chưa có dữ liệu Telemetry từ Backend. Hãy bấm Làm mới sau lượt chat đầu tiên.
       </div>
     );
@@ -36,7 +38,32 @@ export function AdminAiTutorTelemetrySection({ stats, onRefresh }: Props) {
   ];
 
   return (
-    <div className="space-y-4">
+    <div data-tour="admin-tutor-telemetry" className="space-y-4">
+      {onNamespaceChange && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-2.5">
+          <span className="text-xs font-bold text-zinc-700">Luồng AI Telemetry (FinOps tách biệt):</span>
+          <div className="inline-flex rounded-xl bg-zinc-100 p-1">
+            <button
+              type="button"
+              onClick={() => onNamespaceChange("tutor")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                namespace === "tutor" ? "bg-[#932120] text-white" : "text-zinc-700 hover:text-zinc-900"
+              }`}
+            >
+              Gia sư AI (tutor)
+            </button>
+            <button
+              type="button"
+              onClick={() => onNamespaceChange("guide")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                namespace === "guide" ? "bg-[#932120] text-white" : "text-zinc-700 hover:text-zinc-900"
+              }`}
+            >
+              MoonBot Hướng dẫn (guide)
+            </button>
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         {cards.map((c) => (
           <div key={c.label} className="rounded-2xl border border-zinc-200 bg-white p-4 flex items-start gap-3 shadow-2xs">

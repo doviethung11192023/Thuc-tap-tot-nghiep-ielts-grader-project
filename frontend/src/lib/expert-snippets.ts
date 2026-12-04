@@ -12,6 +12,7 @@ export interface SnippetItem {
 }
 
 const STORAGE_KEY = "ielts_expert_snippets_v1";
+const SEED_VERSION_KEY = "ielts_expert_snippets_seeded_v2";
 
 export const DEFAULT_SNIPPETS: SnippetItem[] = [
   // Writing - TR / TA
@@ -61,6 +62,12 @@ export const DEFAULT_SNIPPETS: SnippetItem[] = [
     title: "Band 7.0: Từ vựng linh hoạt, ít lỗi chính tả",
     content: "Sử dụng linh hoạt các cụm từ chủ đề (topic-specific vocabulary) và paraphrase hiệu quả các từ khóa trong câu hỏi."
   },
+  {
+    id: "sn-lr-3",
+    category: "LR",
+    title: "Speaking: Lặp từ phổ thông & thiếu cụm tự nhiên",
+    content: "Bài nói truyền tải được ý cơ bản nhưng còn lặp nhiều từ phổ thông; cần bổ sung collocations và cụm từ tự nhiên theo văn nói."
+  },
 
   // Writing / Speaking - GRA
   {
@@ -75,8 +82,14 @@ export const DEFAULT_SNIPPETS: SnippetItem[] = [
     title: "Band 7.0: Đa dạng cấu trúc phức (mệnh đề quan hệ, đảo ngữ)",
     content: "Kiểm soát tốt các cấu trúc câu phức tạp, phần lớn các câu không mắc lỗi ngữ pháp nghiêm trọng."
   },
+  {
+    id: "sn-gra-3",
+    category: "GRA",
+    title: "Speaking: Lỗi chia động từ & thiếu giới từ đi kèm",
+    content: "Xuất hiện lỗi chia thì quá khứ và hòa hợp chủ-vị khi nói nhanh (ví dụ thiếu 'with'/'for' sau động từ). Cần luyện kiểm soát cấu trúc ngắn trước khi mở rộng câu phức."
+  },
 
-  // Speaking - FC & P
+  // Speaking - FC & P & GENERAL
   {
     id: "sn-fc-1",
     category: "FC",
@@ -84,10 +97,40 @@ export const DEFAULT_SNIPPETS: SnippetItem[] = [
     content: "Thí sinh có khả năng duy trì câu trả lời dài nhưng thường xuyên ngập ngừng để tìm từ vựng hoặc cấu trúc câu, làm giảm tính tự nhiên của cuộc hội thoại."
   },
   {
+    id: "sn-fc-2",
+    category: "FC",
+    title: "Band 5.0: Trả lời ngắn, dùng nhiều từ đệm (um/uh)",
+    content: "Tần suất từ đệm ('um', 'uh') cao và câu trả lời còn ngắn, thiếu mở rộng theo nguyên nhân - ví dụ. Nên tập mở rộng mỗi câu trả lời thêm 2-3 ý phụ."
+  },
+  {
+    id: "sn-fc-3",
+    category: "FC",
+    title: "Band 7.0: Mạch nói trôi chảy, phát triển ý tự nhiên",
+    content: "Duy trì tốc độ nói ổn định với độ dài lượt nói tốt, sử dụng từ nối tự nhiên để chuyển ý và giải thích quan điểm thuyết phục."
+  },
+  {
     id: "sn-p-1",
     category: "P",
     title: "Phát âm: Nuốt âm đuôi và nối âm",
     content: "Chú ý phát âm rõ các âm cuối (/s/, /ed/, /t/) và ngữ điệu lên xuống tự nhiên khi kết thúc câu hỏi và câu trần thuật."
+  },
+  {
+    id: "sn-p-2",
+    category: "P",
+    title: "Phát âm: Chất lượng bản ghi / âm vị chưa rõ",
+    content: "Một số âm cuối và tổ hợp phụ âm bị nuốt khi nói nhanh, đồng thời âm thanh thu hơi nhỏ. Cần thu ở môi trường yên tĩnh, giữ khoảng cách micro ổn định và nhấn trọng âm từ rõ ràng."
+  },
+  {
+    id: "sn-p-3",
+    category: "P",
+    title: "Phát âm Band 7.0: Dễ nghe, kiểm soát ngữ điệu tốt",
+    content: "Phát âm tương đối chuẩn xác và dễ hiểu, có ngắt nhịp theo cụm nghĩa (chunking) và nhấn trọng âm câu giúp nổi bật ý chính."
+  },
+  {
+    id: "sn-gen-1",
+    category: "GENERAL",
+    title: "Khuyến nghị chung: Luyện phản xạ Part 1 & Part 2",
+    content: "Tập luyện thu âm mỗi ngày 1 chủ đề Part 2 trong 2 phút, kiểm tra lại transcript để loại bỏ từ đệm và tự sửa lỗi chia thì/giới từ."
   }
 ];
 
@@ -97,9 +140,18 @@ export function loadExpertSnippets(): SnippetItem[] {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SNIPPETS));
+      localStorage.setItem(SEED_VERSION_KEY, "1");
       return DEFAULT_SNIPPETS;
     }
-    return JSON.parse(raw);
+    const parsed: SnippetItem[] = JSON.parse(raw);
+    if (!localStorage.getItem(SEED_VERSION_KEY) && Array.isArray(parsed)) {
+      const existingIds = new Set(parsed.map((s) => s.id));
+      const merged = [...parsed, ...DEFAULT_SNIPPETS.filter((d) => !existingIds.has(d.id))];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      localStorage.setItem(SEED_VERSION_KEY, "1");
+      return merged;
+    }
+    return parsed;
   } catch (e) {
     console.warn("Lỗi đọc snippets từ localStorage:", e);
     return DEFAULT_SNIPPETS;

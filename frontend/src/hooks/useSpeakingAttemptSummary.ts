@@ -23,7 +23,13 @@ export interface SpeakingPronunciationEvidence {
   clear_word_ratio: number;
   final_consonant_deletions: number;
   th_substitutions: number;
-  words_possibly_mispronounced: { word: string; substitutions: string[]; missing: string[] }[];
+  words_possibly_mispronounced: {
+    word: string;
+    occurrences?: number;
+    accuracy?: number;
+    substitutions: string[];
+    missing: string[];
+  }[];
 }
 
 export interface SpeakingOverallReport {
@@ -60,7 +66,11 @@ export interface SpeakingAttemptSummary {
     speech_metrics: Record<string, number> | null;
     coverage?: SpeakingCoverage | null;
     /** Trần khi âm thanh khớp kém với transcript (BR-24); bài cũ: null. */
-    intelligibility?: { max_band: number | null; note: string | null } | null;
+    intelligibility?: {
+      max_band: number | null;
+      note: string | null;
+      audio_quality_warning?: string | null;
+    } | null;
     /** Trần khi Part 2 quá ngắn hoặc cả bài quá ít từ (BR-25); bài cũ: null. */
     length?: { note: string | null } | null;
     /** Trần FC theo ngắt nghỉ, độ dài cụm nói và độ ngập ngừng (BR-29); bài cũ: null. */

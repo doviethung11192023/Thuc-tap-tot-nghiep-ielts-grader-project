@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -28,6 +28,7 @@ interface SpeakingDetailQuestionCardProps {
   feedback?: PartFeedbackAnswer;
   expandUpgradesSignal?: boolean;
   onRegisterAudio: (responseId: string, el: HTMLAudioElement | null) => void;
+  onStartPlay: (responseId: string) => void;
   onSeekPin: (responseId: string, startMs?: number | null) => void;
 }
 
@@ -52,10 +53,20 @@ export function SpeakingDetailQuestionCard({
   feedback,
   expandUpgradesSignal = false,
   onRegisterAudio,
+  onStartPlay,
   onSeekPin,
 }: SpeakingDetailQuestionCardProps) {
   const [showUpgrade, setShowUpgrade] = useState(expandUpgradesSignal);
   const [copied, setCopied] = useState(false);
+
+  const registerSelfAudio = useCallback(
+    (el: HTMLAudioElement | null) => onRegisterAudio(answer.response_id, el),
+    [answer.response_id, onRegisterAudio]
+  );
+  const handleBeforePlay = useCallback(
+    () => onStartPlay(answer.response_id),
+    [answer.response_id, onStartPlay]
+  );
 
   useEffect(() => {
     setShowUpgrade(expandUpgradesSignal);
@@ -115,7 +126,8 @@ export function SpeakingDetailQuestionCard({
           src={answer.audio_url}
           durationMs={answer.duration_ms}
           pins={pins}
-          onRegisterAudio={(el) => onRegisterAudio(answer.response_id, el)}
+          onRegisterAudio={registerSelfAudio}
+          onBeforePlay={handleBeforePlay}
           onPinClick={(startMs) => onSeekPin(answer.response_id, startMs)}
         />
       ) : (
@@ -181,7 +193,7 @@ export function SpeakingDetailQuestionCard({
             <div className="space-y-2">
               <p className="text-xs font-bold text-rose-700 flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5" />
-                Góp ý theo mốc thời gian ({pins.length})
+                Góp ý của Chuyên gia ({pins.length})
               </p>
               <div className="space-y-1.5">
                 {pins.map((pin) => (
@@ -190,21 +202,31 @@ export function SpeakingDetailQuestionCard({
                     className="p-2.5 rounded-xl bg-rose-50/60 border border-rose-200 text-xs space-y-1"
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onSeekPin(answer.response_id, pin.start_ms)}
-                        disabled={!answer.audio_url}
-                        className="px-2 py-0.5 rounded font-mono font-bold text-[11px] bg-rose-100 text-rose-800 hover:bg-rose-200 disabled:opacity-50 inline-flex items-center gap-1 cursor-pointer"
-                        title="Nghe từ mốc thời gian này"
-                      >
-                        <Clock className="w-3 h-3" />
-                        {formatMs(pin.start_ms)}
-                      </button>
+                      {pin.start_ms != null ? (
+                        <button
+                          type="button"
+                          onClick={() => onSeekPin(answer.response_id, pin.start_ms)}
+                          disabled={!answer.audio_url}
+                          className="px-2 py-0.5 rounded font-mono font-bold text-[11px] bg-rose-100 text-rose-800 hover:bg-rose-200 disabled:opacity-50 inline-flex items-center gap-1 cursor-pointer"
+                          title="Nghe từ mốc thời gian này"
+                        >
+                          <Clock className="w-3 h-3" />
+                          {formatMs(pin.start_ms)}
+                        </button>
+                      ) : pin.original_text ? (
+                        <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[11px] font-semibold">
+                          “{pin.original_text}”
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[11px] font-semibold">
+                          Nhận xét câu trả lời
+                        </span>
+                      )}
                       <span className="px-1.5 py-0.5 rounded font-bold text-[10px] bg-white text-slate-800 border border-slate-200">
                         {pin.category}
                       </span>
                       {pin.corrected_text && (
-                        <span className="font-bold text-emerald-800">{pin.corrected_text}</span>
+                        <span className="font-bold text-emerald-800">→ {pin.corrected_text}</span>
                       )}
                     </div>
                     <p className="text-slate-700 leading-relaxed">{pin.explanation}</p>

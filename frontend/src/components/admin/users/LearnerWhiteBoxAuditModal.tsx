@@ -98,7 +98,13 @@ export function LearnerWhiteBoxAuditModal({ userId, onClose }: LearnerWhiteBoxAu
             </div>
           ) : (
             <>
-              {tab === "br12" && <Br12ProofTab br12={data.audit_sections.br12_band_proof} />}
+              {tab === "br12" && (
+                <Br12ProofTab
+                  br12={data.audit_sections.br12_band_proof}
+                  baselineProvenance={data.audit_sections.baseline_provenance}
+                  placementSessions={data.audit_sections.placement_sessions}
+                />
+              )}
               {tab === "algo" && <UtilityAndEwmaProofTab sections={data.audit_sections} />}
               {tab === "monthly" && <MonthlyAndLedgerProofTab sections={data.audit_sections} mode="monthly" />}
               {tab === "ledger" && <MonthlyAndLedgerProofTab sections={data.audit_sections} mode="ledger" />}

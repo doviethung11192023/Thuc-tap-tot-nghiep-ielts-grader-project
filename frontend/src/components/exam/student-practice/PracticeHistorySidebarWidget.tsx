@@ -36,7 +36,14 @@ export function PracticeHistorySidebarWidget() {
     getLearningProfileOverview()
       .then((overview) => {
         if (!mounted || !overview) return;
-        setOverallScore(Number(Number(overview.goals?.predicted_band ?? overview.dashboard_stats?.avg_band ?? 0).toFixed(1)));
+        const radarOverview = overview.radar_data?.find((item) => item.skill.toLowerCase() === "overview")?.score;
+        setOverallScore(
+          Number(
+            Number(
+              overview.current_bands?.overall ?? overview.goals?.predicted_band ?? radarOverview ?? 0
+            ).toFixed(1)
+          )
+        );
         setRadarData(overview.radar_data?.length ? overview.radar_data : EMPTY_RADAR);
         setNextTask(overview.roadmap?.recommended_tests?.[0] ?? null);
         setPriorityReason(overview.roadmap?.priority_reason ?? "");
@@ -53,9 +60,12 @@ export function PracticeHistorySidebarWidget() {
   }, []);
 
   return (
-    <aside className="w-full 2xl:w-80 shrink-0 2xl:sticky 2xl:top-20 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-1 gap-4">
+    <aside
+      data-tour="tp-history-widget"
+      className="w-full xl:w-72 2xl:w-80 shrink-0 xl:sticky xl:top-20 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4"
+    >
       {nextTask && (
-        <BlurFadeCard inView={false} index={0} className="md:col-span-2 2xl:col-span-1">
+        <BlurFadeCard inView={false} index={0} className="md:col-span-2 xl:col-span-1">
           <SpotlightCard
             tone="crimson"
             className="bg-gradient-to-br from-red-50/90 via-white to-amber-50/50 rounded-3xl border border-[#932120]/25 p-5 shadow-2xs space-y-3 overflow-hidden"

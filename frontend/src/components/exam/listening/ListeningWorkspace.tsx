@@ -12,6 +12,7 @@ import { ListeningWorkspaceHeader } from '@/components/exam/listening/ListeningW
 import { ListeningAudioBar } from '@/components/exam/listening/ListeningAudioBar';
 import { ListeningQuestionsPane } from '@/components/exam/listening/ListeningQuestionsPane';
 import { useListeningPlayer } from '@/hooks/useListeningPlayer';
+import { useSuppressSiteGuide } from '@/stores/site-guide-store';
 
 const PracticeAiTutorDrawer = dynamic(
   () => import('@/components/exam/tutor/PracticeAiTutorDrawer').then((m) => m.PracticeAiTutorDrawer),
@@ -37,6 +38,7 @@ interface ListeningWorkspaceProps {
 }
 
 export function ListeningWorkspace({ testData, mode, attemptId, attemptError, selectedParts, returnUrl, onAbandon, deadlineMs, onSubmit, initialAnswers, onAnswersChange }: ListeningWorkspaceProps) {
+  useSuppressSiteGuide("exam-workspace");
   const router = useRouter();
   const [activeSection, setActiveSection] = useState<number>(0);
   const [activeAudioSection, setActiveAudioSection] = useState<number>(0);

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Compass, RotateCcw, Save, Loader2 } from "lucide-react";
 import type { SystemSetting } from "@/types/exam";
 import { AdminGamificationConfigCard } from "@/components/admin/settings/AdminGamificationConfigCard";
+import { AdminPlacementConfigCard } from "@/components/admin/settings/AdminPlacementConfigCard";
 
 interface AdminRoadmapConfigTabProps {
   settings: SystemSetting[];
@@ -97,6 +98,7 @@ export function AdminRoadmapConfigTab({ settings, savingKey, onSave }: AdminRoad
         </button>
       </div>
     </form>
+    <AdminPlacementConfigCard settings={settings} savingKey={savingKey} onSave={onSave} />
     <AdminGamificationConfigCard settings={settings} savingKey={savingKey} onSave={onSave} />
     </div>
   );

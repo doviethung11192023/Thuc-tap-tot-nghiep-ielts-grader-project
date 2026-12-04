@@ -14,9 +14,10 @@ interface TutorMessageListProps {
   enableReadingHighlight: boolean;
   allowUnlock: boolean;
   selectedQuestionNo: number | null;
+  mascotSrc?: string | null;
   mascotEnabled: boolean;
   mascotSpeed: number;
-  onHighlightParagraph?: (paragraph: string) => void;
+  onHighlightParagraph?: (paragraph: string, quoteHint?: string) => void;
   onFeedback: (messageId: string, rating: "up" | "down") => void;
   onRequestUnlock: (questionNo: number) => void;
 }
@@ -29,6 +30,7 @@ export function TutorMessageList({
   enableReadingHighlight,
   allowUnlock,
   selectedQuestionNo,
+  mascotSrc,
   mascotEnabled,
   mascotSpeed,
   onHighlightParagraph,
@@ -99,7 +101,7 @@ export function TutorMessageList({
 
       {isStreaming && (
         <div className="flex items-start gap-2">
-          <RobotMascotLottie size={28} speed={mascotSpeed} enabled={mascotEnabled} />
+          <RobotMascotLottie src={mascotSrc} size={28} speed={mascotSpeed} enabled={mascotEnabled} />
           <div className="flex-1 min-w-0 rounded-2xl rounded-tl-xs bg-white border border-sky-200 px-3.5 py-2.5 shadow-2xs">
             {streamingText ? (
               <TutorFormattedText

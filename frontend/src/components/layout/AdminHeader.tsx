@@ -4,6 +4,7 @@ import React from "react";
 import { Menu, Search, ShieldCheck } from "lucide-react";
 import type { User } from "@/types";
 import { openCommandPalette } from "@/components/ui/command-palette";
+import { GuideHeaderTrigger } from "@/components/guide/GuideHeaderTrigger";
 
 interface AdminHeaderProps {
   user: User;
@@ -50,6 +51,8 @@ export function AdminHeader({ user, onOpenMobile }: AdminHeaderProps) {
             Ctrl K
           </kbd>
         </button>
+
+        <GuideHeaderTrigger compact />
 
         <div className="text-right hidden sm:block">
           <div className="text-xs sm:text-sm font-bold text-[var(--ux-ink)] flex items-center justify-end gap-1.5">

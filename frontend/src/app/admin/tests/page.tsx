@@ -2,10 +2,11 @@
 
 import React, { useState } from "react";
 import { toast } from "sonner";
-import { FileText, Plus, Database, Loader2, RotateCcw, FolderKanban } from "lucide-react";
+import { FileText, Plus, Database, Loader2, RotateCcw, FolderKanban, SlidersHorizontal } from "lucide-react";
 import { DatasetIngestModal } from "@/components/admin/dataset-ingest/DatasetIngestModal";
 import { CreateTestModal } from "@/components/admin/tests/CreateTestModal";
 import { AdminTestSetManagerModal } from "@/components/admin/tests/AdminTestSetManagerModal";
+import { TestDifficultyCalibratorModal } from "@/components/admin/tests/TestDifficultyCalibratorModal";
 import { TestTableRow } from "@/components/admin/tests/TestTableRow";
 import { TestFilterBar } from "@/components/admin/tests/TestFilterBar";
 import { TestPagination } from "@/components/admin/tests/TestPagination";
@@ -32,9 +33,9 @@ export default function AdminTestsPage() {
 
   const {
     page, setPage, limit, skill, status, setStatus, testSetId, setTestSetId,
-    difficulty, setDifficulty, allowedMode, setAllowedMode, sortBy, setSortBy,
+    difficulty, setDifficulty, isPlacement, setIsPlacement, allowedMode, setAllowedMode, sortBy, setSortBy,
     search, setSearch, tests, total, testSets, selectedIds, loading, isRefreshing,
-    isPendingTransition, hasActiveFilters, handleTabClick, handleStatusChange,
+    isPendingTransition, hasActiveFilters, handleTabClick, handleStatusChange, handleMetadataChange,
     handleBulkStatus, handleDelete, toggleSelectAll, toggleSelectOne,
     resetAllFilters, clearCacheAndRefresh,
   } = useAdminTests("full");
@@ -42,6 +43,7 @@ export default function AdminTestsPage() {
   const [isIngestOpen, setIsIngestOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isSetManagerOpen, setIsSetManagerOpen] = useState(false);
+  const [isCalibratorOpen, setIsCalibratorOpen] = useState(false);
 
   const totalPages = Math.ceil(total / limit) || 1;
   const isAllSelected = tests.length > 0 && selectedIds.length === tests.length;
@@ -73,6 +75,9 @@ export default function AdminTestsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <button onClick={() => setIsCalibratorOpen(true)} className="px-4 py-2.5 bg-sky-50 text-sky-800 rounded-xl text-xs sm:text-sm font-bold hover:bg-sky-100 transition-colors flex items-center gap-2 border border-sky-200 shadow-xs cursor-pointer">
+            <SlidersHorizontal className="w-4 h-4 text-sky-700" /> Hiệu chỉnh độ khó (IRT)
+          </button>
           <button onClick={() => setIsSetManagerOpen(true)} className="px-4 py-2.5 bg-white text-zinc-800 rounded-xl text-xs sm:text-sm font-bold hover:bg-zinc-50 transition-colors flex items-center gap-2 border border-zinc-300 shadow-xs cursor-pointer">
             <FolderKanban className="w-4 h-4 text-[#932120]" /> Quản Lý Bộ Đề
           </button>
@@ -106,12 +111,13 @@ export default function AdminTestsPage() {
         <>
           <BlurFadeCard inView={false}>
             <TestFilterBar
-              skill={skill} status={status} testSetId={testSetId} difficulty={difficulty}
+              skill={skill} status={status} testSetId={testSetId} difficulty={difficulty} isPlacement={isPlacement}
               allowedMode={allowedMode} sortBy={sortBy} search={search} testSets={testSets}
               isRefreshing={isRefreshing} loading={loading} onTabClick={handleTabClick}
               onStatusChange={(st) => { setStatus(st); setPage(1); }}
               onTestSetChange={(ts) => { setTestSetId(ts); setPage(1); }}
               onDifficultyChange={(d) => { setDifficulty(d); setPage(1); }}
+              onIsPlacementChange={(p) => { setIsPlacement(p); setPage(1); }}
               onModeChange={(m) => { setAllowedMode(m); setPage(1); }}
               onSortChange={(s) => { setSortBy(s); setPage(1); }}
               onSearchChange={(val) => { setSearch(val); setPage(1); }}
@@ -168,7 +174,7 @@ export default function AdminTestsPage() {
                     </tr>
                   ) : (
                     tests.map((t) => (
-                      <TestTableRow key={t.id} test={t} skillLabel={SKILL_LABELS[t.skill] || t.skill} isSelected={selectedIds.includes(t.id)} onToggleSelect={toggleSelectOne} onStatusChange={handleStatusChange} onDelete={handleDelete} />
+                      <TestTableRow key={t.id} test={t} skillLabel={SKILL_LABELS[t.skill] || t.skill} isSelected={selectedIds.includes(t.id)} onToggleSelect={toggleSelectOne} onStatusChange={handleStatusChange} onMetadataChange={handleMetadataChange} onDelete={handleDelete} />
                     ))
                   )}
                 </tbody>
@@ -192,6 +198,11 @@ export default function AdminTestsPage() {
           setIsSetManagerOpen(false);
         }}
         onChanged={() => clearCacheAndRefresh(false)}
+      />
+      <TestDifficultyCalibratorModal
+        isOpen={isCalibratorOpen}
+        onClose={() => setIsCalibratorOpen(false)}
+        onApplied={() => clearCacheAndRefresh(false)}
       />
     </div>
   );

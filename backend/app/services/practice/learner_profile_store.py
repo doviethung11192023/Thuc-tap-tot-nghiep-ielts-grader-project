@@ -6,6 +6,7 @@ profiles(full_name, avatar_key, role learner|expert|admin) + learner_profiles(ta
 test_date, voice_consent_at). Không còn is_activated: kích hoạt tài khoản do Supabase Auth lo.
 """
 from datetime import date, datetime, timedelta, timezone
+import json
 import math
 from typing import Any, Optional
 
@@ -13,26 +14,27 @@ from app.core.domain_errors import ForbiddenError, InvalidRequestError
 
 from app.db.supabase import db
 
-GOAL_FIELDS = ("input_band", "target_overall", "target_listening", "target_reading", "target_writing", "target_speaking", "test_date")
-BAND_GOAL_FIELDS = ("input_band", "target_overall", "target_listening", "target_reading", "target_writing", "target_speaking")
+GOAL_FIELDS = (
+    "input_band", "baseline_source", "baseline_listening", "baseline_reading",
+    "baseline_writing", "baseline_speaking", "baseline_verified_at",
+    "target_overall", "target_listening", "target_reading", "target_writing", "target_speaking", "test_date",
+)
+STUDENT_EDITABLE_BAND_FIELDS = ("target_overall", "target_listening", "target_reading", "target_writing", "target_speaking")
 VN_TZ = timezone(timedelta(hours=7))
 
 
 def _validate_goal_payload(goals: dict[str, Any]) -> dict[str, Any]:
-    """Kiểm duyệt chặt band (bội 0.5, chống hack huy hiệu) và ngày thi hợp lệ (GMT+7)."""
+    """Kiểm duyệt band mục tiêu (bội 0.5) và ngày thi hợp lệ (GMT+7); input_band không do Học viên tự chỉnh."""
     payload: dict[str, Any] = {}
-    for k in BAND_GOAL_FIELDS:
+    for k in STUDENT_EDITABLE_BAND_FIELDS:
         if k not in goals or goals[k] is None:
             continue
         raw = float(goals[k])
         if not math.isfinite(raw):
             raise InvalidRequestError(f"Giá trị {k} không hợp lệ")
-        lo = 1.0 if k == "input_band" else 4.0
-        if raw < lo or raw > 9.0:
-            raise InvalidRequestError(f"{k} phải nằm trong khoảng {lo:.1f} đến 9.0")
+        if raw < 4.0 or raw > 9.0:
+            raise InvalidRequestError(f"{k} phải nằm trong khoảng 4.0 đến 9.0")
         payload[k] = round(raw * 2.0) / 2.0
-    if "input_band" in payload and "target_overall" in payload and payload["target_overall"] < payload["input_band"]:
-        raise InvalidRequestError("Mục tiêu tổng (target_overall) không thể thấp hơn trình độ đầu vào (input_band)")
     if "test_date" in goals and goals["test_date"] is not None:
         raw_d = str(goals["test_date"]).strip()
         if raw_d == "":
@@ -121,3 +123,46 @@ def writing_progress(user_id: str) -> dict[str, Any]:
         "best_overall_band": max(bands) if bands else 0.0,
         "last_submission_at": attempts[0]["submitted_at"] if attempts else None,
     }
+
+
+DEFAULT_GUIDE_PREFERENCES: dict[str, Any] = {
+    "completed_tours": [],
+    "dismissed_nudges": [],
+    "xray_default": False,
+    "last_tab": "quests",
+}
+
+
+def _normalize_guide_prefs(raw: Any) -> dict[str, Any]:
+    src = raw if isinstance(raw, dict) else {}
+    return {
+        "completed_tours": list(dict.fromkeys(str(x) for x in (src.get("completed_tours") or [])))[:50],
+        "dismissed_nudges": list(dict.fromkeys(str(x) for x in (src.get("dismissed_nudges") or [])))[:50],
+        "xray_default": bool(src.get("xray_default", False)),
+        "last_tab": src.get("last_tab") if src.get("last_tab") in ("quests", "xray", "ask") else "quests",
+    }
+
+
+def get_guide_preferences(user_id: str) -> dict[str, Any]:
+    """Read cross-device MoonBot guide preferences from profiles.guide_preferences."""
+    try:
+        rows = db().table("profiles").select("guide_preferences").eq("id", user_id).limit(1).execute().data
+        if not rows:
+            return dict(DEFAULT_GUIDE_PREFERENCES)
+        return _normalize_guide_prefs(rows[0].get("guide_preferences"))
+    except Exception:
+        return dict(DEFAULT_GUIDE_PREFERENCES)
+
+
+def update_guide_preferences(user_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+    """Merge and persist validated guide preferences (capped <= 3800 UTF-8 bytes under DB 4096B CHECK)."""
+    current = get_guide_preferences(user_id)
+    merged = _normalize_guide_prefs({**current, **{k: v for k, v in patch.items() if v is not None}})
+    encoded_size = len(json.dumps(merged, ensure_ascii=False).encode("utf-8"))
+    if encoded_size > 3800:
+        raise InvalidRequestError("Dữ liệu guide_preferences vượt quá dung lượng cho phép")
+    try:
+        db().table("profiles").update({"guide_preferences": merged}).eq("id", user_id).execute()
+    except Exception as exc:
+        raise InvalidRequestError(f"Không thể lưu guide_preferences: {str(exc)[:120]}")
+    return merged

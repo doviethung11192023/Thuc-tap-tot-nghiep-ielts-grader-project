@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ChevronsUpDown } from 'lucide-react';
 import { getAttemptDetail } from '@/services/student-test-practice';
@@ -10,6 +10,7 @@ import {
 } from '@/components/exam/speaking/speaking-detail-types';
 import { SpeakingDetailSidebar } from '@/components/exam/speaking/speaking-detail-sidebar';
 import { SpeakingDetailQuestionCard } from '@/components/exam/speaking/speaking-detail-question-card';
+import { GuideHeaderTrigger } from '@/components/guide/GuideHeaderTrigger';
 
 interface SpeakingResultsViewProps {
   attemptId?: string;
@@ -31,16 +32,41 @@ export const SpeakingResultsView: React.FC<SpeakingResultsViewProps> = ({ attemp
   const partNumbers = [...new Set(detail?.answers.map((answer) => answer.part) ?? [])];
   const visibleParts = activePart === 'all' ? partNumbers : partNumbers.filter((p) => p === activePart);
 
-  const handleRegisterAudio = (responseId: string, el: HTMLAudioElement | null) => {
-    audioRefs.current[responseId] = el;
-  };
+  const handleRegisterAudio = useCallback((responseId: string, el: HTMLAudioElement | null) => {
+    if (el) {
+      audioRefs.current[responseId] = el;
+    } else {
+      delete audioRefs.current[responseId];
+    }
+  }, []);
 
-  const handleSeekPin = (responseId: string, startMs?: number | null) => {
-    const audio = audioRefs.current[responseId];
-    if (!audio) return;
-    audio.currentTime = Math.max(0, (startMs || 0) / 1000);
-    void audio.play().catch(() => {});
-  };
+  const pauseOtherAudios = useCallback((activeResponseId: string) => {
+    Object.entries(audioRefs.current).forEach(([id, el]) => {
+      if (id !== activeResponseId && el && !el.paused) {
+        el.pause();
+      }
+    });
+  }, []);
+
+  const handleSeekPin = useCallback(
+    (responseId: string, startMs?: number | null) => {
+      const audio = audioRefs.current[responseId];
+      if (!audio) return;
+      pauseOtherAudios(responseId);
+      const targetSec = Math.max(0, (startMs || 0) / 1000);
+      const playAtTarget = () => {
+        audio.currentTime = targetSec;
+        void audio.play().catch(() => {});
+      };
+      if (audio.readyState >= 1) {
+        playAtTarget();
+      } else {
+        audio.addEventListener('loadedmetadata', playAtTarget, { once: true });
+        audio.load();
+      }
+    },
+    [pauseOtherAudios]
+  );
 
   const handleJumpToQuestion = (part: number, responseId: string) => {
     if (activePart !== 'all' && activePart !== part) {
@@ -77,6 +103,7 @@ export const SpeakingResultsView: React.FC<SpeakingResultsViewProps> = ({ attemp
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <GuideHeaderTrigger compact />
             {detail?.overall_band != null && (
               <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-[#932120] text-white text-xs font-extrabold tabular-nums">
                 Band {detail.overall_band.toFixed(1)}
@@ -99,6 +126,13 @@ export const SpeakingResultsView: React.FC<SpeakingResultsViewProps> = ({ attemp
         {detail?.speaking?.pronunciation?.phoneme_usable === false && (
           <p className="text-xs text-amber-800 bg-amber-50 rounded-xl px-3 py-2 mb-4">
             Bản ghi có vẻ bị méo hoặc phát qua loa, nên hệ thống không chỉ ra từ phát âm chưa rõ. Hãy ghi âm trực tiếp, gần micro để nhận gợi ý từng từ.
+          </p>
+        )}
+
+        {detail?.speaking?.intelligibility?.audio_quality_warning && (
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200/80 rounded-xl px-3.5 py-2.5 mb-4">
+            {detail.speaking.intelligibility.note ||
+              'Chất lượng âm thanh thấp (nhiều tạp âm hoặc micro bị rè) — kết quả chấm có thể chưa chính xác; khuyến nghị ghi âm lại ở nơi yên tĩnh.'}
           </p>
         )}
 
@@ -201,6 +235,7 @@ export const SpeakingResultsView: React.FC<SpeakingResultsViewProps> = ({ attemp
                           feedback={matchPartFeedbackAnswer(partFeedback, answer.question, index)}
                           expandUpgradesSignal={expandAllUpgrades}
                           onRegisterAudio={handleRegisterAudio}
+                          onStartPlay={pauseOtherAudios}
                           onSeekPin={handleSeekPin}
                         />
                       ))}

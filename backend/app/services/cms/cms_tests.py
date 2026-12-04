@@ -15,6 +15,7 @@ from app.core.domain_errors import ConflictError, DomainError, InvalidRequestErr
 from app.db.supabase import db
 from app.services.admin.staff_accounts import write_audit
 from app.services.cms.cms_publish_validation import publish_errors
+from app.services.learning_profile.common import clear_all_profile_cache
 
 ORIGIN_TO_SOURCE = {"manual": "original", "open_license": "open_licence"}
 SOURCE_TO_ORIGIN = {v: k for k, v in ORIGIN_TO_SOURCE.items()} | {"public_domain": "open_license"}
@@ -54,11 +55,13 @@ def _payload(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_tests(page: int, limit: int, filters: dict[str, Any], sort_by: Optional[str], search: Optional[str],
-               test_format: Optional[str]) -> dict[str, Any]:
+               test_format: Optional[str], is_placement: Optional[bool] = None) -> dict[str, Any]:
     q = db().table("tests").select("*, test_sets(id, name)", count="exact")
     for col, val in filters.items():
         if val:
             q = q.eq(col, "draft" if (col == "status" and val == "pending_review") else val)
+    if is_placement is not None:
+        q = q.eq("is_placement", is_placement)
     if search and search.strip():
         q = q.ilike("title", f"%{search.strip()}%")
     if test_format == "full":
@@ -157,6 +160,37 @@ def delete_test(admin_id: str, test_id: str) -> None:
             err.detail = "Đề đã xuất bản hoặc lưu trữ không xoá được (BR-10)"
         raise err
     write_audit(admin_id, "delete_test", "tests", test_id)
+
+
+def update_test_metadata(
+    admin_id: str,
+    test_id: str,
+    difficulty: Optional[str] = None,
+    is_placement: Optional[bool] = None,
+) -> dict[str, Any]:
+    """Cập nhật metadata vận hành (difficulty, is_placement) kể cả trên đề đã published (BR-10)."""
+    payload: dict[str, Any] = {}
+    if difficulty is not None:
+        diff = str(difficulty).strip().lower()
+        if diff not in ("easy", "medium", "hard"):
+            raise InvalidRequestError("difficulty phải là easy, medium hoặc hard")
+        payload["difficulty"] = diff
+    if is_placement is not None:
+        payload["is_placement"] = bool(is_placement)
+    if not payload:
+        raise InvalidRequestError("Không có metadata hợp lệ để cập nhật")
+
+    current = _read_test(test_id)
+    before = {k: current.get(k) for k in payload.keys()}
+    try:
+        res = db().table("tests").update(payload).eq("id", test_id).execute()
+    except Exception as e:
+        raise db_error(e)
+    if not res.data:
+        raise NotFoundError("Bài thi không tồn tại")
+    write_audit(admin_id, "update_test_metadata", "tests", test_id, before=before, after=payload)
+    clear_all_profile_cache()
+    return to_api(res.data[0])
 
 
 def test_tree(test_id: str) -> Optional[dict[str, Any]]:

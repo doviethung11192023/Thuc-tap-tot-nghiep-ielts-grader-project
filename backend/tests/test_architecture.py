@@ -23,7 +23,8 @@ SERVICES_DIR = APP_DIR / "services"
 
 
 def _py_files(directory: Path):
-    return sorted(p for p in directory.rglob("*.py") if "__pycache__" not in p.parts)
+    skip = {"__pycache__", ".venv", "venv"}
+    return sorted(p for p in directory.rglob("*.py") if not (skip & set(p.parts)))
 
 
 def _rel(path: Path) -> str:

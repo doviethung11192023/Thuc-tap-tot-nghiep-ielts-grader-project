@@ -21,28 +21,29 @@ function isTokenFresh(token: string): boolean {
   }
 }
 
+export async function getFreshAccessToken(): Promise<string> {
+  if (typeof window === "undefined") return "";
+  const cachedToken = localStorage.getItem("supabase_access_token");
+  if (cachedToken && isTokenFresh(cachedToken)) return cachedToken;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token || cachedToken || "";
+    if (session?.access_token) {
+      localStorage.setItem("supabase_access_token", session.access_token);
+    }
+    return token;
+  } catch {
+    return cachedToken || "";
+  }
+}
+
 // Interceptor: Tự động gắn JWT token vào mọi request
 // Ưu tiên đọc token còn hạn từ localStorage trước khi gọi supabase.auth.getSession()
 apiClient.interceptors.request.use(async (config) => {
   if (typeof window !== "undefined") {
-    const cachedToken = localStorage.getItem("supabase_access_token");
-    if (cachedToken && isTokenFresh(cachedToken)) {
-      config.headers.Authorization = `Bearer ${cachedToken}`;
-      return config;
-    }
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token || cachedToken;
-      if (token) {
-        if (session?.access_token) {
-          localStorage.setItem("supabase_access_token", session.access_token);
-        }
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    } catch {
-      if (cachedToken) {
-        config.headers.Authorization = `Bearer ${cachedToken}`;
-      }
+    const token = await getFreshAccessToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
   }
   return config;

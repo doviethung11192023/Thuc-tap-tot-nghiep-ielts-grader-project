@@ -63,15 +63,43 @@ export function NextStepCard({ nextStep, loading, error, onOpenGoalModal }: Next
         <h3 className="text-sm font-black text-zinc-900 flex items-center gap-2">
           <Compass className="w-4 h-4 text-[#932120]" /> Bước tiếp theo
         </h3>
-        <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-[#932120] border border-rose-200 text-[10px] font-bold uppercase tracking-wider">
-          Hành động ngay · Rasch IRT (ZPD ~70%)
-        </span>
+        <div className="flex items-center gap-2">
+          {loading && nextStep && (
+            <span
+              aria-live="polite"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 text-[10px] font-semibold"
+            >
+              <Loader2 className="w-3 h-3 animate-spin text-[#932120]" />
+              Đang cập nhật…
+            </span>
+          )}
+          <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-[#932120] border border-rose-200 text-[10px] font-bold uppercase tracking-wider">
+            Hành động ngay · Rasch IRT (ZPD ~70%)
+          </span>
+        </div>
       </div>
 
       {loading && !nextStep ? (
-        <p className="text-xs text-zinc-500 flex items-center gap-2">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Đang tính lộ trình…
-        </p>
+        <div aria-busy="true" aria-live="polite" className="space-y-3 min-h-[164px]">
+          <div className="h-5 w-28 rounded-md bg-zinc-100 animate-pulse" />
+          <div className="h-4 w-3/4 rounded-md bg-zinc-100 animate-pulse" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+            {[1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="min-h-[88px] rounded-xl border border-zinc-100 bg-zinc-50/80 p-3.5 flex flex-col gap-2 animate-pulse"
+              >
+                <div className="h-3.5 w-4/5 rounded bg-zinc-200/80" />
+                <div className="h-3 w-3/5 rounded bg-zinc-100" />
+                <div className="mt-auto h-3 w-16 rounded bg-rose-100/80" />
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-zinc-500 flex items-center gap-1.5">
+            <Loader2 className="w-3 h-3 animate-spin text-[#932120]" />
+            Đang phân tích lộ trình Rasch IRT…
+          </p>
+        </div>
       ) : error ? (
         <p className="text-xs text-red-700">{error}</p>
       ) : !nextStep?.goal_set ? (

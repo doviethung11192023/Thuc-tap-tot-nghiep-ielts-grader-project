@@ -9,22 +9,26 @@ import {
   type AdminTutorConfig,
   type AdminTutorOverview,
 } from "@/services/admin-tutor";
+import { listAdminMascots, type AdminMascotItem } from "@/services/admin-guide";
 import { AdminAiTutorProviderSection } from "@/components/admin/ai-tutor/AdminAiTutorProviderSection";
 import { AdminAiTutorPedagogySection } from "@/components/admin/ai-tutor/AdminAiTutorPedagogySection";
 import { AdminAiTutorTelemetrySection } from "@/components/admin/ai-tutor/AdminAiTutorTelemetrySection";
+import { AdminSiteGuideConfigSection } from "@/components/admin/ai-tutor/AdminSiteGuideConfigSection";
 
 export function AdminAiTutorConfigTab() {
   const [overview, setOverview] = useState<AdminTutorOverview | null>(null);
   const [draft, setDraft] = useState<AdminTutorConfig | null>(null);
-  const [subTab, setSubTab] = useState<"ops" | "models" | "branding" | "telemetry">("ops");
+  const [mascots, setMascots] = useState<AdminMascotItem[]>([]);
+  const [subTab, setSubTab] = useState<"ops" | "models" | "branding" | "telemetry" | "guide">("ops");
+  const [telemetryNs, setTelemetryNs] = useState<"tutor" | "guide">("tutor");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const loadOverview = async () => {
+  const loadOverview = async (ns: "tutor" | "guide" = telemetryNs) => {
     setLoading(true);
     try {
-      const data = await getAdminTutorOverview();
+      const data = await getAdminTutorOverview(ns);
       setOverview(data);
       setDraft(data.config);
     } finally {
@@ -32,9 +36,22 @@ export function AdminAiTutorConfigTab() {
     }
   };
 
+  const loadMascots = async () => {
+    try {
+      setMascots(await listAdminMascots());
+    } catch {
+      // Keep existing mascot list on transient failure
+    }
+  };
+
   useEffect(() => {
     let active = true;
-    getAdminTutorOverview()
+    listAdminMascots()
+      .then((list) => {
+        if (active) setMascots(list);
+      })
+      .catch(() => {});
+    getAdminTutorOverview(telemetryNs)
       .then((data) => {
         if (!active) return;
         setOverview(data);
@@ -46,7 +63,7 @@ export function AdminAiTutorConfigTab() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [telemetryNs]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -116,27 +133,41 @@ export function AdminAiTutorConfigTab() {
             ["models", "2. Mô hình & API Key"],
             ["branding", "3. Thương hiệu, Mascot & Chips"],
             ["telemetry", "4. Giám sát Token & Telemetry"],
+            ["guide", "5. MoonGuide AI (Hướng dẫn)"],
           ] as const).map(([key, label]) => (
             <button key={key} type="button" onClick={() => setSubTab(key)} className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${subTab === key ? "bg-[#932120] text-white" : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"}`}>
               {label}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={handleFlushCache} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-200 text-xs font-bold text-zinc-700 hover:bg-zinc-50 cursor-pointer">
-            <Trash2 className="w-3.5 h-3.5" /> Xóa Cache
-          </button>
-          <button type="button" onClick={() => setDraft(overview.defaults)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-200 text-xs font-bold text-zinc-700 hover:bg-zinc-50 cursor-pointer">
-            <RotateCcw className="w-3.5 h-3.5" /> Mặc định
-          </button>
-          <button type="button" onClick={handleSave} disabled={saving} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#932120] text-white text-xs font-extrabold hover:bg-[#7a1a19] disabled:opacity-50 cursor-pointer">
-            <Save className="w-3.5 h-3.5" /> {saving ? "Đang lưu..." : "Lưu cấu hình"}
-          </button>
-        </div>
+        {subTab !== "guide" && (
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={handleFlushCache} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-200 text-xs font-bold text-zinc-700 hover:bg-zinc-50 cursor-pointer">
+              <Trash2 className="w-3.5 h-3.5" /> Xóa Cache
+            </button>
+            <button type="button" onClick={() => setDraft(overview.defaults)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-200 text-xs font-bold text-zinc-700 hover:bg-zinc-50 cursor-pointer">
+              <RotateCcw className="w-3.5 h-3.5" /> Mặc định
+            </button>
+            <button type="button" onClick={handleSave} disabled={saving} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#932120] text-white text-xs font-extrabold hover:bg-[#7a1a19] disabled:opacity-50 cursor-pointer">
+              <Save className="w-3.5 h-3.5" /> {saving ? "Đang lưu..." : "Lưu cấu hình"}
+            </button>
+          </div>
+        )}
       </div>
 
-      {subTab === "telemetry" ? (
-        <AdminAiTutorTelemetrySection stats={st} onRefresh={loadOverview} />
+      {subTab === "guide" ? (
+        <AdminSiteGuideConfigSection
+          mascots={mascots}
+          onMascotsChanged={loadMascots}
+          onToast={showToast}
+        />
+      ) : subTab === "telemetry" ? (
+        <AdminAiTutorTelemetrySection
+          stats={st}
+          namespace={telemetryNs}
+          onNamespaceChange={setTelemetryNs}
+          onRefresh={() => void loadOverview(telemetryNs)}
+        />
       ) : subTab === "models" ? (
         <AdminAiTutorProviderSection
           config={draft}
@@ -148,6 +179,8 @@ export function AdminAiTutorConfigTab() {
         <AdminAiTutorPedagogySection
           view={subTab}
           config={draft}
+          mascots={mascots}
+          onMascotsChanged={loadMascots}
           onChange={(patch) => setDraft((p) => (p ? { ...p, ...patch } : p))}
         />
       )}

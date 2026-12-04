@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { MapPin, Pause, Play, RotateCcw } from 'lucide-react';
 import { formatSec, type SpeakingAnnotation } from './speaking-detail-types';
 
@@ -9,6 +9,7 @@ interface SpeakingDetailAudioPlayerProps {
   durationMs?: number | null;
   pins?: SpeakingAnnotation[];
   onRegisterAudio?: (el: HTMLAudioElement | null) => void;
+  onBeforePlay?: () => void;
   onPinClick?: (startMs: number) => void;
 }
 
@@ -19,13 +20,20 @@ export function SpeakingDetailAudioPlayer({
   durationMs,
   pins = [],
   onRegisterAudio,
+  onBeforePlay,
   onPinClick,
 }: SpeakingDetailAudioPlayerProps) {
   const internalRef = useRef<HTMLAudioElement | null>(null);
+  const registerRef = useRef(onRegisterAudio);
+  registerRef.current = onRegisterAudio;
+  const beforePlayRef = useRef(onBeforePlay);
+  beforePlayRef.current = onBeforePlay;
+
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playbackRate, setPlaybackRate] = useState<number>(1);
+  const [audioError, setAudioError] = useState(false);
 
   const fallbackDuration = durationMs && durationMs > 0 ? durationMs / 1000 : 0;
   const effectiveDuration =
@@ -39,18 +47,27 @@ export function SpeakingDetailAudioPlayer({
     setPlaying(false);
     setCurrentTime(0);
     setDuration(0);
+    setAudioError(false);
   }, [src]);
 
-  const setRef = (el: HTMLAudioElement | null) => {
+  useEffect(() => {
+    if (internalRef.current) {
+      internalRef.current.playbackRate = playbackRate;
+    }
+  }, [src, playbackRate]);
+
+  const setRef = useCallback((el: HTMLAudioElement | null) => {
     internalRef.current = el;
-    onRegisterAudio?.(el);
-  };
+    registerRef.current?.(el);
+  }, []);
 
   const togglePlay = () => {
     const audio = internalRef.current;
-    if (!audio) return;
+    if (!audio || audioError) return;
     if (audio.paused) {
-      void audio.play().catch(() => {});
+      beforePlayRef.current?.();
+      audio.playbackRate = playbackRate;
+      void audio.play().catch(() => setAudioError(true));
     } else {
       audio.pause();
     }
@@ -80,6 +97,7 @@ export function SpeakingDetailAudioPlayer({
   };
 
   const syncDuration = (audio: HTMLAudioElement) => {
+    audio.playbackRate = playbackRate;
     if (Number.isFinite(audio.duration) && audio.duration > 0) {
       setDuration(audio.duration);
     }
@@ -91,9 +109,16 @@ export function SpeakingDetailAudioPlayer({
         ref={setRef}
         src={src}
         preload="metadata"
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          beforePlayRef.current?.();
+          setPlaying(true);
+        }}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
+        onError={() => {
+          setPlaying(false);
+          setAudioError(true);
+        }}
         onLoadedMetadata={(e) => syncDuration(e.currentTarget)}
         onDurationChange={(e) => syncDuration(e.currentTarget)}
         onTimeUpdate={(e) => {
@@ -104,6 +129,11 @@ export function SpeakingDetailAudioPlayer({
           }
         }}
       />
+      {audioError && (
+        <p className="text-[11px] font-medium text-rose-700">
+          Không tải được file âm thanh. Vui lòng thử tải lại trang.
+        </p>
+      )}
 
       <div className="flex items-center gap-3">
         <button

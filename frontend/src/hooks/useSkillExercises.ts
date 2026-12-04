@@ -78,22 +78,29 @@ export function useSkillExercises(
     itemsBySkill[skillKey] ?? readCatalogCache<PracticeExerciseItem[]>(cacheKey(skillKey))?.data;
   const loading = allItems === undefined;
 
-  const { typesSummary, exercises } = useMemo(() => {
+  const { typesSummary, exercises, filteredTotal } = useMemo(() => {
     const items = allItems || [];
     const filtered = selectedQuestionType ? items.filter((it) => it.raw_type === selectedQuestionType) : items;
+    const totalFiltered = filtered.length;
     const paged =
       typeof page === "number" && typeof limit === "number" && limit > 0
-        ? filtered.slice((page - 1) * limit, page * limit)
+        ? (() => {
+            const totalPages = Math.max(1, Math.ceil(totalFiltered / limit));
+            const safePage = Math.min(Math.max(1, page), totalPages);
+            return filtered.slice((safePage - 1) * limit, safePage * limit);
+          })()
         : filtered;
     return {
       typesSummary: summarizeTypes(items),
       exercises: paged,
+      filteredTotal: totalFiltered,
     };
   }, [allItems, selectedQuestionType, page, limit]);
 
   return {
     typesSummary,
     exercises,
+    filteredTotal,
     /** Tổng số bài của kỹ năng, không phụ thuộc dạng bài đang lọc */
     total: allItems?.length || 0,
     loading,

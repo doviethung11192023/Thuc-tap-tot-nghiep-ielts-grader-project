@@ -124,6 +124,7 @@ export default function ExpertAssignmentsPage() {
       </div>
 
       {/* Main List */}
+      <div data-tour="expert-queue-list">
       {loading ? (
         <div className="flex flex-col items-center justify-center p-16 space-y-3">
           <Loader2 className="w-8 h-8 animate-spin text-[#932120]" />
@@ -298,6 +299,7 @@ export default function ExpertAssignmentsPage() {
           })}
         </StaggerGrid>
       )}
+      </div>
 
       {/* Modal từ chối nhận bài (FR-39) */}
       {declineModalItem && (

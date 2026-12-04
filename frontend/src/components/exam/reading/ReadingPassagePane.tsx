@@ -1,15 +1,35 @@
 "use client";
 
 import React from 'react';
+import type { ReadingTestData } from '@/types/exam';
+
+type AvailableReadingPassage = ReadingTestData['passages'][number] & { passageNumber?: number };
 
 interface ReadingPassagePaneProps {
-  availablePassages: any[];
+  availablePassages: AvailableReadingPassage[];
   activePassage: number;
   fontSize: number;
   highlightedEvidence: { paragraph: string; quote: string } | null;
   userAnswers: Record<number, string | string[]>;
+  onClearHighlight?: () => void;
   onPassageChange: (idx: number) => void;
   passageScrollRef: React.RefObject<HTMLDivElement | null>;
+}
+
+function renderHighlightedText(text: string, quote?: string) {
+  const q = (quote || '').trim();
+  if (!q) return text;
+  const idx = text.toLowerCase().indexOf(q.toLowerCase());
+  if (idx === -1) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="bg-amber-300 font-semibold px-1 rounded text-zinc-900">
+        {text.slice(idx, idx + q.length)}
+      </mark>
+      {text.slice(idx + q.length)}
+    </>
+  );
 }
 
 export function ReadingPassagePane({
@@ -18,6 +38,7 @@ export function ReadingPassagePane({
   fontSize,
   highlightedEvidence,
   userAnswers,
+  onClearHighlight,
   onPassageChange,
   passageScrollRef,
 }: ReadingPassagePaneProps) {
@@ -44,7 +65,7 @@ export function ReadingPassagePane({
             className="space-y-5 text-[var(--ux-ink)] leading-[1.8] font-serif"
             style={{ fontSize: `${fontSize}px` }}
           >
-            {currentPassage.passage.paragraphs?.map((p: any) => {
+            {currentPassage.passage.paragraphs?.map((p) => {
               const paraKey = p.label || p.id;
               const isSelected = highlightedEvidence?.paragraph === paraKey;
               return (
@@ -62,19 +83,25 @@ export function ReadingPassagePane({
                       [{p.label}]
                     </span>
                   )}
-                  <p className="leading-[1.8]">
-                    {isSelected && highlightedEvidence?.quote && p.text.includes(highlightedEvidence.quote) ? (
-                      <span>
-                        {p.text.split(highlightedEvidence.quote)[0]}
-                        <mark className="bg-amber-300 font-semibold px-1 rounded text-zinc-900">
-                          {highlightedEvidence.quote}
-                        </mark>
-                        {p.text.split(highlightedEvidence.quote)[1]}
-                      </span>
-                    ) : (
-                      p.text
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    {isSelected && onClearHighlight && (
+                      <div className="flex items-center justify-between gap-2 font-sans">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-extrabold text-amber-950">
+                          Đang soi từ MoonBot
+                        </span>
+                        <button
+                          type="button"
+                          onClick={onClearHighlight}
+                          className="text-[11px] font-bold text-amber-900 hover:underline cursor-pointer"
+                        >
+                          Ẩn
+                        </button>
+                      </div>
                     )}
-                  </p>
+                    <p className="leading-[1.8]">
+                      {isSelected ? renderHighlightedText(p.text, highlightedEvidence?.quote) : p.text}
+                    </p>
+                  </div>
                 </div>
               );
             })}
@@ -85,9 +112,9 @@ export function ReadingPassagePane({
       {/* Bottom Tabs for Passage Switch */}
       <div className="absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur-sm border-t border-zinc-200 p-2.5 flex gap-2 z-10 shadow-xs">
         {availablePassages.map((p, idx) => {
-          const passageQCount = p.question_groups.reduce((acc: number, g: any) => acc + g.questions.length, 0);
-          const passageAnswered = p.question_groups.flatMap((g: any) => g.questions)
-            .filter((q: any) => !!userAnswers[q.question_number]).length;
+          const passageQCount = p.question_groups.reduce((acc: number, g) => acc + g.questions.length, 0);
+          const passageAnswered = p.question_groups.flatMap((g) => g.questions)
+            .filter((q) => !!userAnswers[q.question_number]).length;
 
           return (
             <button

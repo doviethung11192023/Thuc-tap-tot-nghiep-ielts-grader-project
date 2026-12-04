@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   CheckCircle2,
@@ -16,12 +16,14 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import { useWritingAttemptSummary, WritingTaskSummary } from '@/hooks/useWritingAttemptSummary';
+import { SkillSummarySkeleton } from './SkillSummarySkeleton';
 import { WritingPromptChartCard } from '@/components/workspace/WritingPromptChartCard';
 import { DualEvaluationComparisonCard } from './DualEvaluationComparisonCard';
 import { requestPracticeExpertReview } from '@/services/expert';
 import { retryAiGrading } from '@/services/student-test-practice';
 import { useQueryClient } from '@tanstack/react-query';
 import { getEssayResults } from '@/services/essays';
+import { ESSAY_RESULT_KEY, REVIEW_STALE_TIME_MS } from '@/lib/attempt-query-keys';
 import { invalidatePracticeHistoryCache } from '@/services/practice-history-cache';
 import { toast } from "sonner";
 
@@ -74,16 +76,16 @@ export const WritingSummaryResult: React.FC<WritingSummaryResultProps> = ({
   returnUrl,
 }) => {
   const queryClient = useQueryClient();
-  const { data, error, reload } = useWritingAttemptSummary(attemptId);
-  const tasks = data?.tasks ?? [];
+  const { data, isLoading, error, reload } = useWritingAttemptSummary(attemptId);
+  const tasks = useMemo(() => data?.tasks ?? [], [data?.tasks]);
 
   useEffect(() => {
     tasks.forEach((t) => {
       if (t.essay_id && t.status === 'completed') {
         queryClient.prefetchQuery({
-          queryKey: ['essay-result', t.essay_id],
+          queryKey: ESSAY_RESULT_KEY(t.essay_id),
           queryFn: () => getEssayResults(t.essay_id),
-          staleTime: 60_000,
+          staleTime: REVIEW_STALE_TIME_MS,
         });
       }
     });
@@ -106,10 +108,15 @@ export const WritingSummaryResult: React.FC<WritingSummaryResultProps> = ({
   const [requestingExpert, setRequestingExpert] = useState(false);
   const [expertRequested, setExpertRequested] = useState(false);
   const [retryingAi, setRetryingAi] = useState(false);
+  const prevDoneRef = useRef<boolean | null>(null);
 
   useEffect(() => {
-    if (done) invalidatePracticeHistoryCache();
-  }, [done]);
+    if (!data) return;
+    if (prevDoneRef.current === false && done) {
+      invalidatePracticeHistoryCache();
+    }
+    prevDoneRef.current = done;
+  }, [data, done]);
 
   const handleRequestExpert = async () => {
     if (!attemptId) return;
@@ -160,6 +167,10 @@ export const WritingSummaryResult: React.FC<WritingSummaryResultProps> = ({
         </div>
       </div>
     );
+  }
+
+  if (attemptId && isLoading && !data) {
+    return <SkillSummarySkeleton skillTitle="Writing" />;
   }
 
   return (
@@ -349,7 +360,7 @@ export const WritingSummaryResult: React.FC<WritingSummaryResultProps> = ({
               minWords={t.min_words ?? MIN_WORDS[t.task]}
               wordCount={t.word_count}
               studentContent={t.content}
-              defaultOpen={true}
+              defaultOpen={t.word_count > 0}
             />
           ))}
         </section>

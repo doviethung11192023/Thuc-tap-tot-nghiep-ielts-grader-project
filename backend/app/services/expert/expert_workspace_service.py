@@ -9,8 +9,10 @@ from typing import Any
 
 from app.core.domain_errors import ForbiddenError, NotFoundError
 from app.db.supabase import db
+from app.services.expert.ai_prefill_sanitizer import sanitize_ai_technical_tokens
 from app.services.expert.dispatcher import start_expert_grading_draft
 from app.services.expert.expert_policy_config import get_completeness_rules
+from app.services.expert.speaking_workspace_enrichment import enrich_speaking_workspace, extract_change_reason
 from app.services.speaking.speaking_test_content import speaking_part_number
 from app.services.storage.r2_storage import r2_storage
 from app.services.writing.writing_test_content import chart_image_url
@@ -105,17 +107,23 @@ def _speaking_questions_payload(attempt_id: str) -> list[dict[str, Any]]:
     return sorted(audio_items, key=lambda x: (x["part_number"], x["order_no"]))
 
 
-def _build_content(attempt: dict) -> dict[str, Any]:
-    """Nội dung bài làm theo kỹ năng; kỹ năng khác Writing/Speaking trả dict rỗng như cũ."""
+def _build_content(attempt: dict, ai_eval_id: str | None) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """Nội dung bài làm theo kỹ năng; kèm speaking_ai_context cho Speaking."""
     content_data: dict[str, Any] = {}
+    speaking_ai_context: dict[str, Any] | None = None
     if attempt["skill"] == "writing":
         content_data["tasks"] = _writing_tasks_payload(attempt["id"])
     elif attempt["skill"] == "speaking":
-        content_data["questions"] = _speaking_questions_payload(attempt["id"])
-    return content_data
+        questions = _speaking_questions_payload(attempt["id"])
+        enriched, speaking_ai_context = enrich_speaking_workspace(db(), questions, ai_eval_id)
+        content_data["questions"] = enriched
+    return content_data, speaking_ai_context
 
 
-async def _load_evaluation_detail(evaluation: dict | None) -> tuple[list[dict], list[dict]]:
+async def _load_evaluation_detail(
+    evaluation: dict | None,
+    sanitize_comments: bool = False,
+) -> tuple[list[dict], list[dict]]:
     """Điểm 4 tiêu chí và chú thích của một evaluation (hai truy vấn chạy song song)."""
     if not evaluation:
         return [], []
@@ -133,13 +141,14 @@ async def _load_evaluation_detail(evaluation: dict | None) -> tuple[list[dict], 
     criteria: list[dict[str, Any]] = []
     for c in (crit_res.data or []):
         crit_info = c.get("criteria", {}) if isinstance(c.get("criteria"), dict) else {}
+        raw_comment = c.get("comment", "")
         criteria.append({
             "criterion_id": c["criterion_id"],
             "code": crit_info.get("code", ""),
             "name": crit_info.get("name", ""),
             "task_no": c.get("task_no", 1),
             "band": c["band"],
-            "comment": c.get("comment", ""),
+            "comment": sanitize_ai_technical_tokens(raw_comment) if sanitize_comments else raw_comment,
         })
     return criteria, ann_res.data or []
 
@@ -173,10 +182,12 @@ async def build_assignment_workspace(assignment_id: str, expert_id: str) -> dict
         ),
     )
     learner_target = learner_profile_res.data[0] if learner_profile_res.data else {}
-    content_data = await asyncio.to_thread(_build_content, attempt)
+    ai_eval = ai_eval_res.data[0] if ai_eval_res.data else None
+    content_data, speaking_ai_context = await asyncio.to_thread(
+        _build_content, attempt, ai_eval["id"] if ai_eval else None
+    )
 
     # Điểm AI (gợi ý đối chiếu)
-    ai_eval = ai_eval_res.data[0] if ai_eval_res.data else None
     ai_criteria, ai_annotations = await _load_evaluation_detail(ai_eval)
 
     # Tự tạo bản nháp của Expert nếu chưa có để mở phòng chấm là nộp được ngay
@@ -186,19 +197,23 @@ async def build_assignment_workspace(assignment_id: str, expert_id: str) -> dict
 
     expert_eval_res = await asyncio.to_thread(
         lambda: db().table("evaluations")
-        .select("id, overall_band, feedback, status")
+        .select("id, overall_band, feedback, status, detail_json")
         .eq("attempt_id", attempt_id)
         .eq("evaluator_type", "expert")
         .execute()
     )
     expert_eval = expert_eval_res.data[0] if expert_eval_res.data else None
-    expert_criteria, expert_annotations = await _load_evaluation_detail(expert_eval)
+    is_draft = bool(expert_eval and expert_eval.get("status") == "draft")
+    if is_draft and expert_eval and expert_eval.get("feedback"):
+        expert_eval["feedback"] = sanitize_ai_technical_tokens(expert_eval.get("feedback"))
+    expert_criteria, expert_annotations = await _load_evaluation_detail(expert_eval, sanitize_comments=is_draft)
 
     return {
         "assignment": assignment,
         "attempt": attempt,
         "learner_target": learner_target,
         "content": content_data,
+        "speaking_ai_context": speaking_ai_context,
         "criteria_definitions": all_criteria_res.data or [],
         "completeness_rules": get_completeness_rules(),
         "ai_evaluation": {
@@ -210,5 +225,7 @@ async def build_assignment_workspace(assignment_id: str, expert_id: str) -> dict
             "evaluation": expert_eval,
             "criteria": expert_criteria,
             "annotations": expert_annotations,
+            "detail_json": expert_eval.get("detail_json") if expert_eval else None,
+            "change_reason": extract_change_reason(assignment, expert_eval),
         },
     }

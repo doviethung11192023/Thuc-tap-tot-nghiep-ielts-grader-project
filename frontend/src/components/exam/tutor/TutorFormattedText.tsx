@@ -2,21 +2,23 @@
 
 import React from "react";
 import { MapPin } from "lucide-react";
+import { extractQuoteHint } from "@/lib/reading-paragraph-resolver";
 
-const PARA_TAG_REGEX = /(\*{0,2}\[(?:Đoạn|Paragraph)\s+([A-H1-9])\]\*{0,2})/gi;
+const PARA_TAG_REGEX = /(\*{0,2}\[(?:Đoạn|Paragraph)\s+([A-Z]|[1-9]\d?)\]\*{0,2})/gi;
 
 function renderFormattedLine(
   line: string,
   enableHighlight: boolean,
-  onHighlight?: (p: string) => void
+  onHighlight?: (p: string, quoteHint?: string) => void
 ) {
+  const quoteHint = enableHighlight ? extractQuoteHint(line) : "";
   const parts = line.split(PARA_TAG_REGEX);
   const nodes: React.ReactNode[] = [];
   for (let i = 0; i < parts.length; i++) {
     const seg = parts[i];
     if (!seg) continue;
     const cleanTag = seg.replace(/^\*+|\*+$/g, "");
-    if (/^\[(?:Đoạn|Paragraph)\s+[A-H1-9]\]$/i.test(cleanTag)) {
+    if (/^\[(?:Đoạn|Paragraph)\s+(?:[A-Z]|[1-9]\d?)\]$/i.test(cleanTag)) {
       const label = parts[i + 1]?.toUpperCase() || "A";
       i += 1;
       nodes.push(
@@ -24,7 +26,7 @@ function renderFormattedLine(
           <button
             key={`p-${i}`}
             type="button"
-            onClick={() => onHighlight(label)}
+            onClick={() => onHighlight(label, quoteHint || undefined)}
             className="inline-flex items-center gap-0.5 mx-0.5 px-1.5 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 text-[11px] font-bold transition-colors cursor-pointer align-baseline"
             title={`Highlight đoạn ${label}`}
           >
@@ -58,7 +60,7 @@ export function TutorFormattedText({
 }: {
   text: string;
   enableHighlight: boolean;
-  onHighlight?: (p: string) => void;
+  onHighlight?: (p: string, quoteHint?: string) => void;
 }) {
   return (
     <div className="space-y-1.5 text-[13px] leading-relaxed text-zinc-700">

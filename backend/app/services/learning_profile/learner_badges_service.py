@@ -1,6 +1,7 @@
 """Hệ thống Huy hiệu 3 Tầng x 3 Trụ cột (Streak, Mastery, Breakthrough) chuẩn BR-30 & FR-58."""
 from typing import Any
 
+from .baseline_service import is_verified_baseline
 from .gamification_config import get_gamification_config
 from .valid_study_day import MASTERY_MIN_QUESTIONS, count_mastered_lr_types, is_valid_study_attempt
 
@@ -100,9 +101,13 @@ def compute_learner_badges(
     ratio_scored = len(scored) / max(min_scored, 1)
     mg_cur, mg_tgt = (lr_high_cnt, min_types) if ratio_types >= ratio_scored else (len(scored), min_scored)
 
-    input_band = float(goal.get("input_band") or 4.0)
+    raw_input = goal.get("input_band")
     target_overall = float(goal.get("target_overall") or 6.5)
-    overall_delta = round(max(0.0, float(predicted_band) - input_band), 1) if (scored and predicted_band is not None) else 0.0
+    overall_delta = (
+        round(max(0.0, float(predicted_band) - float(raw_input)), 1)
+        if (scored and predicted_band is not None and raw_input is not None and float(raw_input) > 0 and is_verified_baseline(goal.get("baseline_source")))
+        else 0.0
+    )
     pb_delta = _max_skill_pb_delta(scored)
     delta_band = max(overall_delta, pb_delta)
 

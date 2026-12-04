@@ -17,6 +17,7 @@ interface TestFilterBarProps {
   status: ContentStatus | undefined;
   testSetId: string | undefined;
   difficulty?: string;
+  isPlacement?: boolean;
   allowedMode: AllowedMode | undefined;
   sortBy: string;
   search: string;
@@ -27,6 +28,7 @@ interface TestFilterBarProps {
   onStatusChange: (status: ContentStatus | undefined) => void;
   onTestSetChange: (testSetId: string | undefined) => void;
   onDifficultyChange?: (difficulty: string | undefined) => void;
+  onIsPlacementChange?: (val: boolean | undefined) => void;
   onModeChange: (mode: AllowedMode | undefined) => void;
   onSortChange: (sort: string) => void;
   onSearchChange: (val: string) => void;
@@ -39,6 +41,7 @@ export function TestFilterBar({
   status,
   testSetId,
   difficulty,
+  isPlacement,
   allowedMode,
   sortBy,
   search,
@@ -49,6 +52,7 @@ export function TestFilterBar({
   onStatusChange,
   onTestSetChange,
   onDifficultyChange,
+  onIsPlacementChange,
   onModeChange,
   onSortChange,
   onSearchChange,
@@ -102,7 +106,7 @@ export function TestFilterBar({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-zinc-100">
+      <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 pt-2 border-t border-zinc-100">
         <div>
           <label className="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1">Độ khó</label>
           <select value={difficulty || ""} onChange={(e) => onDifficultyChange?.(e.target.value || undefined)} className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-xl text-xs font-semibold text-zinc-800 bg-zinc-50 focus:bg-white focus:outline-none focus:border-[#932120]">
@@ -110,6 +114,19 @@ export function TestFilterBar({
             <option value="easy">Dễ (Easy)</option>
             <option value="medium">Vừa (Medium)</option>
             <option value="hard">Khó (Hard)</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1">Đầu vào Placement</label>
+          <select
+            value={isPlacement === undefined ? "" : isPlacement ? "true" : "false"}
+            onChange={(e) => onIsPlacementChange?.(e.target.value === "" ? undefined : e.target.value === "true")}
+            className="w-full px-2.5 py-1.5 border border-zinc-200 rounded-xl text-xs font-semibold text-zinc-800 bg-zinc-50 focus:bg-white focus:outline-none focus:border-[#932120]"
+          >
+            <option value="">Tất cả đề</option>
+            <option value="true">Chỉ đề Placement</option>
+            <option value="false">Đề thường</option>
           </select>
         </div>
 

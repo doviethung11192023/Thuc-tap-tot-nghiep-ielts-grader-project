@@ -204,3 +204,70 @@ def test_build_lr_sections_hides_transcript_during_exam(monkeypatch):
 
     detail_sections = build_lr_sections(fake_test, with_keys=True, answers={"q1": {"answer": "Alice", "is_correct": True}})
     assert detail_sections[0]["transcript"].startswith('{"transcripts":')
+
+
+def test_rt_bug_01_ielts_variants_and_strict_rules():
+    # Dates (max_words=2..3)
+    for variant in ("JULY 11TH", "11 July", "11th July", "Jul 11", "11/7", "11.7"):
+        assert is_correct(variant, ["July 11"], max_words=2), f"Failed date variant: {variant}"
+    assert not is_correct("11th of July", ["July 11"], max_words=2)
+    assert is_correct("27th February", ["27 February"], max_words=2)
+    assert is_correct("February 27", ["27 February"], max_words=2)
+
+    # Time: printed PM vs "every night"
+    ctx_pm = "Benefits: + free transport after {{7}} PM"
+    assert is_correct("10:00", ["10"], max_words=3, blank_context=ctx_pm)
+    assert is_correct("10.00", ["10"], max_words=3, blank_context=ctx_pm)
+    assert not is_correct("10 PM", ["10"], max_words=3, blank_context=ctx_pm)
+
+    ctx_night = "20. The dormitory closes at {{20}} every night."
+    for ok_time in ("11:30", "11:30 pm", "11.30 p.m."):
+        assert is_correct(ok_time, ["11.30"], max_words=2, blank_context=ctx_night), f"Failed time: {ok_time}"
+    assert not is_correct("11:30 am", ["11.30"], max_words=2, blank_context=ctx_night)
+
+    # Thousands vs decimal strictness
+    assert is_correct("3450", ["3,450"], max_words=2)
+    assert is_correct("3 450", ["3,450"], max_words=2)
+    assert is_correct("10000", ["10,000"], max_words=2)
+    assert not is_correct("3.450", ["3,450"], max_words=2)
+    assert not is_correct("89,99", ["89.99"], max_words=2)
+
+    # Number words vs digits + allow_numbers flag
+    assert is_correct("2", ["two"], allow_numbers=True)
+    assert is_correct("two", ["2"], allow_numbers=True)
+    assert not is_correct("32", ["thirty-two"], max_words=1, allow_numbers=False)
+    assert is_correct("32", ["thirty-two"], max_words=1, allow_numbers=True)
+    assert is_correct("2 and 10", ["2 and 10"], max_words=3, allow_numbers=False)  # key_has_digits guard
+
+    # UK-US spelling
+    assert is_correct("sports center", ["sports centre"], max_words=2)
+    assert is_correct("colour", ["color"], max_words=1)
+    assert is_correct("flavor", ["flavour"], max_words=1)
+    assert is_correct("sociopathic behavior", ["sociopathic behaviour"], max_words=2)
+    assert not is_correct("colur", ["colour"], max_words=1)
+
+    # Hyphenation + max_words
+    assert not is_correct("thirty two", ["thirty-two"], max_words=1)
+    assert is_correct("thirty two", ["thirty-two"], max_words=2)
+    assert is_correct("microarrays", ["micro-arrays"], max_words=1)
+    assert is_correct("Indo European", ["Indo-European"], max_words=2)
+
+    # Currency + printed prefix guard + internal comma + NFKC + zero-width
+    assert is_correct("$ 435", ["$435"], max_words=2)
+    assert is_correct("435 dollars", ["$435"], max_words=2)
+    assert not is_correct("$3,450", ["3,450"], max_words=2, blank_context="$ {{4}}")
+    assert not is_correct("3,450 dollars", ["3,450"], max_words=2, blank_context="$ {{4}}")
+    assert is_correct("rural impoverished", ["rural, impoverished"], max_words=3)
+    assert is_correct("\uff11\uff11\u200b", ["11"], max_words=1)
+
+    # Space-prefix 'A' without options + bidirectional TFNG without breaking 'F. Paragraph F'
+    assert is_correct("A", ["A Stephanie Jenouvrier"])
+    assert is_correct("Stephanie Jenouvrier", ["A Stephanie Jenouvrier"])
+    assert is_correct("A", ["A   Video Resource Centre"])
+    assert not is_correct("study", ["a study"])
+    assert is_correct("TRUE", ["T"])
+    assert is_correct("FALSE", ["F"])
+    assert is_correct("NOT-GIVEN", ["NOT GIVEN"])
+    assert is_correct("NOT GIVEN", ["NG"])
+    assert not is_correct("false", ["F", "Paragraph F"])
+

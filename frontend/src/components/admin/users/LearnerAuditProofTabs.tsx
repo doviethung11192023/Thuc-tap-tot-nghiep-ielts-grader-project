@@ -1,13 +1,57 @@
 "use client";
 
 import React from "react";
+import { getBaselineMeta } from "@/components/learning-profile/baseline-meta";
 
-export function Br12ProofTab({ br12 }: { br12: any }) {
+export function Br12ProofTab({
+  br12,
+  baselineProvenance,
+  placementSessions,
+}: {
+  br12: any;
+  baselineProvenance?: { input_band?: number | null; baseline_source?: string; baseline_verified_at?: string | null };
+  placementSessions?: any[];
+}) {
+  const bMeta = getBaselineMeta(baselineProvenance?.baseline_source);
   return (
     <div className="space-y-4">
+      {baselineProvenance && (
+        <div className="rounded-2xl bg-zinc-50 border border-zinc-200 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <span className="font-bold text-zinc-700">Nguồn gốc Baseline Đầu vào: </span>
+            <strong className="text-zinc-900 tabular-nums">
+              {baselineProvenance.input_band !== null && baselineProvenance.input_band !== undefined ? `Band ${Number(baselineProvenance.input_band).toFixed(1)}` : "Chưa đo"}
+            </strong>
+          </div>
+          <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${bMeta.badgeClass}`}>
+            {bMeta.label}
+          </span>
+        </div>
+      )}
       <div className="rounded-2xl bg-blue-50 border border-blue-200 p-4 text-xs sm:text-sm text-blue-950 font-semibold">
         Công thức Tổng (BR-02): <span className="font-mono font-black">{br12.overall_formula}</span>
       </div>
+      {placementSessions && placementSessions.length > 0 && (
+        <div className="border border-zinc-200 rounded-2xl overflow-hidden text-xs">
+          <div className="bg-zinc-50 px-3.5 py-2 font-black text-zinc-800 border-b border-zinc-200">Lịch sử Quick Placement Test ({placementSessions.length} phiên gần nhất)</div>
+          <table className="w-full text-left">
+            <thead className="bg-zinc-50/70 text-[11px] font-bold text-zinc-500">
+              <tr><th className="px-3 py-2">Trạng thái</th><th className="px-3 py-2">Listening</th><th className="px-3 py-2">Reading</th><th className="px-3 py-2">Overall</th><th className="px-3 py-2">IRT θ</th></tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {placementSessions.map((ps: any) => (
+                <tr key={ps.id}>
+                  <td className="px-3 py-2 font-bold">{ps.status}</td>
+                  <td className="px-3 py-2">{ps.listening_band ?? "-"} ({ps.listening_raw ?? 0}/{ps.listening_total ?? 0})</td>
+                  <td className="px-3 py-2">{ps.reading_band ?? "-"} ({ps.reading_raw ?? 0}/{ps.reading_total ?? 0})</td>
+                  <td className="px-3 py-2 font-black text-[#932120]">{ps.overall_band ?? "-"}</td>
+                  <td className="px-3 py-2 font-mono">{ps.irt_theta ?? "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {br12.skills.map((sk: any) => (
           <div key={sk.skill} className="rounded-2xl border border-zinc-200 bg-zinc-50/70 p-4 space-y-2.5 text-xs">

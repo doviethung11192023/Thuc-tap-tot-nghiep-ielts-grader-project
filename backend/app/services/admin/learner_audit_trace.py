@@ -59,8 +59,9 @@ def _build_br12_proof(
             formula = f"({' + '.join(f'{v:.1f}' for v in vals)}) / {len(vals)} = {sum(vals)/len(vals):.2f} → {d['current_band']:.1f}"
         else:
             used = []
-            rule = "Nhánh 3 (Chẩn đoán): Chưa có bài hợp lệ BR-28 → Neo theo Input Band cho Roadmap"
-            formula = f"Neo Input Band = {float(goal['input_band']):.1f}"
+            raw_inp = goal.get("input_band")
+            rule = "Nhánh 3 (Chẩn đoán): Chưa có bài hợp lệ BR-28 → Neo theo Baseline cho Roadmap"
+            formula = f"Neo Baseline = {float(raw_inp):.1f}" if raw_inp is not None else "Chưa đo (mặc định 4.0)"
 
         used_ids = {a["id"] for a in used}
         excluded = [
@@ -194,6 +195,22 @@ def get_learner_whitebox_audit(user_id: str) -> Dict[str, Any]:
         }
         for a in attempts[:25]
     ]
+    placement_history: List[Dict[str, Any]] = []
+    try:
+        placement_history = (
+            db()
+            .table("placement_sessions")
+            .select("id, status, listening_raw, listening_total, listening_band, reading_raw, reading_total, reading_band, overall_band, irt_theta, started_at, completed_at")
+            .eq("learner_id", user_id)
+            .order("started_at", desc=True)
+            .limit(5)
+            .execute()
+            .data
+            or []
+        )
+    except Exception:
+        placement_history = []
+
     payload = {
         "learner": prof[0],
         "overview_snapshot": {"goals": overview["goals"], "roadmap": overview["roadmap"], "monthly_scorecard": overview.get("monthly_scorecard")},
@@ -206,6 +223,12 @@ def get_learner_whitebox_audit(user_id: str) -> Dict[str, Any]:
             "daily_session_clusters": daily_sessions,
             "criterion_mastery": practice.get("criterion_mastery", {}),
             "raw_attempts_ledger": ledger,
+            "placement_sessions": placement_history,
+            "baseline_provenance": {
+                "input_band": goal.get("input_band"),
+                "baseline_source": goal.get("baseline_source", "unmeasured"),
+                "baseline_verified_at": goal.get("baseline_verified_at"),
+            },
         },
         "config_used": cfg,
     }

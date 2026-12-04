@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { BookOpen, CalendarClock, Headphones, Mic, PenTool } from "lucide-react";
+import { BookOpen, CalendarClock, Headphones, Info, Mic, PenTool } from "lucide-react";
 import type { CurrentBands, ExamCountdown, JourneySkill } from "@/types/learning-profile";
 
 const SKILLS: { key: JourneySkill; label: string; Icon: typeof BookOpen }[] = [
@@ -25,7 +25,21 @@ export function CurrentBandsRow({ bands, exam, onOpenGoalModal }: CurrentBandsRo
   return (
     <div className="bg-white rounded-2xl border border-zinc-200 p-4 sm:p-5 shadow-2xs space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-black text-zinc-900">Band hiện tại theo kỹ năng</h3>
+        <div>
+          <div className="flex items-center gap-1.5">
+            <h3 className="text-sm font-black text-zinc-900">Band hiện tại theo kỹ năng</h3>
+            <span
+              title="Tính theo chuẩn BR-12: ưu tiên 3 bài Thi thử (Mock) gần nhất, hoặc 5 bài Luyện tập đạt chuẩn gần nhất (khác với điểm trung bình toàn bộ lịch sử)."
+              aria-label="Giải thích công thức Band hiện tại BR-12"
+              className="text-zinc-400 hover:text-zinc-700 cursor-help inline-flex items-center"
+            >
+              <Info className="w-3.5 h-3.5" />
+            </span>
+          </div>
+          <p className="text-[11px] text-zinc-500 mt-0.5">
+            Ước lượng theo BR-12 (3 bài Thi thử hoặc 5 bài Luyện tập gần nhất, khác trung bình toàn bộ lịch sử)
+          </p>
+        </div>
         <div className="flex items-center gap-3 text-xs font-semibold">
           <span className="text-zinc-600">
             Overall:{" "}

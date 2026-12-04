@@ -109,7 +109,11 @@ def test_reference_flow_applies_ceilings_before_synthesis(monkeypatch):
     monkeypatch.setattr(t2, "get_prompt_manager", lambda: object())
     monkeypatch.setattr(t2, "SynthesisService", FakeSynthesis)
 
-    essay = " ".join(["Governments should fund public transport first."] * 9)    # 54 words
+    essay = (
+        "Urban congestion threatens daily productivity while exhaust fumes damage public health across rapidly expanding modern cities. "
+        "Express bus corridors combined with affordable commuter rail offer families reliable alternatives to private automobiles every morning. "
+        "Before widening highways again, municipal planners should evaluate long term environmental costs and redirect subsidies toward electric transit networks across districts."
+    )    # 54 words
     result = asyncio.run(t2.run_task2_reference_pipeline("Discuss both views.", essay))
     capped = seen["outputs"]
     assert (capped.ta.band, capped.cc.band, capped.lr.band, capped.gra.band) == (3.0, 3.5, 3.5, 3.5)

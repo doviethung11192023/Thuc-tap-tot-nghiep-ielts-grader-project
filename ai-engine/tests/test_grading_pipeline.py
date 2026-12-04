@@ -104,7 +104,17 @@ async def test_missing_reference_corpus_propagates_without_fallback(stubbed, mon
     assert "build" not in stubbed                      # no criterion agents as a fallback
 
 
-LONG_REPORT = ("The chart shows aid from six countries. " * 20).strip()     # 140 words, one paragraph, ends with "."
+LONG_REPORT = (
+    "Donor nations provided development grants across Africa and Asia between two thousand ten and twenty. "
+    "Education budgets expanded steadily after rural schools received solar panels, clean water pipes, and trained teachers. "
+    "Healthcare clinics treated millions of children against seasonal malaria while vaccine cold chains reached mountain villages. "
+    "Agricultural cooperatives introduced drought resistant seeds so smallholder farmers could double harvests despite erratic rainfall patterns. "
+    "Clean transport corridors connected coastal ports with inland markets, cutting freight transit delays by forty percent. "
+    "Solar microgrids powered evening workshops where local mechanics repaired irrigation pumps and cold storage equipment reliably. "
+    "Community libraries supplied digital textbooks alongside vocational courses for young women entering modern technical careers. "
+    "Coastal fisheries adopted sustainable quotas under municipal monitoring to rebuild marine stocks near southern harbors. "
+    "Municipal audit boards published transparent annual accounts detailing every infrastructure expenditure completed across provinces."
+)     # 140 words, one paragraph, ends with "."
 
 
 @pytest.mark.asyncio

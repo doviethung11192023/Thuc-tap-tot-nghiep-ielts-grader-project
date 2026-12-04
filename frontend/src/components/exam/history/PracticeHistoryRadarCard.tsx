@@ -11,17 +11,17 @@ interface PracticeHistoryRadarCardProps {
 }
 
 export function PracticeHistoryRadarCard({ radarData, overallScore }: PracticeHistoryRadarCardProps) {
-  const scoreMap: Record<string, number> = {};
+  const scoreMap: Record<string, { score: number; count?: number }> = {};
   for (const item of radarData) {
-    scoreMap[item.skill.toLowerCase()] = item.score;
+    scoreMap[item.skill.toLowerCase()] = { score: item.score, count: item.count };
   }
 
   const chartData = [
-    { skill: "Overall", score: overallScore },
-    { skill: "Listening", score: scoreMap["listening"] ?? 0 },
-    { skill: "Reading", score: scoreMap["reading"] ?? 0 },
-    { skill: "Speaking", score: scoreMap["speaking"] ?? 0 },
-    { skill: "Writing", score: scoreMap["writing"] ?? 0 },
+    { skill: "Overall", score: overallScore, count: scoreMap["overview"]?.count },
+    { skill: "Listening", score: scoreMap["listening"]?.score ?? 0, count: scoreMap["listening"]?.count },
+    { skill: "Reading", score: scoreMap["reading"]?.score ?? 0, count: scoreMap["reading"]?.count },
+    { skill: "Speaking", score: scoreMap["speaking"]?.score ?? 0, count: scoreMap["speaking"]?.count },
+    { skill: "Writing", score: scoreMap["writing"]?.score ?? 0, count: scoreMap["writing"]?.count },
   ];
 
   return (

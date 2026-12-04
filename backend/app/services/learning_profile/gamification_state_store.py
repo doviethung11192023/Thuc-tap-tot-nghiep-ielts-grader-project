@@ -10,6 +10,7 @@ from app.db.supabase import db
 from app.services.notifications.notification_service import create_notification
 
 from .common import get_from_cache, invalidate_user_profile_cache, set_to_cache
+from .equipped_badge_service import VALID_BADGE_IDS
 
 DEFAULT_GAMIFICATION_STATE: Dict[str, Any] = {
     "weekly_goal_days": 5,
@@ -17,6 +18,7 @@ DEFAULT_GAMIFICATION_STATE: Dict[str, Any] = {
     "repaired_dates": [],
     "last_repaired_at": None,
     "notified_badge_codes": [],
+    "equipped_badge_id": None,
     "last_freeze_notified_date": None,
     "last_reminder_sent_date": None,
 }
@@ -44,7 +46,7 @@ def get_gamification_state(user_id: str) -> Dict[str, Any]:
             .table("learner_gamification_state")
             .select(
                 "weekly_goal_days, reminder_enabled, repaired_dates, last_repaired_at, "
-                "notified_badge_codes, last_freeze_notified_date, last_reminder_sent_date"
+                "notified_badge_codes, equipped_badge_id, last_freeze_notified_date, last_reminder_sent_date"
             )
             .eq("user_id", user_id)
             .limit(1)
@@ -59,6 +61,7 @@ def get_gamification_state(user_id: str) -> Dict[str, Any]:
             "repaired_dates": [str(d)[:10] for d in (row.get("repaired_dates") or [])],
             "last_repaired_at": row.get("last_repaired_at"),
             "notified_badge_codes": [str(c) for c in (row.get("notified_badge_codes") or [])],
+            "equipped_badge_id": str(row["equipped_badge_id"]) if row.get("equipped_badge_id") else None,
             "last_freeze_notified_date": str(row["last_freeze_notified_date"])[:10]
             if row.get("last_freeze_notified_date")
             else None,
@@ -103,6 +106,13 @@ def update_study_plan(
     if not changes:
         raise InvalidRequestError("Không có trường kế hoạch học tập hợp lệ để cập nhật")
     return _upsert_state_fields(user_id, changes)
+
+
+def update_equipped_badge_id(user_id: str, badge_id: Optional[str]) -> Dict[str, Any]:
+    """Lưu mã huy hiệu học viên chọn ghim cạnh tên (hoặc 'none' để ẩn)."""
+    if badge_id is not None and badge_id != "none" and badge_id not in VALID_BADGE_IDS:
+        raise InvalidRequestError("Mã huy hiệu không hợp lệ")
+    return _upsert_state_fields(user_id, {"equipped_badge_id": badge_id})
 
 
 def persist_streak_repair(user_id: str, gap_dates: List[str], now_utc: datetime) -> Dict[str, Any]:

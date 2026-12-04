@@ -40,7 +40,21 @@ interface Props {
   rules?: ExpertCompletenessRules;
 }
 
-export function isWorkspaceReviewComplete(
+export function sanitizeAiTechnicalText(text?: string | null): string {
+  if (!text) return "";
+  let cleaned = String(text);
+  if (["none", "null", "todo"].includes(cleaned.trim().toLowerCase())) return "";
+  cleaned = cleaned
+    .replace(/['"]?channels_disagree['"]?/gi, "audio-transcript mismatch")
+    .replace(/word\s+confidence\s+score/gi, "recognition confidence level")
+    .replace(/['"]?audio_quality_low['"]?/gi, "low audio clarity")
+    .replace(/internal server error/gi, "system processing issue")
+    .replace(/traceback/gi, "diagnostic trace")
+    .replace(/exception:/gi, "processing note:");
+  return cleaned;
+}
+
+export function getIncompleteReviewChecksCount(
   skill: "writing" | "speaking",
   criteriaScores: CriterionScoreDetail[],
   annotations: WorkspaceAnnotation[],
@@ -49,7 +63,7 @@ export function isWorkspaceReviewComplete(
   overallBand?: number,
   aiOverallBand?: number | null,
   changeReason?: string,
-): boolean {
+): number {
   const minCrit = rules?.min_criteria_count ?? 4;
   const minCC = rules?.min_criterion_comment_chars ?? 20;
   const minFB = rules?.min_overall_feedback_chars ?? 50;
@@ -66,17 +80,45 @@ export function isWorkspaceReviewComplete(
     skill === "writing"
       ? annExempt || annotations.length >= minWAnn
       : annotations.length >= 1 || fbTrim.length >= Math.max(minFB, 100);
-
   const allTexts = [fbTrim, ...criteriaScores.map((c) => c.comment || "")];
   const qualityOk = allTexts.every((t) => findAiErrorStrings(t).length === 0 && !isGibberishInput(t));
-
   const dev =
     aiOverallBand !== undefined && aiOverallBand !== null && typeof overallBand === "number"
       ? Math.abs(overallBand - Number(aiOverallBand))
       : 0;
   const reasonOk = dev < 1.0 || (changeReason || "").trim().length >= minReason;
 
-  return fbTrim.length >= minFB && critOk && annOk && qualityOk && reasonOk;
+  let missing = 0;
+  if (!critOk) missing += 1;
+  if (fbTrim.length < minFB) missing += 1;
+  if (!annOk) missing += 1;
+  if (!qualityOk) missing += 1;
+  if (!reasonOk) missing += 1;
+  return missing;
+}
+
+export function isWorkspaceReviewComplete(
+  skill: "writing" | "speaking",
+  criteriaScores: CriterionScoreDetail[],
+  annotations: WorkspaceAnnotation[],
+  generalFeedback: string,
+  rules?: ExpertCompletenessRules,
+  overallBand?: number,
+  aiOverallBand?: number | null,
+  changeReason?: string,
+): boolean {
+  return (
+    getIncompleteReviewChecksCount(
+      skill,
+      criteriaScores,
+      annotations,
+      generalFeedback,
+      rules,
+      overallBand,
+      aiOverallBand,
+      changeReason,
+    ) === 0
+  );
 }
 
 export function ExpertCompletenessChecklist({

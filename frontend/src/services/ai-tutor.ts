@@ -9,6 +9,7 @@ export interface TutorPublicConfig {
   welcome_message_en: string;
   mascot_animation_enabled: boolean;
   mascot_speed: number;
+  mascot_url?: string | null;
   allow_answer_unlock: boolean;
   min_attempts_before_unlock: number;
   default_hint_tier?: number;

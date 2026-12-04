@@ -6,7 +6,7 @@ import {
   getLearningProfileTestPractice,
   updateLearningProfileGoals,
 } from "@/services/learning-profile";
-import { prefetchLearnerNextStep } from "@/hooks/useLearnerNextStep";
+import { invalidateLearnerNextStepCache, prefetchLearnerNextStep } from "@/hooks/useLearnerNextStep";
 import type {
   LearningProfileOverviewData,
   LearningProfileTestPracticeData,
@@ -15,6 +15,12 @@ import type {
 
 let cachedOverview: LearningProfileOverviewData | null = null;
 let cachedPractice: LearningProfileTestPracticeData | null = null;
+
+export function invalidateLearningProfileCache(): void {
+  cachedOverview = null;
+  cachedPractice = null;
+  invalidateLearnerNextStepCache();
+}
 
 export function useLearningProfile() {
   const [overview, setOverview] = useState<LearningProfileOverviewData | null>(() => cachedOverview);
@@ -27,6 +33,7 @@ export function useLearningProfile() {
     if (forceRefresh) {
       cachedOverview = null;
       cachedPractice = null;
+      invalidateLearnerNextStepCache();
     }
     if (!cachedOverview) setLoading(true);
     setError(null);
@@ -47,7 +54,9 @@ export function useLearningProfile() {
       await Promise.all([ovPromise, prPromise]);
     } catch (err: any) {
       console.warn("Lỗi tải Learning Profile:", err);
-      setError(err?.response?.data?.detail || "Không thể tải dữ liệu Learning Profile");
+      const fallbackMsg =
+        "Không thể làm mới dữ liệu do lỗi kết nối hoặc máy chủ. Số liệu bên dưới có thể chưa phải mới nhất.";
+      setError(!err?.response ? fallbackMsg : err?.response?.data?.detail || fallbackMsg);
     } finally {
       setLoading(false);
     }

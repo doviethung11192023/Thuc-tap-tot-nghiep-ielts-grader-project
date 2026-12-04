@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useCallback } from "react";
+import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { GripHorizontal, Sparkles } from "lucide-react";
 import { RobotMascotLottie } from "./RobotMascotLottie";
 import { useDraggablePosition } from "./useDraggablePosition";
+import { useResponsiveMascotScale } from "./useResponsiveMascotScale";
 
 interface TutorMascotLauncherProps {
   botName: string;
+  mascotSrc?: string | null;
   speed?: number;
   enabled?: boolean;
   statusTone?: "cyan" | "amber";
@@ -15,17 +17,42 @@ interface TutorMascotLauncherProps {
 
 export function TutorMascotLauncher({
   botName,
+  mascotSrc,
   speed = 0.95,
   enabled = true,
   statusTone = "cyan",
   onOpen,
 }: TutorMascotLauncherProps) {
-  const getDefaultPos = useCallback((vw: number, vh: number) => ({ x: vw - 146, y: vh - 138 }), []);
+  const scale = useResponsiveMascotScale();
+  const launcherRef = useRef<HTMLDivElement | null>(null);
+  const [size, setSize] = useState({ w: 180, h: 152 });
+
+  useLayoutEffect(() => {
+    const el = launcherRef.current;
+    if (!el) return;
+    const measure = () => {
+      const w = Math.ceil(el.offsetWidth);
+      const h = Math.ceil(el.offsetHeight);
+      if (w > 0 && h > 0) {
+        setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [botName, scale.mascotSize]);
+
+  const getDefaultPos = useCallback(
+    (vw: number, vh: number) => ({ x: vw - size.w - scale.margin, y: vh - size.h - scale.margin }),
+    [size.w, size.h, scale.margin]
+  );
   const { pos, dragging, dragHandlers, consumeWasDragged } = useDraggablePosition({
     storageKey: "moonbot_launcher_pos_v1",
-    width: 130,
-    height: 122,
-    margin: 12,
+    width: size.w,
+    height: size.h,
+    margin: scale.margin,
     getDefaultPos,
   });
 
@@ -36,6 +63,7 @@ export function TutorMascotLauncher({
 
   return (
     <div
+      ref={launcherRef}
       data-testid="ai-tutor-launcher"
       role="button"
       tabIndex={0}
@@ -49,11 +77,12 @@ export function TutorMascotLauncher({
               transform: `translate3d(${pos.x}px, ${pos.y}px, 0)${dragging ? " scale(1.05)" : ""}`,
               willChange: dragging ? "transform" : undefined,
             }
-          : { right: 20, bottom: 20 }
+          : { right: scale.margin, bottom: scale.margin }
       }
       onPointerDown={dragHandlers.onPointerDown}
       onPointerMove={dragHandlers.onPointerMove}
       onPointerUp={dragHandlers.onPointerUp}
+      onPointerCancel={dragHandlers.onPointerCancel}
       onClick={handleClick}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -70,7 +99,7 @@ export function TutorMascotLauncher({
         Hỏi mình nhé!
       </div>
 
-      <div className="relative flex items-center justify-center -mb-3">
+      <div className={`relative flex items-center justify-center ${scale.overlapClass}`}>
         <span
           aria-hidden="true"
           className="absolute inset-1 rounded-full bg-sky-400/35 blur-lg animate-tutor-halo pointer-events-none"
@@ -85,14 +114,17 @@ export function TutorMascotLauncher({
           }`}
         >
           <RobotMascotLottie
-            size={88}
+            src={mascotSrc}
+            size={scale.mascotSize}
             speed={Math.min(2.0, speed * 1.15)}
             enabled={enabled}
           />
         </div>
       </div>
 
-      <span className="relative z-10 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#932120] text-white text-xs font-extrabold shadow-[0_8px_20px_rgba(147,33,32,0.35)] border border-rose-300/50 group-hover:bg-[#7a1a19] transition-colors">
+      <span
+        className={`relative z-10 inline-flex items-center rounded-full bg-[#932120] text-white font-extrabold shadow-[0_8px_20px_rgba(147,33,32,0.35)] border border-rose-300/50 group-hover:bg-[#7a1a19] transition-colors whitespace-nowrap ${scale.pillClass}`}
+      >
         <span
           className={`w-2 h-2 rounded-full ${
             statusTone === "amber" ? "bg-amber-300" : "bg-cyan-300 animate-pulse"

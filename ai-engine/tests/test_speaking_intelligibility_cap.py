@@ -32,10 +32,16 @@ def test_note_tells_the_learner_why():
     assert "46% từ được nghe rõ" in note and "4.0" in note
 
 
-@pytest.mark.parametrize("quality, words", [
-    (AudioQuality(60.0, 50.0, -20.0, 0.0, 5.0), 300),       # noisy: the recording's fault
-    (AudioQuality(60.0, 50.0, -20.0, 0.05, 30.0), 300),     # clipped
-    (CLEAN, 10),                                             # too few words to judge
+@pytest.mark.parametrize("quality, accuracy, clear, words, expected_cap, expected_warning", [
+    (AudioQuality(60.0, 50.0, -20.0, 0.0, 5.0), 0.72, 0.80, 300, None, "low_audio_quality"),
+    (AudioQuality(60.0, 50.0, -20.0, 0.05, 30.0), 0.72, 0.80, 300, None, "low_audio_quality"),
+    (AudioQuality(60.0, 50.0, -20.0, 0.0, 5.0), 0.30, 0.20, 300, 6.0, "low_audio_quality"),
+    (AudioQuality(60.0, 50.0, -20.0, 0.05, 30.0), 0.30, 0.20, 300, 6.0, "low_audio_quality"),
+    (CLEAN, 0.30, 0.20, 10, None, None),
 ])
-def test_bad_or_thin_recording_gets_no_ceiling(quality, words):
-    assert measure_intelligibility(_comparison(0.3, 0.2, words), quality).max_band is None
+def test_bad_or_thin_recording_ceiling_and_warning(quality, accuracy, clear, words, expected_cap, expected_warning):
+    result = measure_intelligibility(_comparison(accuracy, clear, words), quality)
+    assert result.max_band == expected_cap
+    assert result.audio_quality_warning == expected_warning
+    if expected_warning:
+        assert result.note() is not None

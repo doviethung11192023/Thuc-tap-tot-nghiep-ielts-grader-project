@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { 
-  BookOpen, 
+  BookOpen,
   Users, 
   BarChart, 
   LogOut, 
@@ -17,6 +17,7 @@ import {
   ChevronLeft,
   ChevronRight
 } from "lucide-react";
+import { MoonLabLogo } from "@/components/brand/MoonLabLogo";
 
 interface AdminSidebarProps {
   isCollapsed: boolean;
@@ -50,21 +51,13 @@ export function AdminSidebar({
     <div className="flex flex-col h-full select-none">
       {/* Brand Header */}
       <div className={`p-5 flex items-center border-b border-white/10 ${isCollapsed ? "justify-center" : "justify-between"}`}>
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="bg-white/20 p-2 rounded-xl shrink-0 shadow-xs">
-            <BookOpen className="w-5 h-5 text-white" />
-          </div>
-          {!isCollapsed && (
-            <div className="truncate">
-              <div className="font-extrabold text-white tracking-wider text-base leading-tight truncate">
-                MoonLab IELTS
-              </div>
-              <div className="text-[10px] text-red-200 uppercase tracking-widest font-bold mt-0.5">
-                Admin Portal
-              </div>
-            </div>
-          )}
-        </div>
+        <MoonLabLogo
+          variant="on-crimson"
+          size="md"
+          subtitle="Admin Portal"
+          showWordmark={!isCollapsed}
+          className="min-w-0"
+        />
         
         {/* Mobile Close Button */}
         <button
@@ -77,7 +70,7 @@ export function AdminSidebar({
       </div>
 
       {/* Navigation Links */}
-      <nav className="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto">
+      <nav className="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto no-scrollbar">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);

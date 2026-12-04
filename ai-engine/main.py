@@ -59,6 +59,7 @@ from services.service_admin.service_health import record_load_failure  # noqa: E
 from settings.config import get_settings  # noqa: E402
 from services.writing.grading_pipeline import run_grading_pipeline, warm_up_nlp_tools  # noqa: E402,F401
 from services.tutor.router import router as tutor_router  # noqa: E402
+from services.guide.router import router as guide_router  # noqa: E402
 from services.speaking.phoneme_recognizer import load_model as load_phoneme_model  # noqa: E402
 from services.speaking.speech_transcriber import load_model as load_stt_model  # noqa: E402
 
@@ -111,6 +112,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(tutor_router)
+app.include_router(guide_router)
 
 
 def run_server():

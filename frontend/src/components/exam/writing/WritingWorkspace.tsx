@@ -7,8 +7,9 @@ import { useExamCountdown } from '@/hooks/useExamCountdown';
 import { mockWritingExamDataset } from "@/data/fallback/writing-exam";
 import { ExitConfirmModal } from '@/components/exam/shared/ExitConfirmModal';
 import { WritingPromptColumn, type WritingTaskItem } from '@/components/exam/writing/WritingPromptColumn';
-import { WritingIncompleteModal } from '@/components/exam/writing/WritingIncompleteModal';
+import { WritingIncompleteModal, type WritingTaskSummary } from '@/components/exam/writing/WritingIncompleteModal';
 import { WritingWorkspaceHeader } from '@/components/exam/writing/WritingWorkspaceHeader';
+import { useSuppressSiteGuide } from '@/stores/site-guide-store';
 
 export interface WritingExamDataInput {
   test_id: string;
@@ -25,7 +26,7 @@ interface WritingWorkspaceProps {
   returnUrl?: string;
   onAbandon?: () => Promise<unknown> | void;
   deadlineMs?: number | null;
-  onSubmit: (submissionText: string, task1Text?: string, task2Text?: string) => void;
+  onSubmit: (submissionText: string, task1Text?: string, task2Text?: string) => void | Promise<unknown>;
   /** Bài đã lưu trên server khi làm tiếp (FR-11). */
   initialEssays?: { "1"?: string; "2"?: string };
   /** Báo mỗi lần bài viết đổi để trang cha tự lưu lên server. */
@@ -46,6 +47,7 @@ export function WritingWorkspace({
   onEssaysChange,
   saveStatusLabel,
 }: WritingWorkspaceProps) {
+  useSuppressSiteGuide("exam-workspace");
   const router = useRouter();
   const activeDataset = testData || mockWritingExamDataset;
   const availableTasks: (1 | 2)[] = parts === '1' ? [1] : parts === '2' ? [2] : [1, 2];
@@ -53,6 +55,7 @@ export function WritingWorkspace({
   const [taskEssays, setTaskEssays] = useState<Record<1 | 2, string>>({ 1: '', 2: '' });
   const [isExitModalOpen, setIsExitModalOpen] = useState<boolean>(false);
   const [showIncompleteWarning, setShowIncompleteWarning] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Khôi phục bài đã lưu trên server cho task còn trống (mở lại trên máy bất kỳ)
   // Mốc ban đầu là undefined: bài đã lưu có sẵn ngay lúc mở (Mock tải đề sau khi có attempt) cũng được khôi phục
@@ -91,19 +94,34 @@ export function WritingWorkspace({
     router.push(returnUrl || '/test-practice');
   };
 
-  const doFinalSubmit = () => {
+  const doFinalSubmit = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     setShowIncompleteWarning(false);
-    onSubmit(taskEssays[2] || taskEssays[1] || '', taskEssays[1], taskEssays[2]);
+    try {
+      await onSubmit(taskEssays[2] || taskEssays[1] || '', taskEssays[1], taskEssays[2]);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
+  const taskSummaries: WritingTaskSummary[] = availableTasks.map((taskNum) => {
+    const trimmed = (taskEssays[taskNum] || '').trim();
+    const minWords =
+      (taskNum === 1 ? activeDataset.task1.min_words : activeDataset.task2.min_words) ||
+      (taskNum === 1 ? 150 : 250);
+    return {
+      taskNum,
+      wordCount: trimmed ? trimmed.split(/\s+/).length : 0,
+      charCount: trimmed.length,
+      minWords,
+    };
+  });
+
   const handleSubmitAll = () => {
-    if (mode === 'exam' && (!parts || parts === '1,2')) {
-      const hasTask1 = (taskEssays[1] || '').trim().length > 10;
-      const hasTask2 = (taskEssays[2] || '').trim().length > 10;
-      if (!hasTask1 || !hasTask2) {
-        setShowIncompleteWarning(true);
-        return;
-      }
+    if (taskSummaries.some((t) => t.wordCount === 0 || t.wordCount < t.minWords)) {
+      setShowIncompleteWarning(true);
+      return;
     }
     doFinalSubmit();
   };
@@ -157,8 +175,9 @@ export function WritingWorkspace({
       />
       <WritingIncompleteModal
         isOpen={showIncompleteWarning}
-        task1HasContent={(taskEssays[1] || '').trim().length > 10}
-        task2HasContent={(taskEssays[2] || '').trim().length > 10}
+        mode={mode}
+        tasks={taskSummaries}
+        isSubmitting={isSubmitting}
         onCancel={() => setShowIncompleteWarning(false)}
         onConfirm={doFinalSubmit}
       />

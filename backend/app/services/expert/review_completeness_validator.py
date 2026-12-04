@@ -78,11 +78,11 @@ def _compute_ai_diff(
             "unchanged_vs_ai": False,
         }
 
-    ai_crit_map = {(c.get("criterion_id"), int(c.get("task_no") or 1)): c for c in ai_criteria}
+    ai_crit_map = {(c.get("criterion_id"), int(c["task_no"]) if c.get("task_no") is not None else 1): c for c in ai_criteria}
     if ai_crit_map:
         crit_mod = 0
         for cs in criterion_scores:
-            key = (cs.get("criterion_id"), int(cs.get("task_no") or 1))
+            key = (cs.get("criterion_id"), int(cs["task_no"]) if cs.get("task_no") is not None else 1)
             ai_c = ai_crit_map.get(key)
             if not ai_c:
                 crit_mod += 1

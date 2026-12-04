@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Plus, Filter, Loader2, Layers } from "lucide-react";
 import { useSkillExercises } from "@/hooks/useSkillExercises";
 import { AdminExerciseTableRow } from "@/components/admin/tests/AdminExerciseTableRow";
+import { AdminTablePagination } from "@/components/admin/tests/AdminTablePagination";
 import type { SkillType } from "@/types/exam";
 
 const SKILLS = ["Reading", "Listening", "Writing", "Speaking"] as const;
@@ -16,11 +17,18 @@ interface AdminExerciseTypeManagerProps {
 export function AdminExerciseTypeManager({ onOpenCreateExercise }: AdminExerciseTypeManagerProps) {
   const [selectedSkill, setSelectedSkill] = useState<SkillName>("Reading");
   const [selectedQuestionType, setSelectedQuestionType] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(10);
 
-  const { typesSummary, exercises, total, loading, loadingTypes } = useSkillExercises(
+  const { typesSummary, exercises, filteredTotal, total, loading, loadingTypes } = useSkillExercises(
     selectedSkill,
-    selectedQuestionType
+    selectedQuestionType,
+    page,
+    pageSize
   );
+
+  const totalPages = Math.max(1, Math.ceil(filteredTotal / pageSize));
+  const safePage = Math.min(page, totalPages);
 
   const activeTypeName =
     typesSummary.find((t) => t.key === selectedQuestionType)?.name || selectedQuestionType;
@@ -38,6 +46,7 @@ export function AdminExerciseTypeManager({ onOpenCreateExercise }: AdminExercise
                 onClick={() => {
                   setSelectedSkill(s);
                   setSelectedQuestionType(null);
+                  setPage(1);
                 }}
                 className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
                   isSelected
@@ -67,7 +76,10 @@ export function AdminExerciseTypeManager({ onOpenCreateExercise }: AdminExercise
           </span>
           {selectedQuestionType && (
             <button
-              onClick={() => setSelectedQuestionType(null)}
+              onClick={() => {
+                setSelectedQuestionType(null);
+                setPage(1);
+              }}
               className="text-[#932120] hover:underline font-bold normal-case cursor-pointer"
             >
               Xóa lọc (Hiển thị tất cả {total} bài)
@@ -77,7 +89,10 @@ export function AdminExerciseTypeManager({ onOpenCreateExercise }: AdminExercise
 
         <div className="flex flex-wrap gap-2 pt-1">
           <button
-            onClick={() => setSelectedQuestionType(null)}
+            onClick={() => {
+              setSelectedQuestionType(null);
+              setPage(1);
+            }}
             className={`py-1.5 px-3 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
               selectedQuestionType === null
                 ? "bg-red-50/80 border-[#932120] text-[#932120] shadow-2xs"
@@ -97,7 +112,10 @@ export function AdminExerciseTypeManager({ onOpenCreateExercise }: AdminExercise
               return (
                 <button
                   key={t.key}
-                  onClick={() => setSelectedQuestionType(t.key)}
+                  onClick={() => {
+                    setSelectedQuestionType(t.key);
+                    setPage(1);
+                  }}
                   className={`py-1.5 px-3 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5 cursor-pointer ${
                     isActive
                       ? "bg-red-50/80 border-[#932120] text-[#932120] shadow-2xs"
@@ -123,7 +141,7 @@ export function AdminExerciseTypeManager({ onOpenCreateExercise }: AdminExercise
             <span className="font-bold text-zinc-900 text-sm">
               Danh Sách Bài Tập: {activeTypeName ? activeTypeName : `Tất cả bài tập ${selectedSkill}`}
             </span>
-            <span className="text-xs text-zinc-500">({exercises.length} bài)</span>
+            <span className="text-xs text-zinc-500">({filteredTotal} bài)</span>
           </div>
         </div>
 
@@ -159,6 +177,20 @@ export function AdminExerciseTypeManager({ onOpenCreateExercise }: AdminExercise
             </tbody>
           </table>
         </div>
+
+        {!loading && filteredTotal > 0 && (
+          <AdminTablePagination
+            page={safePage}
+            pageSize={pageSize}
+            total={filteredTotal}
+            unit="bài"
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
+        )}
       </div>
     </div>
   );

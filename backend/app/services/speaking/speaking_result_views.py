@@ -8,6 +8,7 @@ from typing import Any, Optional
 
 from app.db.supabase import db
 from app.services.storage.r2_storage import r2_storage
+from app.services.speaking.speaking_expert_merge import merge_expert_speaking_output
 from app.services.speaking.speaking_grading_service import CRITERION_CODES, load_answers
 from app.services.speaking.speaking_test_content import speaking_part, speaking_part_number
 
@@ -18,7 +19,7 @@ _CODE_ORDER = {code: index for index, code in enumerate(CRITERION_CODES.values()
 
 def _load_evaluations(attempt_id: str) -> tuple[Optional[dict[str, Any]], Optional[dict[str, Any]], Optional[dict[str, Any]]]:
     """Trả về (evaluation đang áp dụng, AI evaluation mới nhất, Expert evaluation chính thức nếu có)."""
-    rows = db().table("evaluations").select("id, evaluator_type, status, overall_band, is_official, feedback, created_at") \
+    rows = db().table("evaluations").select("id, evaluator_type, status, overall_band, is_official, feedback, detail_json, created_at") \
         .eq("attempt_id", attempt_id).order("created_at", desc=True).execute().data or []
     official = next((row for row in rows if row.get("is_official") and row.get("status") == "done"), None)
     ai_eval = next((row for row in rows if row.get("evaluator_type") == "ai" and row.get("status") == "done"), None)
@@ -104,8 +105,9 @@ def build_speaking_summary(attempt: dict[str, Any]) -> dict[str, Any]:
     title = db().table("tests").select("title").eq("id", attempt["test_id"]).execute().data
     evaluation, ai_eval, expert_eval = _load_evaluations(attempt["id"])
     done = bool(evaluation and evaluation["status"] == "done")
-    output = _run_output(attempt["id"], evaluation) if done else {}
     cur_criteria = _criteria(evaluation["id"]) if done else []
+    base_output = _run_output(attempt["id"], evaluation) if done else {}
+    output = merge_expert_speaking_output(base_output, evaluation, cur_criteria) if done else {}
     rev_status, rev_due_at = _review_request_meta(attempt["id"])
     ai_payload = (
         {
@@ -176,7 +178,7 @@ def _feedback_by_response(output: dict[str, Any]) -> dict[str, dict[str, list]]:
 def _annotations_by_response(evaluation_id: str) -> dict[str, list[dict[str, Any]]]:
     try:
         rows = db().table("annotations").select(
-            "id, response_id, type, category, title, original_text, corrected_text, explanation, start_ms, end_ms"
+            "id, response_id, type, category, title, original_text, corrected_text, explanation, start_pos, end_pos, start_ms, end_ms"
         ).eq("evaluation_id", evaluation_id).order("start_ms").execute().data or []
     except Exception:
         return {}
@@ -184,6 +186,8 @@ def _annotations_by_response(evaluation_id: str) -> dict[str, list[dict[str, Any
     for row in rows:
         if row.get("response_id"):
             grouped.setdefault(row["response_id"], []).append(row)
+    for rid in grouped:
+        grouped[rid].sort(key=lambda r: (0, r["start_ms"]) if r.get("start_ms") is not None else (1, r.get("start_pos") or 0))
     return grouped
 
 
@@ -196,7 +200,9 @@ def build_speaking_detail(attempt: dict[str, Any]) -> dict[str, Any]:
     metrics = _metrics_by_response(ids)
     evaluation = _current_evaluation(attempt["id"])
     done = bool(evaluation and evaluation["status"] == "done")
-    output = _run_output(attempt["id"], evaluation) if done else {}
+    cur_criteria = ((summary.get("speaking") or {}).get("criteria") or []) if done else []
+    base_output = _run_output(attempt["id"], evaluation) if done else {}
+    output = merge_expert_speaking_output(base_output, evaluation, cur_criteria) if done else {}
     ann_map = _annotations_by_response(evaluation["id"]) if done and evaluation else {}
     feedback = _feedback_by_response(output)      # lỗi, điểm mạnh, từ phát âm chưa rõ của AI (spec 007)
     empty = {"edits": [], "strengths": [], "pronunciation_hints": []}

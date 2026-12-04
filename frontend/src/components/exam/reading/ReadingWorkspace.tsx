@@ -11,6 +11,8 @@ import { GradingProgressOverlay } from '@/components/exam/shared/GradingProgress
 import { ReadingWorkspaceHeader } from '@/components/exam/reading/ReadingWorkspaceHeader';
 import { ReadingPassagePane } from '@/components/exam/reading/ReadingPassagePane';
 import { ReadingQuestionsPane } from '@/components/exam/reading/ReadingQuestionsPane';
+import { resolveTargetParagraphKey } from '@/lib/reading-paragraph-resolver';
+import { useSuppressSiteGuide } from '@/stores/site-guide-store';
 
 const PracticeAiTutorDrawer = dynamic(
   () => import('@/components/exam/tutor/PracticeAiTutorDrawer').then((m) => m.PracticeAiTutorDrawer),
@@ -36,6 +38,7 @@ interface ReadingWorkspaceProps {
 }
 
 export function ReadingWorkspace({ testData, mode, attemptId, attemptError, selectedParts, returnUrl, onAbandon, deadlineMs, onSubmit, initialAnswers, onAnswersChange }: ReadingWorkspaceProps) {
+  useSuppressSiteGuide("exam-workspace");
   const router = useRouter();
   const [activePassage, setActivePassage] = useState(0);
   const [fontSize, setFontSize] = useState<number>(17);
@@ -86,10 +89,45 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
     });
   });
 
-  const handleSelectEvidence = (paragraphId: string, quote: string) => {
-    setHighlightedEvidence({ paragraph: paragraphId, quote });
-    if (passageScrollRef.current) {
-      document.getElementById(`para-${paragraphId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const handleSelectEvidence = (paragraphId: string, quote: string, targetSectionNo?: number) => {
+    let targetIdx = activePassage;
+    if (typeof targetSectionNo === 'number') {
+      const foundIdx = availablePassages.findIndex((p) => p.passageNumber === targetSectionNo);
+      if (foundIdx !== -1) targetIdx = foundIdx;
+    }
+
+    let targetPassage = availablePassages[targetIdx] || currentPassage;
+    let resolved = resolveTargetParagraphKey(targetPassage?.passage?.paragraphs, paragraphId, quote);
+
+    // If quote exists and wasn't found in the inferred passage, check the other passages
+    if (quote && (!resolved || !resolved.matchedQuote)) {
+      for (let i = 0; i < availablePassages.length; i++) {
+        const candidate = resolveTargetParagraphKey(availablePassages[i]?.passage?.paragraphs, paragraphId, quote);
+        if (candidate?.matchedQuote) {
+          targetIdx = i;
+          targetPassage = availablePassages[i];
+          resolved = candidate;
+          break;
+        }
+      }
+    }
+
+    const resolvedKey = resolved?.key || paragraphId;
+    const resolvedQuote = resolved?.matchedQuote || quote;
+    const switchedPassage = targetIdx !== activePassage;
+
+    if (switchedPassage) {
+      setActivePassage(targetIdx);
+    }
+    setHighlightedEvidence({ paragraph: resolvedKey, quote: resolvedQuote });
+
+    const scrollToTarget = () => {
+      document.getElementById(`para-${resolvedKey}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    if (switchedPassage) {
+      setTimeout(scrollToTarget, 100);
+    } else {
+      window.requestAnimationFrame(scrollToTarget);
     }
   };
 
@@ -100,7 +138,7 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
   const handleQuestionPaletteClick = (qNumber: number) => {
     setFocusedQuestionNo(qNumber);
     const targetIdx = availablePassages.findIndex(p =>
-      p.question_groups.some((g: any) => g.questions.some((item: any) => item.question_number === qNumber))
+      p.question_groups.some((g) => g.questions.some((item) => item.question_number === qNumber))
     );
     if (targetIdx !== -1 && targetIdx !== activePassage) {
       setActivePassage(targetIdx);
@@ -161,6 +199,7 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
           fontSize={fontSize}
           highlightedEvidence={highlightedEvidence}
           userAnswers={userAnswers}
+          onClearHighlight={() => setHighlightedEvidence(null)}
           onPassageChange={(idx) => {
             setActivePassage(idx);
             setHighlightedEvidence(null);
@@ -190,7 +229,7 @@ export function ReadingWorkspace({ testData, mode, attemptId, attemptError, sele
             allowedSectionNos={availablePassages.map((p) => p.passageNumber)}
             focusedQuestionNo={focusedQuestionNo}
             userAnswers={userAnswers}
-            onHighlightParagraph={(para) => handleSelectEvidence(para, '')}
+            onHighlightParagraph={(para, quoteHint, secNo) => handleSelectEvidence(para, quoteHint || '', secNo)}
           />
         )}
       </div>

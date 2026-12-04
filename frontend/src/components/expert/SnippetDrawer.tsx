@@ -38,15 +38,19 @@ export default function SnippetDrawer({
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    if (isOpen) {
-      setSelectedCat(defaultCategory || "ALL");
-    }
-  }, [isOpen, defaultCategory]);
+    if (!isOpen) return;
+    setSelectedCat(defaultCategory || "ALL");
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, defaultCategory, onClose]);
 
   // Add Snippet form state
   const [showAddForm, setShowAddForm] = useState(false);
   const [newTitle, setNewTitle] = useState("");
-  const [newCategory, setNewCategory] = useState<any>("TR");
+  const [newCategory, setNewCategory] = useState<any>(skill === "speaking" ? "FC" : "TR");
   const [newContent, setNewContent] = useState("");
 
   if (!isOpen) return null;
@@ -128,8 +132,10 @@ export default function SnippetDrawer({
             <h2 className="text-sm font-bold text-zinc-900">Kho Nhận Xét Mẫu Cá Nhân</h2>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 text-zinc-400 hover:text-zinc-700 rounded-lg"
+            aria-label="Đóng kho nhận xét mẫu"
+            className="p-1.5 text-zinc-400 hover:text-zinc-700 rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

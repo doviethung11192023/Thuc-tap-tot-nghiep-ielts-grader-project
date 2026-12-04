@@ -14,7 +14,9 @@ from .common import (
     get_user_attempts,
     set_to_cache,
 )
+from .equipped_badge_service import VALID_BADGE_IDS, resolve_equipped_badge
 from .gamification_state_store import get_gamification_state, persist_streak_repair
+from .learner_badges_service import compute_learner_badges
 from .valid_study_day import load_attempt_quality_map
 
 
@@ -31,6 +33,24 @@ def get_streak_summary(user_id: str) -> Dict[str, Any]:
     quality_map = load_attempt_quality_map(user_id, attempts)
     daily_minutes = compute_daily_active_minutes(attempts, quality_map=quality_map)
     streak = compute_adaptive_streak(attempts, daily_minutes, goal, state=state, quality_map=quality_map)
+
+    overview_cached = get_from_cache(f"overview_v3_{user_id}")
+    stored_badge_id = state.get("equipped_badge_id")
+    if (
+        overview_cached
+        and isinstance(overview_cached.get("badges"), dict)
+        and "equipped_badge" in overview_cached["badges"]
+    ):
+        equipped_badge = overview_cached["badges"]["equipped_badge"]
+    elif stored_badge_id == "none":
+        equipped_badge = None
+    elif stored_badge_id in VALID_BADGE_IDS:
+        equipped_badge = resolve_equipped_badge(None, stored_badge_id)
+    elif state.get("notified_badge_codes"):
+        equipped_badge = resolve_equipped_badge(None, None, state.get("notified_badge_codes"))
+    else:
+        quick_badges = compute_learner_badges(attempts, streak, goal, predicted_band=None, quality_map=quality_map)
+        equipped_badge = resolve_equipped_badge(quick_badges, None)
 
     summary = {
         "current_streak": streak["current_streak"],
@@ -53,6 +73,7 @@ def get_streak_summary(user_id: str) -> Dict[str, Any]:
         "broken_streak_backup": streak["broken_streak_backup"],
         "repair_deadline_at": streak["repair_deadline_at"],
         "repair_progress": streak["repair_progress"],
+        "equipped_badge": equipped_badge,
     }
     set_to_cache(cache_key, summary, ttl_seconds=60)
     return summary

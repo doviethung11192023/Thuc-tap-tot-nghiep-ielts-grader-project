@@ -76,7 +76,7 @@ export const ScoreSidebar = React.memo(function ScoreSidebar({ result, activeCri
       </div>
 
       {/* Tab Content */}
-      <div className="flex-1 overflow-y-auto p-5" ref={scrollRef}>
+      <div className="flex-1 overflow-y-auto no-scrollbar p-5" ref={scrollRef}>
         {activeCriterion === "OVERALL" ? (
           <OverallTab result={result} />
         ) : activeCriterion === "KEYPOINTS" && result.key_point_check ? (
