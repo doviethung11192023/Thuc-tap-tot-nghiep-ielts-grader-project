@@ -3,12 +3,17 @@
 import React from 'react';
 import { BaseRendererProps, ReviewEvidenceAccordion } from './shared';
 import { Check, X } from 'lucide-react';
+import { FlagQuestionButton } from './FlagQuestionButton';
+import { HighlightableText } from '@/components/exam/annotations/HighlightableText';
+import { hasActiveTextSelection } from '@/components/exam/annotations/selection-range-helper';
 
 export const MultiSelectChoiceRenderer: React.FC<BaseRendererProps> = ({
   group,
   mode,
   userAnswers,
+  flaggedQuestions,
   onAnswerChange,
+  onToggleFlag,
 }) => {
   const isReview = mode === 'review';
   const qList = group.questions || [];
@@ -82,20 +87,51 @@ export const MultiSelectChoiceRenderer: React.FC<BaseRendererProps> = ({
   };
 
   const groupPrompt = qList[0]?.prompt || '';
+  const anyGroupFlagged = qNumbers.some((n) => Boolean(flaggedQuestions?.[n]));
+  const handleToggleGroupFlag = () => {
+    if (!onToggleFlag || qNumbers.length === 0) return;
+    const nextTarget = !anyGroupFlagged;
+    qNumbers.forEach((n) => {
+      if (Boolean(flaggedQuestions?.[n]) !== nextTarget) {
+        onToggleFlag(n);
+      }
+    });
+  };
 
   return (
-    <div className="space-y-4">
+    <div id={qNumbers[0] ? `reading-question-${qNumbers[0]}` : undefined} className="space-y-4">
       {/* Header Info */}
       <div className="p-4 rounded-xl border border-zinc-200 bg-zinc-50/70">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="px-2.5 py-1 bg-white border border-zinc-300 rounded-md text-xs font-bold text-zinc-700 shadow-2xs">
-            Câu {qNumbers.join(' & ')}
-          </span>
-          <span className="text-xs font-semibold text-[#932120] bg-red-50 px-2 py-0.5 rounded border border-red-100">
-            Chọn {maxSelect} đáp án (Đã chọn: {selectedKeys.length}/{maxSelect})
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2.5 py-1 bg-white border border-zinc-300 rounded-md text-xs font-bold text-zinc-700 shadow-2xs">
+              Câu {qNumbers.join(' & ')}
+            </span>
+            <span className="text-xs font-semibold text-[#932120] bg-red-50 px-2 py-0.5 rounded border border-red-100">
+              Chọn {maxSelect} đáp án (Đã chọn: {selectedKeys.length}/{maxSelect})
+            </span>
+          </div>
+          {!isReview && onToggleFlag && qNumbers.length > 0 && (
+            <FlagQuestionButton
+              label={qNumbers.join(' & ')}
+              isFlagged={anyGroupFlagged}
+              onClick={handleToggleGroupFlag}
+            />
+          )}
         </div>
-        {groupPrompt && <p className="text-sm font-medium text-zinc-900 mt-2">{groupPrompt}</p>}
+        {groupPrompt && (
+          <p className="text-sm font-medium text-zinc-900 mt-2">
+            {!isReview ? (
+              <HighlightableText
+                scopeId={`g:${group.group_id || qNumbers.join('-')}:prompt`}
+                scopeLabel={`Câu ${qNumbers.join(' & ')}`}
+                text={groupPrompt}
+              />
+            ) : (
+              groupPrompt
+            )}
+          </p>
+        )}
       </div>
 
       {/* Options Checkboxes */}
@@ -132,8 +168,21 @@ export const MultiSelectChoiceRenderer: React.FC<BaseRendererProps> = ({
           return (
             <div
               key={opt.key}
-              onClick={() => handleToggle(opt.key)}
-              className={itemStyle}
+              role="checkbox"
+              aria-checked={isSelected}
+              aria-disabled={isReview}
+              tabIndex={isReview ? -1 : 0}
+              onClick={() => {
+                if (hasActiveTextSelection()) return;
+                handleToggle(opt.key);
+              }}
+              onKeyDown={(e) => {
+                if (!isReview && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  handleToggle(opt.key);
+                }
+              }}
+              className={`${itemStyle} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#932120]/40`}
             >
               <div className={`border ${boxStyle}`}>
                 {isReview ? (
@@ -144,7 +193,17 @@ export const MultiSelectChoiceRenderer: React.FC<BaseRendererProps> = ({
               </div>
               <div className="text-sm flex-1">
                 <span className="font-bold mr-2 text-zinc-900">{opt.key}.</span>
-                <span className="text-zinc-800">{opt.text}</span>
+                <span className="text-zinc-800">
+                  {!isReview ? (
+                    <HighlightableText
+                      scopeId={`g:${group.group_id || qNumbers.join('-')}:opt:${opt.key}`}
+                      scopeLabel={`Câu ${qNumbers.join(' & ')} · ${opt.key}`}
+                      text={opt.text}
+                    />
+                  ) : (
+                    opt.text
+                  )}
+                </span>
               </div>
             </div>
           );

@@ -1,11 +1,16 @@
 import React from 'react';
 import { BaseRendererProps, ReviewEvidenceAccordion } from './shared';
+import { FlagQuestionButton } from './FlagQuestionButton';
+import { HighlightableText } from '@/components/exam/annotations/HighlightableText';
+import { hasActiveTextSelection } from '@/components/exam/annotations/selection-range-helper';
 
 export const SingleChoiceRenderer: React.FC<BaseRendererProps> = ({ 
   group, 
   mode, 
   userAnswers, 
+  flaggedQuestions,
   onAnswerChange, 
+  onToggleFlag,
   onSelectEvidence 
 }) => {
   const isTrueFalseType = group.question_type.includes('true_false') || group.question_type.includes('yes_no');
@@ -39,6 +44,7 @@ export const SingleChoiceRenderer: React.FC<BaseRendererProps> = ({
         return (
           <div 
             key={q.question_number} 
+            id={`reading-question-${q.question_number}`}
             className={containerClass}
             onClick={() => {
               if (mode === 'review' && q.evidence_paragraph && onSelectEvidence) {
@@ -46,12 +52,35 @@ export const SingleChoiceRenderer: React.FC<BaseRendererProps> = ({
               }
             }}
           >
-            <div className="flex gap-3">
-              <span className="font-semibold w-6 shrink-0 bg-zinc-100 h-6 flex items-center justify-center rounded-full text-sm text-zinc-700">
+            <div className="flex gap-3 items-start">
+              <span className="font-semibold w-6 shrink-0 bg-zinc-100 h-6 flex items-center justify-center rounded-full text-sm text-zinc-700 mt-0.5">
                 {q.question_number}
               </span>
-              <div className="flex-1">
-                {q.prompt && <p className="mb-3 text-zinc-800 font-medium">{q.prompt}</p>}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between gap-2 mb-3">
+                  <div className="flex-1 min-w-0">
+                    {q.prompt && (
+                      <p className="text-zinc-800 font-medium">
+                        {mode === 'exam' ? (
+                          <HighlightableText
+                            scopeId={`q:${q.question_number}:prompt`}
+                            scopeLabel={`Câu ${q.question_number}`}
+                            text={q.prompt}
+                          />
+                        ) : (
+                          q.prompt
+                        )}
+                      </p>
+                    )}
+                  </div>
+                  {mode === 'exam' && onToggleFlag && (
+                    <FlagQuestionButton
+                      label={String(q.question_number)}
+                      isFlagged={Boolean(flaggedQuestions?.[q.question_number])}
+                      onClick={() => onToggleFlag(q.question_number)}
+                    />
+                  )}
+                </div>
                 
                 <div className="space-y-2">
                   {questionOptions.map(opt => {
@@ -76,7 +105,15 @@ export const SingleChoiceRenderer: React.FC<BaseRendererProps> = ({
                     }
 
                     return (
-                      <label key={opt.key} className={radioClass}>
+                      <label
+                        key={opt.key}
+                        className={radioClass}
+                        onClick={(e) => {
+                          if (mode === 'exam' && hasActiveTextSelection()) {
+                            e.preventDefault();
+                          }
+                        }}
+                      >
                         <input
                           type="radio"
                           name={`q-${q.question_number}`}
@@ -88,7 +125,15 @@ export const SingleChoiceRenderer: React.FC<BaseRendererProps> = ({
                         />
                         <span className="text-sm">
                           {!isTrueFalseType && <span className="font-semibold mr-2">{opt.key}.</span>}
-                          {opt.text}
+                          {mode === 'exam' ? (
+                            <HighlightableText
+                              scopeId={`q:${q.question_number}:opt:${opt.key}`}
+                              scopeLabel={`Câu ${q.question_number} · ${opt.key}`}
+                              text={opt.text}
+                            />
+                          ) : (
+                            opt.text
+                          )}
                         </span>
                       </label>
                     );

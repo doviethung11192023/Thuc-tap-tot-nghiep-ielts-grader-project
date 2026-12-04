@@ -1,13 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { BaseRendererProps, ReviewEvidenceAccordion } from './shared';
 import { Check } from 'lucide-react';
-import { sanitizeHtml } from '@/lib/sanitize-html';
+import { FlagQuestionButton } from './FlagQuestionButton';
+import { HighlightableText } from '@/components/exam/annotations/HighlightableText';
+import { SanitizedHtmlHighlightable } from '@/components/exam/annotations/SanitizedHtmlHighlightable';
 
 export const InlineFillBlankRenderer: React.FC<BaseRendererProps> = ({
   group,
   mode,
   userAnswers,
+  flaggedQuestions,
   onAnswerChange,
+  onToggleFlag,
   onSelectEvidence
 }) => {
   const options = group.options_pool || [];
@@ -57,12 +61,13 @@ export const InlineFillBlankRenderer: React.FC<BaseRendererProps> = ({
             <button
               key={opt.key}
               type="button"
+              data-no-highlight="true"
               onClick={() => {
                 if (activeBlank && mode === 'exam' && onAnswerChange) {
                   onAnswerChange(activeBlank, opt.key);
                 }
               }}
-              className={`flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border text-xs md:text-sm transition-all text-left cursor-pointer ${
+              className={`flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border text-xs md:text-sm transition-all text-left cursor-pointer select-none ${
                 isUsed
                   ? 'bg-red-50/70 border-[#932120]/40 text-zinc-900 shadow-2xs'
                   : 'bg-white border-zinc-200 hover:border-[#932120] hover:bg-red-50/40'
@@ -102,7 +107,19 @@ export const InlineFillBlankRenderer: React.FC<BaseRendererProps> = ({
                 <span className="w-7 h-7 shrink-0 bg-white border border-zinc-200 flex items-center justify-center rounded-full text-xs text-[#932120] font-mono shadow-2xs font-bold">
                   {q.question_number}
                 </span>
-                {q.prompt && <span className="text-sm font-medium text-zinc-800">{q.prompt}</span>}
+                {q.prompt && (
+                  <span className="text-sm font-medium text-zinc-800 flex-1 min-w-[160px]">
+                    {!isReview ? (
+                      <HighlightableText
+                        scopeId={`q:${q.question_number}:prompt`}
+                        scopeLabel={`Câu ${q.question_number}`}
+                        text={q.prompt}
+                      />
+                    ) : (
+                      q.prompt
+                    )}
+                  </span>
+                )}
                 <input
                   type="text"
                   placeholder="Nhập câu trả lời..."
@@ -112,6 +129,13 @@ export const InlineFillBlankRenderer: React.FC<BaseRendererProps> = ({
                   disabled={isReview}
                   className={inputClass + " flex-1 min-w-[180px] max-w-sm"}
                 />
+                {!isReview && onToggleFlag && (
+                  <FlagQuestionButton
+                    label={String(q.question_number)}
+                    isFlagged={Boolean(flaggedQuestions?.[q.question_number])}
+                    onClick={() => onToggleFlag(q.question_number)}
+                  />
+                )}
               </div>
               {isReview && !isCorrect && q.correct_answers && q.correct_answers.length > 0 && (
                 <div className="text-xs font-semibold text-green-700 bg-green-50 px-3 py-1.5 rounded-lg border border-green-200 inline-block ml-10">
@@ -165,7 +189,17 @@ export const InlineFillBlankRenderer: React.FC<BaseRendererProps> = ({
 
           return (
             <span key={index} id={`reading-question-${qNumber}`} className={containerClass}>
-              <span className={badgeClass}>{qNumber}</span>
+              {!isReview && onToggleFlag ? (
+                <FlagQuestionButton
+                  variant="badge"
+                  label={String(qNumber)}
+                  isFlagged={Boolean(flaggedQuestions?.[qNumber])}
+                  onClick={() => onToggleFlag(qNumber)}
+                  baseBadgeClass={badgeClass}
+                />
+              ) : (
+                <span className={badgeClass}>{qNumber}</span>
+              )}
               <input
                 type="text"
                 value={answer}
@@ -183,7 +217,14 @@ export const InlineFillBlankRenderer: React.FC<BaseRendererProps> = ({
             </span>
           );
         }
-        return <span key={index} dangerouslySetInnerHTML={{ __html: sanitizeHtml(part) }} />;
+        return (
+          <SanitizedHtmlHighlightable
+            key={index}
+            scopePrefix={`t:${group.group_id || 'tpl'}:p${index}`}
+            scopeLabel={`Đoạn câu ${group.questions[0]?.question_number ?? ''}–${group.questions[group.questions.length - 1]?.question_number ?? ''}`}
+            html={part}
+          />
+        );
       })}
 
       {/* Review Panels for incorrect answers */}

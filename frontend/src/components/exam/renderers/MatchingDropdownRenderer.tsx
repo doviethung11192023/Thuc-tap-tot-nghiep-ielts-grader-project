@@ -2,12 +2,16 @@
 
 import React from 'react';
 import { BaseRendererProps, formatAnswerDisplay } from './shared';
+import { FlagQuestionButton } from './FlagQuestionButton';
+import { HighlightableText } from '@/components/exam/annotations/HighlightableText';
 
 export const MatchingDropdownRenderer: React.FC<BaseRendererProps> = ({
   group,
   mode,
   userAnswers,
+  flaggedQuestions,
   onAnswerChange,
+  onToggleFlag,
   onSelectEvidence,
 }) => {
   const isReview = mode === 'review';
@@ -28,7 +32,17 @@ export const MatchingDropdownRenderer: React.FC<BaseRendererProps> = ({
                 className="flex items-start gap-2 bg-white px-3 py-2 rounded-lg border border-zinc-200 text-sm"
               >
                 <span className="font-bold text-[#932120] shrink-0">{opt.key}.</span>
-                <span className="text-zinc-700">{opt.text}</span>
+                <span className="text-zinc-700">
+                  {!isReview ? (
+                    <HighlightableText
+                      scopeId={`g:${group.group_id || 'matching'}:opt:${opt.key}`}
+                      scopeLabel={`Mục ${opt.key}`}
+                      text={opt.text}
+                    />
+                  ) : (
+                    opt.text
+                  )}
+                </span>
               </div>
             ))}
           </div>
@@ -46,6 +60,7 @@ export const MatchingDropdownRenderer: React.FC<BaseRendererProps> = ({
           return (
             <div
               key={q.question_number}
+              id={`reading-question-${q.question_number}`}
               className={`p-4 rounded-xl border transition-all ${
                 isReview
                   ? isCorrect
@@ -55,14 +70,24 @@ export const MatchingDropdownRenderer: React.FC<BaseRendererProps> = ({
               }`}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <span className="w-8 h-8 rounded-full bg-zinc-100 text-zinc-700 font-bold flex items-center justify-center text-sm shrink-0">
                     {q.question_number}
                   </span>
-                  <span className="font-medium text-zinc-900">{q.prompt || `Question ${q.question_number}`}</span>
+                  <span className="font-medium text-zinc-900">
+                    {!isReview ? (
+                      <HighlightableText
+                        scopeId={`q:${q.question_number}:prompt`}
+                        scopeLabel={`Câu ${q.question_number}`}
+                        text={q.prompt || `Question ${q.question_number}`}
+                      />
+                    ) : (
+                      q.prompt || `Question ${q.question_number}`
+                    )}
+                  </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <select
                     disabled={isReview}
                     value={userAnswer}
@@ -82,6 +107,13 @@ export const MatchingDropdownRenderer: React.FC<BaseRendererProps> = ({
                       </option>
                     ))}
                   </select>
+                  {!isReview && onToggleFlag && (
+                    <FlagQuestionButton
+                      label={String(q.question_number)}
+                      isFlagged={Boolean(flaggedQuestions?.[q.question_number])}
+                      onClick={() => onToggleFlag(q.question_number)}
+                    />
+                  )}
                 </div>
               </div>
 

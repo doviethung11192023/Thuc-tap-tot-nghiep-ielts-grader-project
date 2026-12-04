@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Compass, Flag } from 'lucide-react';
+import { Compass } from 'lucide-react';
 import { QuestionGroupRenderer } from '@/components/exam/renderers/QuestionGroupRenderer';
 
 interface ListeningQuestionsPaneProps {
@@ -26,7 +26,7 @@ function hasAnswerValue(val: string | string[] | undefined): boolean {
   return typeof val === 'string' && val.trim().length > 0;
 }
 
-export function ListeningQuestionsPane({
+export const ListeningQuestionsPane = React.memo(function ListeningQuestionsPane({
   availableSections,
   activeSection,
   playingAudioSection,
@@ -87,8 +87,9 @@ export function ListeningQuestionsPane({
           <span className="flex items-center gap-1">
             <span className="w-2.5 h-2.5 rounded-full bg-[#932120]"></span> Đã trả lời
           </span>
-          <span className="flex items-center gap-1">
+          <span className="flex items-center gap-1" title="Bấm nút Xem lại hoặc số câu ở từng câu để đánh dấu">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Đánh dấu
+            <span className="hidden lg:inline text-[11px] text-zinc-400">(tại từng câu)</span>
           </span>
         </div>
       </div>
@@ -120,34 +121,6 @@ export function ListeningQuestionsPane({
               data-question-numbers={groupQNums.join(' ')}
               className="relative space-y-2.5"
             >
-              {onToggleFlag && groupQNums.length > 0 && (
-                <div className="flex flex-wrap items-center justify-end gap-1.5">
-                  <span className="text-[11px] font-medium text-zinc-500 mr-0.5 flex items-center gap-1">
-                    <Flag className="w-3 h-3 text-amber-500" />
-                    Đánh dấu xem lại:
-                  </span>
-                  {groupQNums.map((qNum) => {
-                    const isFlagged = !!flaggedQuestions[qNum];
-                    return (
-                      <button
-                        key={qNum}
-                        type="button"
-                        onClick={() => onToggleFlag(qNum)}
-                        aria-pressed={isFlagged}
-                        title={isFlagged ? `Bỏ đánh dấu câu ${qNum}` : `Đánh dấu câu ${qNum}`}
-                        className={`px-2 py-0.5 rounded-md text-[11px] font-bold border transition-all cursor-pointer ${
-                          isFlagged
-                            ? 'bg-amber-500 text-white border-amber-600 shadow-2xs'
-                            : 'bg-white text-zinc-600 border-zinc-200 hover:border-amber-400 hover:text-amber-700'
-                        }`}
-                      >
-                        {qNum}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
               {isMissingMapNotice && (
                 <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700">
                   <Compass className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
@@ -161,14 +134,16 @@ export function ListeningQuestionsPane({
                 group={group}
                 mode="exam"
                 userAnswers={userAnswers}
+                flaggedQuestions={flaggedQuestions}
                 onAnswerChange={onAnswerChange}
+                onToggleFlag={onToggleFlag}
               />
             </div>
           );
         })}
       </div>
 
-      {/* Bottom Question Palette */}
+      {/* Bottom Question Palette (4 trạng thái rõ ràng) */}
       <div className="bg-white border-t border-zinc-200 p-2.5 shrink-0 shadow-lg z-10">
         <div className="flex items-center justify-between mb-1.5">
           <span className="text-xs font-bold text-zinc-700 uppercase tracking-wider">
@@ -179,21 +154,28 @@ export function ListeningQuestionsPane({
           {allQuestions.map((q: any) => {
             const isAnswered = hasAnswerValue(userAnswers[q.question_number]);
             const isFlagged = !!flaggedQuestions[q.question_number];
+            const btnStyle = isAnswered && isFlagged
+              ? 'bg-[#932120] text-white shadow-xs ring-2 ring-amber-400'
+              : isFlagged
+                ? 'bg-amber-500 text-white shadow-xs ring-1 ring-amber-600'
+                : isAnswered
+                  ? 'bg-[#932120] text-white shadow-xs'
+                  : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 border border-zinc-200';
             return (
               <button
                 key={q.question_number}
                 type="button"
                 onClick={() => onQuestionClick(q.question_number)}
-                className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center transition-all cursor-pointer ${
-                  isFlagged
-                    ? 'bg-amber-500 text-white shadow-xs ring-1 ring-amber-600'
-                    : isAnswered
-                    ? 'bg-[#932120] text-white shadow-xs'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 border border-zinc-200'
-                }`}
-                title={`Câu ${q.question_number}${isFlagged ? ' (Đã đánh dấu)' : ''}`}
+                className={`relative w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center transition-all cursor-pointer ${btnStyle}`}
+                title={`Câu ${q.question_number}${isAnswered ? ' • Đã trả lời' : ''}${isFlagged ? ' • Đã đánh dấu' : ''}`}
               >
                 {q.question_number}
+                {isAnswered && isFlagged && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border border-white shadow-2xs"
+                  />
+                )}
               </button>
             );
           })}
@@ -201,4 +183,4 @@ export function ListeningQuestionsPane({
       </div>
     </div>
   );
-}
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { ArrowLeft, Send, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, Send, StickyNote, ZoomIn, ZoomOut } from 'lucide-react';
 import { ExamTabularTimer } from '@/components/exam/shared/ExamTabularTimer';
 
 interface ReadingWorkspaceHeaderProps {
@@ -11,6 +11,9 @@ interface ReadingWorkspaceHeaderProps {
   onFontSizeChange: (updater: (prev: number) => number) => void;
   timerSeconds: number;
   initialExamSeconds: number;
+  notesCount?: number;
+  isNotesOpen?: boolean;
+  onToggleNotes?: () => void;
   onExitClick: () => void;
   onSubmit: () => void;
 }
@@ -22,6 +25,9 @@ export function ReadingWorkspaceHeader({
   onFontSizeChange,
   timerSeconds,
   initialExamSeconds,
+  notesCount = 0,
+  isNotesOpen = false,
+  onToggleNotes,
   onExitClick,
   onSubmit,
 }: ReadingWorkspaceHeaderProps) {
@@ -67,6 +73,28 @@ export function ReadingWorkspaceHeader({
             <ZoomIn className="w-4 h-4" />
           </button>
         </div>
+
+        {onToggleNotes && (
+          <button
+            type="button"
+            onClick={onToggleNotes}
+            aria-pressed={isNotesOpen}
+            title="Mở bảng Highlight & Ghi chú"
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+              isNotesOpen
+                ? 'border-[#932120] bg-rose-50 text-[#932120]'
+                : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100'
+            }`}
+          >
+            <StickyNote className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden md:inline">Ghi chú</span>
+            {notesCount > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-[#932120] text-white text-[10px] font-extrabold tabular-nums">
+                {notesCount}
+              </span>
+            )}
+          </button>
+        )}
 
         {/* Active Timer Display (Lucian #100 Tabular) */}
         <ExamTabularTimer

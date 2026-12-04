@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { ReadingTestData } from '@/types/exam';
+import { HighlightableText } from '@/components/exam/annotations/HighlightableText';
 
 type AvailableReadingPassage = ReadingTestData['passages'][number] & { passageNumber?: number };
 
@@ -16,23 +17,7 @@ interface ReadingPassagePaneProps {
   passageScrollRef: React.RefObject<HTMLDivElement | null>;
 }
 
-function renderHighlightedText(text: string, quote?: string) {
-  const q = (quote || '').trim();
-  if (!q) return text;
-  const idx = text.toLowerCase().indexOf(q.toLowerCase());
-  if (idx === -1) return text;
-  return (
-    <>
-      {text.slice(0, idx)}
-      <mark className="bg-amber-300 font-semibold px-1 rounded text-zinc-900">
-        {text.slice(idx, idx + q.length)}
-      </mark>
-      {text.slice(idx + q.length)}
-    </>
-  );
-}
-
-export function ReadingPassagePane({
+export const ReadingPassagePane = React.memo(function ReadingPassagePane({
   availablePassages,
   activePassage,
   fontSize,
@@ -44,6 +29,7 @@ export function ReadingPassagePane({
 }: ReadingPassagePaneProps) {
   const currentPassage = availablePassages[activePassage] || availablePassages[0];
   if (!currentPassage) return null;
+  const passageNum = currentPassage.passageNumber || activePassage + 1;
 
   return (
     <div className="w-1/2 border-r border-[var(--ux-line)] bg-[var(--ux-surface)] flex flex-col h-full relative">
@@ -54,10 +40,14 @@ export function ReadingPassagePane({
         <div className="max-w-[70ch] mx-auto space-y-6">
           <div className="border-b border-[var(--ux-line)] pb-4 text-center">
             <span className="text-xs font-bold uppercase tracking-wider text-[#932120] bg-rose-50 px-3 py-1 rounded-full border border-rose-100">
-              Reading Passage {currentPassage.passageNumber || activePassage + 1}
+              Reading Passage {passageNum}
             </span>
             <h2 className="text-xl md:text-2xl font-bold text-[var(--ux-ink)] mt-3 font-serif leading-snug">
-              {currentPassage.passage.title}
+              <HighlightableText
+                scopeId={`p:${currentPassage.passage.id}:title`}
+                scopeLabel={`Passage ${passageNum} · Tiêu đề`}
+                text={currentPassage.passage.title}
+              />
             </h2>
           </div>
 
@@ -99,7 +89,12 @@ export function ReadingPassagePane({
                       </div>
                     )}
                     <p className="leading-[1.8]">
-                      {isSelected ? renderHighlightedText(p.text, highlightedEvidence?.quote) : p.text}
+                      <HighlightableText
+                        scopeId={`p:${currentPassage.passage.id}:${paraKey}`}
+                        scopeLabel={`Passage ${passageNum}${p.label ? ` [${p.label}]` : ''}`}
+                        text={p.text}
+                        evidenceQuote={isSelected ? highlightedEvidence?.quote : undefined}
+                      />
                     </p>
                   </div>
                 </div>
@@ -136,4 +131,4 @@ export function ReadingPassagePane({
       </div>
     </div>
   );
-}
+});

@@ -21,6 +21,8 @@ interface PracticeAiTutorDrawerProps {
   focusedQuestionNo?: number | null;
   userAnswers: Record<number, string | string[]>;
   onHighlightParagraph?: (paragraph: string, quoteHint?: string, sectionNo?: number) => void;
+  externalOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 const POPUP_W = 392;
@@ -36,8 +38,18 @@ export function PracticeAiTutorDrawer({
   focusedQuestionNo,
   userAnswers,
   onHighlightParagraph,
+  externalOpen,
+  onOpenChange,
 }: PracticeAiTutorDrawerProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = externalOpen !== undefined ? externalOpen : internalOpen;
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (externalOpen === undefined) setInternalOpen(next);
+      onOpenChange?.(next);
+    },
+    [externalOpen, onOpenChange]
+  );
   const [docked, setDocked] = useState(false);
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
