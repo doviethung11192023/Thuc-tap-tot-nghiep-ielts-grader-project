@@ -13,6 +13,10 @@ _local_stats: Dict[str, int] = {}
 _local_top_tests: Dict[str, Dict[str, Any]] = {}
 
 
+def _is_redis_usable(rc: Any) -> bool:
+    return rc is not None and type(rc).__name__ != "NullRedisCache"
+
+
 def _today_vn() -> str:
     return datetime.now(VN_TZ).strftime("%Y-%m-%d")
 
@@ -26,7 +30,7 @@ async def get_quota_status(redis_client: Any, user_id: str, hourly_limit: int) -
     key = f"tutor:quota:{user_id}:{_hour_bucket_utc()}"
     used = 0
     try:
-        if redis_client is not None:
+        if _is_redis_usable(redis_client):
             raw = await redis_client.get(key)
             used = int(raw or 0)
             return {"limit": hourly_limit, "used": used, "remaining": max(0, hourly_limit - used)}
@@ -44,7 +48,7 @@ async def consume_quota(redis_client: Any, user_id: str, hourly_limit: int) -> T
     """Trừ 1 lượt hỏi nếu còn hạn mức; trả (allowed, quota_dict)."""
     key = f"tutor:quota:{user_id}:{_hour_bucket_utc()}"
     try:
-        if redis_client is not None:
+        if _is_redis_usable(redis_client):
             used = int(await redis_client.incr(key))
             if used == 1:
                 await redis_client.expire(key, 3700)
@@ -68,7 +72,7 @@ async def acquire_stream_lock(redis_client: Any, user_id: str) -> bool:
     """Chặn học viên gửi nhiều luồng song song gây lãng phí token."""
     key = f"tutor:lock:{user_id}"
     try:
-        if redis_client is not None:
+        if _is_redis_usable(redis_client):
             return bool(await redis_client.set(key, "1", ex=35, nx=True))
     except Exception:
         pass
@@ -77,7 +81,7 @@ async def acquire_stream_lock(redis_client: Any, user_id: str) -> bool:
 
 async def release_stream_lock(redis_client: Any, user_id: str) -> None:
     try:
-        if redis_client is not None:
+        if _is_redis_usable(redis_client):
             await redis_client.delete(f"tutor:lock:{user_id}")
     except Exception:
         pass
@@ -94,7 +98,7 @@ async def record_tutor_stat(
     day = _today_vn()
     key = f"tutor:stats:{day}:{metric}"
     try:
-        if redis_client is not None:
+        if _is_redis_usable(redis_client):
             await redis_client.incr(key)
             await redis_client.expire(key, 172800)
             if metric == "turns" and test_id:

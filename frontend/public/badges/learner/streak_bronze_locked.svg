@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Khởi động Bền bỉ (Chưa mở khóa)">
+  <!-- MoonLab IELTS Minimalist Badge · streak_bronze · Khởi động Bền bỉ -->
+  <defs>
+    <linearGradient id="rim_streak_bronze_locked" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e4e4e7"/>
+      <stop offset="50%" stop-color="#d4d4d8"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="glyph_streak_bronze_locked" x1="40" y1="34" x2="88" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a1a1aa"/>
+      <stop offset="100%" stop-color="#a1a1aa"/>
+    </linearGradient>
+  </defs>
+  <!-- Frame: Circle Seal (Bronze / Cấp Đồng) -->
+  <g id="frame-bronze">
+    <circle cx="64" cy="64" r="54" fill="url(#rim_streak_bronze_locked)" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="5 4"/>
+    <circle cx="64" cy="64" r="43" fill="#f4f4f5"/>
+    <circle cx="64" cy="64" r="39" fill="none" stroke="#d4d4d8" stroke-width="1.5" opacity="0.85"/>
+    <circle cx="64" cy="112" r="3.2" fill="#a1a1aa"/>
+  </g>
+  <!-- Glyph: Single Spark Flame (Khởi động Bền bỉ — 3 ngày) -->
+  <g id="glyph-streak-bronze">
+    <path d="M 64 34 C 64 34 84 52 84 69 C 84 80.6 75 89 64 89 C 53 89 44 80.6 44 69 C 44 58 51 50 56 45 C 55 51 58 54 61 54 C 58 46 64 34 64 34 Z" fill="url(#glyph_streak_bronze_locked)"/>
+    <path d="M 64 58 C 64 58 72 65.5 72 72.5 C 72 77.2 68.4 81 64 81 C 59.6 81 56 77.2 56 72.5 C 56 65.5 64 58 64 58 Z" fill="#f4f4f5"/>
+  </g>
+</svg>

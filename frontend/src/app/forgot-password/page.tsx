@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, MailCheck } from 'lucide-react';
+import { MailCheck } from 'lucide-react';
+import { MoonLabLogo } from '@/components/brand/MoonLabLogo';
 import { supabase } from '@/lib/supabase';
 import { toast } from "sonner";
 
@@ -61,8 +62,8 @@ export default function ForgotPasswordPage() {
     <div className="min-h-screen bg-zinc-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans text-zinc-900">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center">
-          <div className="bg-[#932120] p-3 rounded-xl shadow-lg">
-            <BookOpen className="w-10 h-10 text-white" />
+          <div className="inline-flex rounded-2xl ring-4 ring-rose-100/80 shadow-lg">
+            <MoonLabLogo variant="mark-only" size="lg" />
           </div>
         </div>
         <h2 className="mt-6 text-center text-3xl font-extrabold text-zinc-900">

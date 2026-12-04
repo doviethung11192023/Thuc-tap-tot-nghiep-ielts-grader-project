@@ -104,6 +104,17 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  html,
+  body {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+  }
+
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   textarea,
   select {
@@ -158,6 +169,15 @@
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background-color: var(--ux-line-2);
   border-radius: 999px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @property --beam-angle {
@@ -360,4 +380,27 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+[data-tour] {
+  scroll-margin-top: 84px;
+}
+
+body[data-xray="on"] [data-tour] {
+  outline: 2px dashed #932120 !important;
+  outline-offset: 4px !important;
+  cursor: help !important;
+  position: relative;
+  background-image: linear-gradient(135deg, rgba(245, 158, 11, 0.05) 0%, rgba(147, 33, 32, 0.04) 100%);
+}
+
+body[data-xray="on"] [data-tour]:hover {
+  outline-color: #d97706 !important;
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.22) !important;
+}
+
+body[data-xray="on"] .spotlight-card,
+[data-guide-active="true"].spotlight-card,
+[data-guide-active="true"] .spotlight-card {
+  transform: none !important;
 }

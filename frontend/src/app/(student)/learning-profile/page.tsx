@@ -1,22 +1,47 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useLearningProfile } from '@/hooks/useLearningProfile';
 import { OverviewTab } from '@/components/learning-profile/OverviewTab';
 import { TestPracticeTab } from '@/components/learning-profile/TestPracticeTab';
 import { GoalSetterModal } from '@/components/learning-profile/GoalSetterModal';
-import { Target, TrendingUp, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Target, TrendingUp, RefreshCw } from 'lucide-react';
+
+function LearningProfileTabQuerySync({
+  onSync,
+}: {
+  onSync: (tab: 'overview' | 'test-practice') => void;
+}) {
+  const searchParams = useSearchParams();
+  const qTab = searchParams.get('tab');
+  useEffect(() => {
+    if (qTab === 'overview' || qTab === 'test-practice') {
+      onSync(qTab);
+    }
+  }, [qTab, onSync]);
+  return null;
+}
 
 export default function LearningProfilePage() {
   const { user } = useAuth();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<'overview' | 'test-practice'>('overview');
   const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
 
-  const { overview, practice, loading, savingGoal, saveGoals, refresh } = useLearningProfile();
+  const handleTabChange = (tab: 'overview' | 'test-practice') => {
+    setActiveTab(tab);
+    router.replace(`/learning-profile?tab=${tab}`, { scroll: false });
+  };
+
+  const { overview, practice, loading, savingGoal, error, saveGoals, refresh } = useLearningProfile();
 
   return (
     <div className="w-full space-y-6">
+      <Suspense fallback={null}>
+        <LearningProfileTabQuerySync onSync={setActiveTab} />
+      </Suspense>
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-zinc-200 pb-4 gap-3">
         <div>
           <h1 className="text-2xl font-black text-zinc-900 tracking-tight">Hồ Sơ Năng Lực Học Tập (Learning Profile)</h1>
@@ -32,10 +57,33 @@ export default function LearningProfilePage() {
           <span>Làm mới</span>
         </button>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3 shadow-2xs"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">Không thể làm mới dữ liệu</p>
+              <p className="text-xs text-amber-900/90 mt-0.5">{error}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={loading}
+            className="px-3 py-1.5 rounded-lg bg-[#932120] hover:bg-[#7a1a19] disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+          >
+            Thử lại
+          </button>
+        </div>
+      )}
       
       <div className="flex space-x-1.5 bg-zinc-100 p-1 rounded-xl w-fit border border-zinc-200">
         <button 
-          onClick={() => setActiveTab('overview')}
+          onClick={() => handleTabChange('overview')}
           className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'overview' ? 'bg-white text-[#932120] shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
           }`}
@@ -44,7 +92,7 @@ export default function LearningProfilePage() {
           Tổng quan năng lực
         </button>
         <button 
-          onClick={() => setActiveTab('test-practice')}
+          onClick={() => handleTabChange('test-practice')}
           className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'test-practice' ? 'bg-white text-[#932120] shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
           }`}

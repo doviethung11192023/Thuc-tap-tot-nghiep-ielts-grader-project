@@ -1,4 +1,5 @@
 import apiClient from "@/lib/api-client";
+import { invalidateLearningProfileCache } from "@/hooks/useLearningProfile";
 import { getLearningProfileOverview, getLearningProfileTestPractice } from "@/services/learning-profile";
 import type { SkillScore } from "@/types/learning-profile";
 
@@ -41,6 +42,7 @@ const CACHE_TTL_MS = 15 * 1000; // 15 giây để dữ liệu bài làm mới nh
 export function invalidatePracticeHistoryCache(): void {
   cachedSummary = null;
   lastFetchedTs = 0;
+  invalidateLearningProfileCache();
 }
 
 function formatMonthLabel(isoString: string): string {
@@ -114,7 +116,12 @@ export async function fetchPracticeHistoryData(force = false): Promise<PracticeH
     ]);
 
     const radar = overviewData?.radar_data?.length ? overviewData.radar_data : ZERO_RADAR;
-    const overall = overviewData?.dashboard_stats?.avg_band ?? 0;
+    const radarOverview = radar.find((item) => item.skill.toLowerCase() === "overview")?.score;
+    const overall =
+      overviewData?.current_bands?.overall ??
+      overviewData?.goals?.predicted_band ??
+      radarOverview ??
+      0;
     const rawItems = historyRes?.data?.data?.items || [];
     const timelineGroups = groupTimelineItems(rawItems);
 

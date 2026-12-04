@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Clock } from 'lucide-react';
+import { ArrowLeft, Clock, RotateCcw, Play } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { MockSpeakingExamDataset, SpeakingPartData } from "@/types/exam-speaking";
 import { useSpeakingRecorder, type RecordedAnswer } from '@/hooks/useSpeakingRecorder';
@@ -21,8 +21,9 @@ import { SpeakingVirtualRoomStage } from '@/components/exam/speaking/speaking-vi
 import { SpeakingAidsPanel } from '@/components/exam/speaking/speaking-aids-panel';
 import { SpeakingReviewScreen } from '@/components/exam/speaking/speaking-review-screen';
 import { ExitConfirmModal } from '@/components/exam/shared/ExitConfirmModal';
+import { useSuppressSiteGuide } from '@/stores/site-guide-store';
 
-type ViewPhase = 'intro' | 'consent' | 'mic_check' | 'guideline' | 'testing' | 'review';
+type ViewPhase = 'intro' | 'consent' | 'mic_check' | 'resume_choice' | 'guideline' | 'testing' | 'review';
 type PartNumber = 1 | 2 | 3;
 
 interface SpeakingWorkspaceProps {
@@ -34,6 +35,8 @@ interface SpeakingWorkspaceProps {
   submitError?: string | null;
   /** Thi thử (exam): gọi khi Learner thoát giữa chừng để backend ghi nhận abandoned. */
   onAbandon?: () => Promise<unknown> | void;
+  /** Luyện tập (practice): xoá attempt dở để bắt đầu lượt mới từ Câu 1. */
+  onRestartFresh?: () => Promise<unknown> | void;
   onSubmit: () => Promise<void>;
 }
 
@@ -48,8 +51,9 @@ function introDismissed(): boolean {
 }
 
 export function SpeakingWorkspace({
-  testData: exam, attemptId, mode = 'exam', deadlineMs, returnUrl, submitError, onAbandon, onSubmit,
+  testData: exam, attemptId, mode = 'exam', deadlineMs, returnUrl, submitError, onAbandon, onRestartFresh, onSubmit,
 }: SpeakingWorkspaceProps) {
+  useSuppressSiteGuide("exam-workspace");
   const router = useRouter();
   const isMock = mode === 'exam';
   const parts = exam.parts;
@@ -61,6 +65,8 @@ export function SpeakingWorkspace({
   const [isExitModalOpen, setIsExitModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [micLost, setMicLost] = useState(false);
+  const [waitingAnswers, setWaitingAnswers] = useState(false);
+  const [restartingFresh, setRestartingFresh] = useState(false);
   const [remainingMs, setRemainingMs] = useState<number | null>(null);
   const submittedRef = useRef(false);
   const seenPartsRef = useRef<Set<PartNumber>>(new Set());
@@ -179,9 +185,49 @@ export function SpeakingWorkspace({
     if (introDismissed()) void handleIntroDone();
   }, [handleIntroDone]);
 
+  const proceedAfterMic = useCallback(() => {
+    if (isMock) {
+      goToFirstUnanswered();
+      return;
+    }
+    const hasSavedAnswers = allQuestions.some(({ question }) => !!answers[question.id]);
+    if (hasSavedAnswers) {
+      setViewPhase('resume_choice');
+    } else {
+      enterPart(parts[0]?.part_number ?? 1, 0);
+    }
+  }, [allQuestions, answers, enterPart, goToFirstUnanswered, isMock, parts]);
+
   const handleMicPassed = () => {
     void requestMic();
-    goToFirstUnanswered();
+    if (!isMock && !uploads.loaded) {
+      setWaitingAnswers(true);
+      return;
+    }
+    proceedAfterMic();
+  };
+
+  useEffect(() => {
+    if (!waitingAnswers || !uploads.loaded) return;
+    const t = window.setTimeout(() => {
+      setWaitingAnswers(false);
+      proceedAfterMic();
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [waitingAnswers, uploads.loaded, proceedAfterMic]);
+
+  const handleRestartFreshClick = async () => {
+    if (restartingFresh) return;
+    if (!onRestartFresh) {
+      enterPart(parts[0]?.part_number ?? 1, 0);
+      return;
+    }
+    try {
+      setRestartingFresh(true);
+      await onRestartFresh();
+    } finally {
+      setRestartingFresh(false);
+    }
   };
 
   const handleSelectQuestion = (partNumber: PartNumber, index: number) => {
@@ -227,7 +273,7 @@ export function SpeakingWorkspace({
   };
 
   return (
-    <div className="h-dvh w-full overflow-y-auto bg-slate-950 text-slate-100 flex flex-col justify-between">
+    <div className="h-dvh w-full overflow-y-auto no-scrollbar bg-slate-950 text-slate-100 flex flex-col justify-between">
       <SpeakingIntroModal
         isOpen={viewPhase === 'intro' && !introDismissed()}
         onClose={handleExit}
@@ -238,7 +284,7 @@ export function SpeakingWorkspace({
         <SpeakingConsentGate onAccepted={() => setViewPhase('mic_check')} onDecline={handleExit} />
       )}
 
-      {viewPhase === 'mic_check' && (
+      {viewPhase === 'mic_check' && !waitingAnswers && (
         <SpeakingMicCheck
           micError={recorder.micError}
           requestMic={recorder.requestMic}
@@ -249,6 +295,52 @@ export function SpeakingWorkspace({
           onSkip={handleMicPassed}
           onPassed={handleMicPassed}
         />
+      )}
+
+      {waitingAnswers && (
+        <div className="flex-1 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl px-6 py-5 text-sm font-semibold text-slate-200 shadow-xl">
+            Đang kiểm tra dữ liệu bài luyện trước đó...
+          </div>
+        </div>
+      )}
+
+      {viewPhase === 'resume_choice' && (
+        <div className="flex-1 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-slate-900 text-slate-100 border border-slate-700 rounded-3xl shadow-2xl p-6 space-y-5">
+            <div className="space-y-1.5 text-center">
+              <span className="inline-flex px-3 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                Bài luyện tập trước đó đang dở
+              </span>
+              <h2 className="text-lg font-bold text-white pt-1">
+                Bạn muốn làm tiếp hay bắt đầu lại?
+              </h2>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                Hệ thống tìm thấy <strong className="text-white">{answeredCount}/{allQuestions.length} câu</strong> đã ghi âm từ lượt luyện tập trước của đề này.
+              </p>
+            </div>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                disabled={restartingFresh}
+                onClick={() => void handleRestartFreshClick()}
+                className="w-full py-3 px-4 bg-[#932120] hover:bg-[#7a1a19] disabled:opacity-60 text-white font-bold rounded-2xl text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <RotateCcw className={`w-4 h-4 ${restartingFresh ? 'animate-spin' : ''}`} />
+                {restartingFresh ? 'Đang tạo lượt mới...' : 'Làm mới từ Part 1 · Câu 1'}
+              </button>
+              <button
+                type="button"
+                disabled={restartingFresh}
+                onClick={goToFirstUnanswered}
+                className="w-full py-3 px-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold rounded-2xl text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <Play className="w-4 h-4 text-emerald-400" />
+                Tiếp tục từ câu chưa làm
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {viewPhase === 'guideline' && activePartData && (

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Toàn diện 4 Kỹ năng (Đồng)">
+  <!-- MoonLab IELTS Minimalist Badge · mastery_bronze · Toàn diện 4 Kỹ năng -->
+  <defs>
+    <linearGradient id="rim_mastery_bronze" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e6a26d"/>
+      <stop offset="50%" stop-color="#c27138"/>
+      <stop offset="100%" stop-color="#8c4a1c"/>
+    </linearGradient>
+    <linearGradient id="glyph_mastery_bronze" x1="40" y1="34" x2="88" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8f3f14"/>
+      <stop offset="100%" stop-color="#c76b2c"/>
+    </linearGradient>
+  </defs>
+  <!-- Frame: Circle Seal (Bronze / Cấp Đồng) -->
+  <g id="frame-bronze">
+    <circle cx="64" cy="64" r="54" fill="url(#rim_mastery_bronze)" stroke="#7c3a14" stroke-width="2.5"/>
+    <circle cx="64" cy="64" r="43" fill="#fff8f2"/>
+    <circle cx="64" cy="64" r="39" fill="none" stroke="#dfa070" stroke-width="1.5" opacity="0.85"/>
+    <circle cx="64" cy="112" r="3.2" fill="#fff7ed"/>
+  </g>
+  <!-- Glyph: 4-Skill Quadrants (Toàn diện 4 Kỹ năng L/R/W/S) -->
+  <g id="glyph-mastery-bronze">
+    <rect x="40" y="40" width="21" height="21" rx="6" fill="url(#glyph_mastery_bronze)"/>
+    <rect x="67" y="40" width="21" height="21" rx="6" fill="url(#glyph_mastery_bronze)" opacity="0.82"/>
+    <rect x="40" y="67" width="21" height="21" rx="6" fill="url(#glyph_mastery_bronze)" opacity="0.82"/>
+    <rect x="67" y="67" width="21" height="21" rx="6" fill="url(#glyph_mastery_bronze)"/>
+    <circle cx="64" cy="64" r="9.5" fill="#fff8f2"/>
+    <circle cx="64" cy="64" r="4.5" fill="url(#glyph_mastery_bronze)"/>
+  </g>
+</svg>

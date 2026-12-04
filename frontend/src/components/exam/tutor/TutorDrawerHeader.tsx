@@ -10,6 +10,7 @@ interface TutorDrawerHeaderProps {
   skill: "listening" | "reading";
   quota: TutorQuota;
   language: "vi" | "en";
+  mascotSrc?: string | null;
   mascotEnabled: boolean;
   mascotSpeed: number;
   docked: boolean;
@@ -43,6 +44,7 @@ export function TutorDrawerHeader({
   skill,
   quota,
   language,
+  mascotSrc,
   mascotEnabled,
   mascotSpeed,
   docked,
@@ -117,7 +119,7 @@ export function TutorDrawerHeader({
           {!docked && <GripVertical className="w-4 h-4 text-zinc-400 shrink-0" />}
           <div className="relative shrink-0">
             <span className="absolute inset-0 rounded-full bg-sky-300/30 blur-sm pointer-events-none" />
-            <RobotMascotLottie size={42} speed={Math.min(2.0, mascotSpeed * 1.1)} enabled={mascotEnabled} />
+            <RobotMascotLottie src={mascotSrc} size={42} speed={Math.min(2.0, mascotSpeed * 1.1)} enabled={mascotEnabled} />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">

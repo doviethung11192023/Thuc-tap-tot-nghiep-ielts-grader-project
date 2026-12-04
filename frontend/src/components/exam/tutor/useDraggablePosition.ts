@@ -21,6 +21,13 @@ function clamp(val: number, min: number, max: number) {
   return Math.max(min, Math.min(max, val));
 }
 
+function getViewportSize() {
+  return {
+    vw: document.documentElement.clientWidth || window.innerWidth,
+    vh: document.documentElement.clientHeight || window.innerHeight,
+  };
+}
+
 export function useDraggablePosition({
   storageKey,
   width,
@@ -43,8 +50,9 @@ export function useDraggablePosition({
   const clampToViewport = useCallback(
     (p: Point): Point => {
       if (typeof window === "undefined") return p;
-      const maxX = Math.max(margin, window.innerWidth - width - margin);
-      const maxY = Math.max(margin, window.innerHeight - height - margin);
+      const { vw, vh } = getViewportSize();
+      const maxX = Math.max(margin, vw - width - margin);
+      const maxY = Math.max(margin, vh - height - margin);
       return { x: clamp(p.x, margin, maxX), y: clamp(p.y, margin, maxY) };
     },
     [width, height, margin]
@@ -52,7 +60,8 @@ export function useDraggablePosition({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    let initial = getDefaultPos(window.innerWidth, window.innerHeight);
+    const { vw, vh } = getViewportSize();
+    let initial = getDefaultPos(vw, vh);
     try {
       const saved = sessionStorage.getItem(storageKey);
       if (saved) {
@@ -69,7 +78,8 @@ export function useDraggablePosition({
     });
 
     const onResize = () => {
-      setPos((prev) => (prev ? clampToViewport(prev) : clampToViewport(getDefaultPos(window.innerWidth, window.innerHeight))));
+      const next = getViewportSize();
+      setPos((prev) => (prev ? clampToViewport(prev) : clampToViewport(getDefaultPos(next.vw, next.vh))));
     };
     window.addEventListener("resize", onResize);
     return () => {
@@ -82,8 +92,10 @@ export function useDraggablePosition({
     (e: React.PointerEvent<HTMLElement>) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest("button, select, input, textarea, a")) return;
-      const current = pos || clampToViewport(getDefaultPos(window.innerWidth, window.innerHeight));
+      const interactive = target?.closest("button, select, input, textarea, a");
+      if (interactive && interactive !== e.currentTarget) return;
+      const { vw, vh } = getViewportSize();
+      const current = pos || clampToViewport(getDefaultPos(vw, vh));
       dragStateRef.current = {
         pointerId: e.pointerId,
         startX: e.clientX,
@@ -145,7 +157,8 @@ export function useDraggablePosition({
 
   const resetPosition = useCallback(() => {
     if (typeof window === "undefined") return;
-    const def = clampToViewport(getDefaultPos(window.innerWidth, window.innerHeight));
+    const { vw, vh } = getViewportSize();
+    const def = clampToViewport(getDefaultPos(vw, vh));
     setPos(def);
     try {
       sessionStorage.removeItem(storageKey);
@@ -163,7 +176,7 @@ export function useDraggablePosition({
   return {
     pos,
     dragging,
-    dragHandlers: { onPointerDown, onPointerMove, onPointerUp },
+    dragHandlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp },
     resetPosition,
     consumeWasDragged,
   };

@@ -1,4 +1,5 @@
 import apiClient from "@/lib/api-client";
+import { invalidatePracticeHistoryCache } from "@/services/practice-history-cache";
 
 import type { ExamCollection, SingleTestItem, PublishedTestItem } from "@/types/test-practice";
 
@@ -91,6 +92,7 @@ export async function discardAttempt(attemptId?: string | null): Promise<boolean
   if (!attemptId) return false;
   try {
     await apiClient.delete(`/api/v1/student/history/${attemptId}`);
+    invalidatePracticeHistoryCache();
     return true;
   } catch (err) {
     console.warn("Không huỷ được bài làm dở:", err);

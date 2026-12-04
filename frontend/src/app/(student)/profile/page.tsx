@@ -223,6 +223,7 @@ export default function ProfilePage() {
             onToggleVoiceConsent={handleToggleVoiceConsent}
             streak={streak}
             badges={badges}
+            onBadgesUpdated={setBadges}
           />
         </BlurFadeCard>
         <div className="lg:col-span-2 space-y-6">

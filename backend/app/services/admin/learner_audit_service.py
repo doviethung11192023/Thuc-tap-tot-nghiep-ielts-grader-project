@@ -4,6 +4,8 @@ from datetime import datetime, timedelta, timezone
 from time import perf_counter
 from typing import Any, Dict, List, Optional
 from app.db.supabase import db
+from app.services.learning_profile.baseline_service import is_verified_baseline
+from app.services.learning_profile.equipped_badge_service import resolve_equipped_badge
 from app.services.learning_profile.common import (
     compute_daily_active_minutes,
     get_all_published_tests,
@@ -37,7 +39,10 @@ def _summarize_one_learner(
     cur_month: str,
     quality_map: Optional[Dict[str, Dict[str, int]]] = None,
 ) -> Dict[str, Any]:
-    input_band = round_to_ielts_band(float(goal_row.get("input_band") or 4.0))
+    raw_inp = goal_row.get("input_band")
+    input_band = round_to_ielts_band(float(raw_inp)) if raw_inp is not None else None
+    baseline_source = str(goal_row.get("baseline_source") or ("legacy_self_reported" if input_band is not None else "unmeasured"))
+    anchor_fallback = input_band if (input_band is not None and is_verified_baseline(baseline_source)) else 4.0
     target_overall = round_to_ielts_band(float(goal_row.get("target_overall") or 6.5))
     test_date = str(goal_row.get("test_date") or "2026-12-31")
 
@@ -62,7 +67,7 @@ def _summarize_one_learner(
             conf = "low"
             low_cnt += 1
         else:
-            cur = input_band
+            cur = anchor_fallback
             conf = "insufficient"
         t_sk = round_to_ielts_band(float(goal_row.get(f"target_{sk}") or target_overall))
         gap = round(max(0.0, t_sk - cur), 1)
@@ -98,12 +103,23 @@ def _summarize_one_learner(
         except Exception:
             pass
 
+    raw_gs = goal_row.get("learner_gamification_state")
+    gs = raw_gs[0] if isinstance(raw_gs, list) and raw_gs else (raw_gs if isinstance(raw_gs, dict) else {})
+    equipped_badge = resolve_equipped_badge(
+        None,
+        gs.get("equipped_badge_id"),
+        gs.get("notified_badge_codes"),
+    )
+
     return {
         "id": profile["id"],
         "full_name": profile.get("full_name") or "Chưa đặt tên",
         "email": profile.get("email") or "",
         "is_active": bool(profile.get("is_active", True)),
+        "equipped_badge": equipped_badge,
         "input_band": input_band,
+        "baseline_source": baseline_source,
+        "baseline_verified_at": goal_row.get("baseline_verified_at"),
         "predicted_band": predicted_band,
         "target_band": target_overall,
         "confidence_label": conf_label,
@@ -122,7 +138,7 @@ def _summarize_one_learner(
 def list_learners_analytics(page: int = 1, limit: int = 10, search: Optional[str] = None) -> Dict[str, Any]:
     """Lấy danh sách + thống kê tổng hợp mọi học viên đồng bộ BR-28 với White-Box & Student."""
     t0 = perf_counter()
-    cache_key = f"admin_learners_analytics_v3:{page}:{limit}:{(search or '').strip().lower()}"
+    cache_key = f"admin_learners_analytics_v4:{page}:{limit}:{(search or '').strip().lower()}"
     cached = get_from_cache(cache_key)
     if cached is not None:
         return {**cached, "cache_hit": True, "elapsed_ms": round((perf_counter() - t0) * 1000, 1)}
@@ -142,7 +158,9 @@ def list_learners_analytics(page: int = 1, limit: int = 10, search: Optional[str
 
     if uids:
         g_rows = db().table("learner_profiles").select(
-            "user_id, input_band, target_overall, target_listening, target_reading, target_writing, target_speaking, test_date"
+            "user_id, input_band, baseline_source, baseline_verified_at, target_overall, "
+            "target_listening, target_reading, target_writing, target_speaking, test_date, "
+            "learner_gamification_state(equipped_badge_id, notified_badge_codes)"
         ).in_("user_id", uids).execute().data or []
         goals_map = {g["user_id"]: g for g in g_rows}
 

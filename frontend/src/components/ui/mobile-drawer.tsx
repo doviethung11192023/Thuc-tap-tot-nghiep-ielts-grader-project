@@ -35,7 +35,7 @@ export function MobileDrawer({
           className={cn(
             "fixed z-50 flex flex-col bg-[var(--ux-surface)] text-[var(--ux-ink)] shadow-2xl border-[var(--ux-line)] focus:outline-none",
             direction === "bottom" &&
-              "inset-x-0 bottom-0 max-h-[85vh] rounded-t-3xl border-t px-4 pb-6 pt-3",
+              "inset-x-0 bottom-0 max-h-[85vh] rounded-t-3xl border-t px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3",
             direction === "left" &&
               "inset-y-0 left-0 w-[290px] max-w-[85vw] border-r p-4",
             direction === "right" &&

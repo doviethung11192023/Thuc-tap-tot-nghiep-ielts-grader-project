@@ -8,6 +8,7 @@ interface TutorWelcomeChipsProps {
   botName: string;
   welcomeText: string;
   chips: string[];
+  mascotSrc?: string | null;
   mascotEnabled: boolean;
   mascotSpeed: number;
   onSelectChip: (chip: string) => void;
@@ -17,6 +18,7 @@ export function TutorWelcomeChips({
   botName,
   welcomeText,
   chips,
+  mascotSrc,
   mascotEnabled,
   mascotSpeed,
   onSelectChip,
@@ -28,7 +30,7 @@ export function TutorWelcomeChips({
           <div className="relative shrink-0">
             <span className="absolute inset-1 rounded-full bg-sky-300/35 blur-md animate-tutor-halo pointer-events-none" />
             <div className={mascotEnabled ? "animate-tutor-float relative z-10" : "relative z-10"}>
-              <RobotMascotLottie size={64} speed={Math.min(2.0, mascotSpeed * 1.15)} enabled={mascotEnabled} />
+              <RobotMascotLottie src={mascotSrc} size={64} speed={Math.min(2.0, mascotSpeed * 1.15)} enabled={mascotEnabled} />
             </div>
           </div>
           <div>

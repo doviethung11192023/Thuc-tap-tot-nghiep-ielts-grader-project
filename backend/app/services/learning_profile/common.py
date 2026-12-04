@@ -45,7 +45,7 @@ def invalidate_user_profile_cache(user_id: str) -> None:
     """Xóa toàn bộ cache RAM liên quan đến hồ sơ học tập của học viên."""
     with _cache_lock:
         for k in list(_cache.keys()):
-            if any(k.startswith(f"{p}{user_id}") for p in ("overview_", "overview_v2_", "overview_v3_", "practice_", "practice_v2_", "attempts_", "goal_", "answers_", "criteria_", "audit_", "gstate_", "quality_", "streak_summary_")):
+            if any(k.startswith(f"{p}{user_id}") for p in ("overview_", "overview_v2_", "overview_v3_", "practice_", "practice_v2_", "attempts_", "goal_", "answers_", "criteria_", "audit_", "gstate_", "quality_", "streak_summary_", "placement_status_")):
                 _cache.pop(k, None)
 
 
@@ -53,6 +53,14 @@ def clear_all_profile_cache() -> None:
     """Xóa toàn bộ RAM cache khi Admin cập nhật roadmap_config."""
     with _cache_lock:
         _cache.clear()
+
+
+def clear_admin_analytics_cache() -> None:
+    """Xóa cache trang danh sách Học viên Admin sau khi hiệu chỉnh baseline."""
+    with _cache_lock:
+        for k in list(_cache.keys()):
+            if k.startswith("admin_learners_analytics_"):
+                _cache.pop(k, None)
 
 
 def get_user_attempts(user_id: str) -> List[Dict[str, Any]]:
@@ -67,14 +75,22 @@ def get_user_attempts(user_id: str) -> List[Dict[str, Any]]:
 
 
 def get_learner_goal(user_id: str) -> Dict[str, Any]:
-    """Mục tiêu học tập của học viên (giá trị mặc định khi chưa đặt)."""
+    """Mục tiêu học tập và baseline đầu vào đã xác thực (hoặc chưa đo)."""
     cache_key = f"goal_{user_id}"
     cached = get_from_cache(cache_key)
     if cached is not None:
         return cached
     goal = learning_profile_readers.learner_goal_row(user_id)
+    raw_inp = goal.get("input_band")
+    source = str(goal.get("baseline_source") or ("legacy_self_reported" if raw_inp is not None else "unmeasured"))
     data = {
-        "input_band": float(goal.get("input_band") or 4.0),
+        "input_band": float(raw_inp) if raw_inp is not None else None,
+        "baseline_source": source,
+        "baseline_listening": float(goal["baseline_listening"]) if goal.get("baseline_listening") is not None else None,
+        "baseline_reading": float(goal["baseline_reading"]) if goal.get("baseline_reading") is not None else None,
+        "baseline_writing": float(goal["baseline_writing"]) if goal.get("baseline_writing") is not None else None,
+        "baseline_speaking": float(goal["baseline_speaking"]) if goal.get("baseline_speaking") is not None else None,
+        "baseline_verified_at": goal.get("baseline_verified_at"),
         "target_overall": float(goal.get("target_overall") or 6.5),
         "target_listening": float(goal.get("target_listening") or 7.0),
         "target_reading": float(goal.get("target_reading") or 7.0),

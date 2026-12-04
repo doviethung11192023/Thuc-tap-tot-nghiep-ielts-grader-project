@@ -21,11 +21,24 @@ __all__ = [
 
 VN_TZ = timezone(timedelta(hours=7))
 TTL_14_DAYS = 14 * 86400
-MAX_RECENT_TRACES = 40
+MAX_RECENT_TRACES = 200
 
-_io_lock = asyncio.Lock()
+_io_locks: Dict[tuple[int, str], asyncio.Lock] = {}
 _mem_daily: Dict[str, Dict[str, Any]] = {}
 _mem_traces: Dict[str, List[Dict[str, Any]]] = {}
+
+
+def _lock_for(namespace: str) -> asyncio.Lock:
+    try:
+        loop_id = id(asyncio.get_running_loop())
+    except RuntimeError:
+        loop_id = 0
+    k = (loop_id, namespace)
+    lock = _io_locks.get(k)
+    if lock is None:
+        lock = asyncio.Lock()
+        _io_locks[k] = lock
+    return lock
 
 
 def _today_vn() -> str:
@@ -58,7 +71,7 @@ async def _save_json(rc: Any, key: str, val: Any, mem_store: Dict[str, Any]) -> 
 
 
 async def record_llm_turn_telemetry(rc: Any, *, namespace: str = "tutor", data: Dict[str, Any]) -> None:
-    """Ghi nhận 1 lượt gọi AI (SSE stream hoặc cache hit) vào bộ đếm ngày & ring-buffer 40 trace gần nhất."""
+    """Ghi nhận 1 lượt gọi AI (SSE stream hoặc cache hit) vào bộ đếm ngày & ring-buffer 200 trace gần nhất."""
     day = _today_vn()
     d_key, t_key = f"llm:telemetry:{namespace}:{day}", f"llm:traces:{namespace}:recent"
     cached = bool(data.get("cached"))
@@ -69,7 +82,7 @@ async def record_llm_turn_telemetry(rc: Any, *, namespace: str = "tutor", data: 
     cost = 0.0 if cached else compute_llm_cost_usd(model, p_tok, c_tok)
     saved_cost = compute_llm_cost_usd(model, int(saved_tok * 0.78), int(saved_tok * 0.22)) if saved_tok > 0 else 0.0
 
-    async with _io_lock:
+    async with _lock_for(namespace):
         b = {**new_telemetry_daily_bucket(), **await _load_json(rc, d_key, new_telemetry_daily_bucket(), _mem_daily)}
         tier_k = "unlock" if data.get("unlocked") else f"tier{min(3, max(1, int(data.get('hint_tier') or 1)))}"
         b["tier_turns"][tier_k] = int(b["tier_turns"].get(tier_k, 0)) + 1
@@ -133,7 +146,7 @@ async def record_llm_feedback_telemetry(rc: Any, *, message_id: str, rating: str
     """Cập nhật tỷ lệ hài lòng CSAT (Thumbs Up/Down) theo ngày và gắn trực tiếp vào Trace gần nhất."""
     day = _today_vn()
     d_key, t_key = f"llm:telemetry:{namespace}:{day}", f"llm:traces:{namespace}:recent"
-    async with _io_lock:
+    async with _lock_for(namespace):
         b = {**new_telemetry_daily_bucket(), **await _load_json(rc, d_key, new_telemetry_daily_bucket(), _mem_daily)}
         traces: List[Dict[str, Any]] = await _load_json(rc, t_key, [], _mem_traces)
         prev_rating: Optional[str] = None
@@ -184,5 +197,5 @@ async def get_llm_telemetry_report(rc: Any, namespace: str = "tutor") -> Dict[st
         "tier_turns": b["tier_turns"],
         "context_share_pct": {k: round((int(v) / ctx_tot) * 100.0, 1) if sum(int(x) for x in b["context_tokens"].values()) > 0 else 0.0 for k, v in b["context_tokens"].items()},
         "models_breakdown": sorted(b["models"].values(), key=lambda x: -int(x.get("total_tokens", 0))),
-        "recent_traces": traces[:30],
+        "recent_traces": traces,
     }

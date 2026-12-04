@@ -12,6 +12,7 @@ import {
   Loader2,
   User as UserIcon,
   Sparkles,
+  AlertCircle,
 } from "lucide-react";
 import {
   getAssignmentWorkspace,
@@ -20,15 +21,19 @@ import {
 } from "@/services/expert";
 import type {
   ExpertWorkspaceData,
+  SpeakingDetailJson,
   WorkspaceAnnotation,
   CriterionScoreDetail,
 } from "@/types";
 import WritingAnnotationWorkspace from "@/components/expert/WritingAnnotationWorkspace";
 import SpeakingAudioWorkspace from "@/components/expert/SpeakingAudioWorkspace";
 import CriterionScoringPanel from "@/components/expert/CriterionScoringPanel";
+import { SpeakingAiDiagnosticsCard } from "@/components/expert/SpeakingAiDiagnosticsCard";
+import { ExpertSpeakingOverallPlanEditor } from "@/components/expert/ExpertSpeakingOverallPlanEditor";
 import {
   ExpertCompletenessChecklist,
-  isWorkspaceReviewComplete,
+  getIncompleteReviewChecksCount,
+  sanitizeAiTechnicalText,
 } from "@/components/expert/ExpertCompletenessChecklist";
 import { AiAgreementConfirmModal } from "@/components/expert/AiAgreementConfirmModal";
 import { extractApiErrorMessage } from "@/lib/api-error";
@@ -67,6 +72,7 @@ export default function ExpertWorkspacePage() {
   const [annotations, setAnnotations] = useState<WorkspaceAnnotation[]>([]);
   const [generalFeedback, setGeneralFeedback] = useState("");
   const [changeReason, setChangeReason] = useState("");
+  const [detailJson, setDetailJson] = useState<SpeakingDetailJson>({});
 
   // Snippet Drawer State
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -85,12 +91,13 @@ export default function ExpertWorkspacePage() {
     if (!data || hydratedRef.current) return;
     hydratedRef.current = true;
 
+    const isDone = Boolean(data.assignment.ended_at) || data.expert_draft.evaluation?.status === "done";
     const initEval = data.expert_draft.evaluation || data.ai_evaluation.evaluation;
     if (initEval?.overall_band !== undefined && initEval?.overall_band !== null) {
       setOverallBand(Number(initEval.overall_band));
     }
     if (initEval?.feedback) {
-      setGeneralFeedback(initEval.feedback);
+      setGeneralFeedback(isDone ? initEval.feedback : sanitizeAiTechnicalText(initEval.feedback));
     }
 
     const initCriteria =
@@ -99,7 +106,11 @@ export default function ExpertWorkspacePage() {
         : data.ai_evaluation.criteria;
 
     if (initCriteria.length > 0) {
-      setCriteriaScores(initCriteria);
+      setCriteriaScores(
+        isDone
+          ? initCriteria
+          : initCriteria.map((c) => ({ ...c, comment: sanitizeAiTechnicalText(c.comment) }))
+      );
     } else {
       const fallbacks: CriterionScoreDetail[] = (data.criteria_definitions || []).map((def) => {
         const isSpeaking = data.attempt.skill === "speaking";
@@ -127,6 +138,10 @@ export default function ExpertWorkspacePage() {
         ? data.expert_draft.annotations
         : data.ai_evaluation.annotations;
     setAnnotations(initAnn);
+
+    const initDetail = data.expert_draft.detail_json || data.expert_draft.evaluation?.detail_json || {};
+    setDetailJson(initDetail);
+    setChangeReason(data.expert_draft.change_reason || initDetail?.change_reason || "");
     setIsDirty(false);
   }, [data]);
 
@@ -134,7 +149,7 @@ export default function ExpertWorkspacePage() {
     overall_band: overallBand,
     criterion_scores: criteriaScores.map((c) => ({
       criterion_id: c.criterion_id,
-      task_no: c.task_no,
+      task_no: data?.attempt.skill === "speaking" ? 0 : c.task_no,
       skill: data?.attempt.skill || "writing",
       band: c.band,
       comment: c.comment,
@@ -142,6 +157,7 @@ export default function ExpertWorkspacePage() {
     annotations,
     feedback: generalFeedback,
     change_reason: changeReason.trim() || undefined,
+    detail_json: Object.keys(detailJson).length > 0 ? detailJson : undefined,
   });
 
   // Real debounced auto-save
@@ -169,7 +185,7 @@ export default function ExpertWorkspacePage() {
 
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDirty, overallBand, criteriaScores, annotations, generalFeedback]);
+  }, [isDirty, overallBand, criteriaScores, annotations, generalFeedback, changeReason, detailJson]);
 
   const handleSaveAndExit = async () => {
     if (!data) {
@@ -269,6 +285,7 @@ export default function ExpertWorkspacePage() {
   if (!data) return null;
 
   const isSpeaking = data.attempt.skill === "speaking";
+  const isClosed = Boolean(data.assignment.ended_at);
   const tasks = data.content.tasks || [];
   const questions = data.content.questions || [];
   const aiEval = data.ai_evaluation.evaluation;
@@ -276,7 +293,7 @@ export default function ExpertWorkspacePage() {
   const aiCrit = data.ai_evaluation.criteria || [];
   const aiAnn = data.ai_evaluation.annotations || [];
   const annSig = (a: WorkspaceAnnotation) =>
-    `${a.category || ""}|${(a.original_text || "").trim()}|${(a.corrected_text || "").trim()}|${(a.explanation || "").trim()}|${a.essay_id || a.response_id || ""}`;
+    `${a.category || ""}|${(a.original_text || "").trim()}|${(a.corrected_text || "").trim()}|${(a.explanation || "").trim()}|${a.essay_id || a.response_id || ""}|${a.start_ms ?? ""}|${a.end_ms ?? ""}`;
   const isUnchangedFromAi = Boolean(
     hasValidAi &&
       aiEval &&
@@ -291,7 +308,7 @@ export default function ExpertWorkspacePage() {
       annotations.length === aiAnn.length &&
       annotations.every((a) => aiAnn.some((b) => annSig(a) === annSig(b))),
   );
-  const reviewComplete = isWorkspaceReviewComplete(
+  const incompleteCount = getIncompleteReviewChecksCount(
     data.attempt.skill,
     criteriaScores,
     annotations,
@@ -301,6 +318,7 @@ export default function ExpertWorkspacePage() {
     aiEval?.overall_band,
     changeReason,
   );
+  const reviewComplete = incompleteCount === 0;
 
   return (
     <div className="space-y-5 pb-6">
@@ -379,6 +397,11 @@ export default function ExpertWorkspacePage() {
                 setAnnotations(updated);
                 setIsDirty(true);
               }}
+              detailJson={detailJson}
+              onChangeDetailJson={(updated) => {
+                setDetailJson(updated);
+                setIsDirty(true);
+              }}
               activeQuestionIdx={activeQuestionIdx}
               setActiveQuestionIdx={setActiveQuestionIdx}
             />
@@ -387,10 +410,12 @@ export default function ExpertWorkspacePage() {
 
         {/* Right Column (5 cols): Sticky 4 Cambridge Criteria Scoring Panel */}
         <div className="lg:col-span-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-145px)] lg:overflow-y-auto rounded-2xl">
+          {isSpeaking && <SpeakingAiDiagnosticsCard context={data.speaking_ai_context} />}
           <CriterionScoringPanel
             skill={data.attempt.skill}
             activeTaskNo={!isSpeaking ? tasks[activeTaskTab]?.task_no ?? activeTaskTab + 1 : undefined}
             criteriaList={criteriaScores}
+            aiCriteriaList={aiCrit}
             onChangeCriterion={handleUpdateCriterion}
             overallBand={overallBand}
             onChangeOverallBand={(b) => {
@@ -419,13 +444,28 @@ export default function ExpertWorkspacePage() {
             }}
             rules={data.completeness_rules}
           />
+          {isSpeaking && (
+            <ExpertSpeakingOverallPlanEditor
+              aiOverall={data.speaking_ai_context?.overall}
+              detailJson={detailJson}
+              onChangeDetailJson={(updated) => {
+                setDetailJson(updated);
+                setIsDirty(true);
+              }}
+            />
+          )}
         </div>
       </div>
 
       {/* Clean Sticky Bottom Action Bar */}
       <div className="sticky bottom-3 z-30 bg-white/95 backdrop-blur-md border border-zinc-200 p-4 rounded-2xl shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-zinc-600">
-          {isSavingDraft ? (
+          {isClosed ? (
+            <>
+              <CheckCircle2 className="w-4 h-4 text-zinc-500" />
+              <span>Bài chấm này đã hoàn tất hoặc kết thúc (chế độ chỉ xem).</span>
+            </>
+          ) : isSavingDraft ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin text-[#932120]" />
               <span>Đang lưu bản nháp...</span>
@@ -435,12 +475,19 @@ export default function ExpertWorkspacePage() {
               <Save className="w-4 h-4 text-amber-600" />
               <span>Có thay đổi chưa lưu (sẽ tự động lưu sau giây lát)...</span>
             </>
+          ) : !reviewComplete ? (
+            <>
+              <AlertCircle className="w-4 h-4 text-amber-600" />
+              <span className="font-semibold text-amber-800">
+                Còn {incompleteCount} mục cần hoàn tất (Pillar 1)
+              </span>
+            </>
           ) : (
             <>
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               <span>
                 {lastSavedAt
-                  ? `Đã lưu bản nháp lúc ${lastSavedAt}`
+                  ? `Đã lưu bản nháp lúc ${lastSavedAt} — Sẵn sàng hoàn tất bài chấm.`
                   : "Bản nháp đã đồng bộ. Sẵn sàng hoàn tất bài chấm."}
               </span>
             </>
@@ -454,14 +501,20 @@ export default function ExpertWorkspacePage() {
             onClick={() => void handleSaveAndExit()}
             className="px-4 py-2.5 text-xs font-bold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
           >
-            Lưu &amp; Thoát
+            {isClosed ? "Thoát" : "Lưu & Thoát"}
           </button>
 
           <button
             type="button"
-            disabled={!reviewComplete}
+            disabled={isClosed || !reviewComplete}
             onClick={() => (isUnchangedFromAi ? setShowAiAgreementModal(true) : setShowConfirmModal(true))}
-            title={reviewComplete ? "Ký duyệt & Công bố kết quả" : "Hoàn tất đầy đủ các mục kiểm tra trước khi nộp"}
+            title={
+              isClosed
+                ? "Bài chấm đã kết thúc"
+                : reviewComplete
+                  ? "Ký duyệt & Công bố kết quả"
+                  : `Còn ${incompleteCount} mục cần hoàn tất (Pillar 1)`
+            }
             className="px-6 py-2.5 bg-[#932120] hover:bg-[#7a1a19] text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <Sparkles className="w-4 h-4" /> Ký Duyệt &amp; Trả Kết Quả Chính Thức

@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { X, Target, Calendar, Loader2, Save, AlertCircle, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { X, Target, Calendar, Loader2, Save, Sparkles, ShieldCheck, Compass } from "lucide-react";
 import type { GoalUpdatePayload, LearningProfileGoals } from "@/types/learning-profile";
+import { getBaselineMeta } from "./baseline-meta";
 
 interface GoalSetterModalProps {
   isOpen: boolean;
@@ -21,7 +23,6 @@ function roundIeltsBand(v: number): number {
 }
 
 export function GoalSetterModal({ isOpen, onClose, currentGoals, onSave, saving }: GoalSetterModalProps) {
-  const [inputBand, setInputBand] = useState<number>(currentGoals.input_band || 4.0);
   const [targetOverall, setTargetOverall] = useState<number>(currentGoals.target_band || 6.5);
   const [targetL, setTargetL] = useState<number>(currentGoals.target_listening || currentGoals.target_band || 7.0);
   const [targetR, setTargetR] = useState<number>(currentGoals.target_reading || currentGoals.target_band || 7.0);
@@ -29,13 +30,12 @@ export function GoalSetterModal({ isOpen, onClose, currentGoals, onSave, saving 
   const [targetS, setTargetS] = useState<number>(currentGoals.target_speaking || 6.0);
   const [testDate, setTestDate] = useState<string>(currentGoals.test_date || "");
 
-  const syncKey = `${isOpen}-${currentGoals.input_band}-${currentGoals.target_band}-${currentGoals.target_listening}-${currentGoals.target_reading}-${currentGoals.target_writing}-${currentGoals.target_speaking}-${currentGoals.test_date}`;
+  const syncKey = `${isOpen}-${currentGoals.target_band}-${currentGoals.target_listening}-${currentGoals.target_reading}-${currentGoals.target_writing}-${currentGoals.target_speaking}-${currentGoals.test_date}`;
   const [prevKey, setPrevKey] = useState(syncKey);
 
   if (prevKey !== syncKey) {
     setPrevKey(syncKey);
     if (isOpen) {
-      setInputBand(currentGoals.input_band || 4.0);
       setTargetOverall(currentGoals.target_band || 6.5);
       setTargetL(currentGoals.target_listening || currentGoals.target_band || 7.0);
       setTargetR(currentGoals.target_reading || currentGoals.target_band || 7.0);
@@ -57,14 +57,13 @@ export function GoalSetterModal({ isOpen, onClose, currentGoals, onSave, saving 
   if (!isOpen) return null;
 
   const todayIso = new Date().toISOString().slice(0, 10);
-  const invalidBandRange = targetOverall < inputBand;
   const computedOverall = roundIeltsBand((targetL + targetR + targetW + targetS) / 4);
+  const baselineMeta = getBaselineMeta(currentGoals.baseline_source);
+  const canLaunchPlacement = currentGoals.placement_enabled !== false && (currentGoals.baseline_needs_calibration || currentGoals.can_retake_placement);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (invalidBandRange) return;
     const success = await onSave({
-      input_band: Number(inputBand),
       target_overall: Number(targetOverall),
       target_listening: Number(targetL),
       target_reading: Number(targetR),
@@ -98,7 +97,7 @@ export function GoalSetterModal({ isOpen, onClose, currentGoals, onSave, saving 
             </div>
             <div>
               <h3 id="goal-modal-title" className="text-base font-bold text-zinc-900">Thiết Lập Mục Tiêu Cá Nhân Hóa</h3>
-              <p className="text-xs text-zinc-500">Điều chỉnh band từng kỹ năng để thuật toán chọn đề chính xác</p>
+              <p className="text-xs text-zinc-500">Điều chỉnh mục tiêu 4 kỹ năng; đầu vào được xác thực tự động từ bài làm</p>
             </div>
           </div>
           <button type="button" onClick={onClose} aria-label="Đóng hộp thoại" className="text-zinc-400 hover:text-zinc-600 p-1 rounded-lg cursor-pointer">
@@ -107,34 +106,54 @@ export function GoalSetterModal({ isOpen, onClose, currentGoals, onSave, saving 
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4 text-xs">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block font-semibold text-zinc-700 mb-1">Đầu vào (Input Band):</label>
-              <select value={inputBand} onChange={(e) => setInputBand(parseFloat(e.target.value))} className="w-full px-3 py-2 border border-zinc-300 rounded-xl bg-white font-bold text-zinc-800 focus:outline-none focus:ring-1 focus:ring-[#932120]">
-                {BAND_OPTIONS.map((b) => <option key={b} value={b}>Band {b.toFixed(1)}</option>)}
-              </select>
+          <div className="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200/80 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-bold text-zinc-800">
+                <ShieldCheck className="w-4 h-4 text-sky-700 shrink-0" />
+                <span>Trình độ Đầu vào (Xác thực từ dữ liệu)</span>
+              </div>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${baselineMeta.badgeClass}`}>
+                {baselineMeta.shortLabel}
+              </span>
             </div>
-            <div>
-              <label className="block font-semibold text-zinc-700 mb-1">Mục tiêu Tổng (Target Overall):</label>
-              <select value={targetOverall} onChange={(e) => setTargetOverall(parseFloat(e.target.value))} className="w-full px-3 py-2 border border-zinc-300 rounded-xl bg-white font-bold text-[#932120] focus:outline-none focus:ring-1 focus:ring-[#932120]">
-                {BAND_OPTIONS.map((b) => <option key={b} value={b}>Band {b.toFixed(1)}</option>)}
-              </select>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-xl font-black text-zinc-900 tabular-nums">
+                  {currentGoals.input_band !== null ? `Band ${currentGoals.input_band.toFixed(1)}` : "Chưa đo trình độ"}
+                </div>
+                <p className="text-[11px] text-zinc-600">{baselineMeta.label}</p>
+              </div>
+              {canLaunchPlacement && (
+                <Link
+                  href="/learning-profile/placement"
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-zinc-50 border border-sky-300 text-sky-800 font-bold shadow-2xs transition-colors"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>{currentGoals.baseline_needs_calibration ? "Đo đầu vào nhanh (~12p)" : "Kiểm tra lại"}</span>
+                </Link>
+              )}
             </div>
           </div>
 
-          {invalidBandRange && (
-            <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-rose-700 font-semibold flex items-center gap-1.5">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>Mục tiêu tổng ({targetOverall.toFixed(1)}) không thể thấp hơn đầu vào ({inputBand.toFixed(1)}).</span>
-            </div>
-          )}
+          <div>
+            <label className="block font-semibold text-zinc-700 mb-1">Mục tiêu Tổng (Target Overall):</label>
+            <select
+              value={targetOverall}
+              onChange={(e) => setTargetOverall(parseFloat(e.target.value))}
+              className="w-full px-3 py-2 border border-zinc-300 rounded-xl bg-white font-bold text-[#932120] focus:outline-none focus:ring-1 focus:ring-[#932120]"
+            >
+              {BAND_OPTIONS.map((b) => <option key={b} value={b}>Band {b.toFixed(1)}</option>)}
+            </select>
+          </div>
 
           <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <p className="font-bold text-zinc-700">Mục tiêu chi tiết 4 kỹ năng (BR-17):</p>
               <button
                 type="button"
-                onClick={() => setTargetOverall(Math.max(inputBand, computedOverall))}
+                onClick={() => setTargetOverall(computedOverall)}
                 className="inline-flex items-center gap-1 text-[11px] font-bold text-[#932120] hover:underline cursor-pointer"
               >
                 <Sparkles className="w-3 h-3" /> Khớp Overall ({computedOverall.toFixed(1)})
@@ -144,7 +163,11 @@ export function GoalSetterModal({ isOpen, onClose, currentGoals, onSave, saving 
               {skillTargets.map((st) => (
                 <div key={st.label}>
                   <label className="block text-[11px] font-semibold text-zinc-600 mb-1">{st.label}</label>
-                  <select value={st.value} onChange={(e) => st.setter(parseFloat(e.target.value))} className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg bg-white font-bold text-zinc-800 focus:outline-none focus:ring-1 focus:ring-[#2563eb]">
+                  <select
+                    value={st.value}
+                    onChange={(e) => st.setter(parseFloat(e.target.value))}
+                    className="w-full px-2.5 py-1.5 border border-zinc-300 rounded-lg bg-white font-bold text-zinc-800 focus:outline-none focus:ring-1 focus:ring-[#2563eb]"
+                  >
                     {BAND_OPTIONS.map((b) => <option key={b} value={b}>{b.toFixed(1)}</option>)}
                   </select>
                 </div>
@@ -156,12 +179,18 @@ export function GoalSetterModal({ isOpen, onClose, currentGoals, onSave, saving 
             <label className="font-semibold text-zinc-700 mb-1 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-zinc-500" /> Ngày dự kiến thi thực tế:
             </label>
-            <input type="date" min={todayIso} value={testDate} onChange={(e) => setTestDate(e.target.value)} className="w-full px-3 py-2 border border-zinc-300 rounded-xl bg-white text-zinc-800 focus:outline-none focus:ring-1 focus:ring-[#932120]" />
+            <input
+              type="date"
+              min={todayIso}
+              value={testDate}
+              onChange={(e) => setTestDate(e.target.value)}
+              className="w-full px-3 py-2 border border-zinc-300 rounded-xl bg-white text-zinc-800 focus:outline-none focus:ring-1 focus:ring-[#932120]"
+            />
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100">
             <button type="button" onClick={onClose} className="px-4 py-2 border border-zinc-300 rounded-xl font-bold text-zinc-700 hover:bg-zinc-50 cursor-pointer">Hủy</button>
-            <button type="submit" disabled={saving || invalidBandRange} className="px-5 py-2 bg-[#932120] text-white rounded-xl font-bold hover:bg-[#7a1a19] disabled:opacity-50 transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer">
+            <button type="submit" disabled={saving} className="px-5 py-2 bg-[#932120] text-white rounded-xl font-bold hover:bg-[#7a1a19] disabled:opacity-50 transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               <span>Lưu Mục Tiêu</span>
             </button>

@@ -3,6 +3,7 @@
 import React from 'react';
 import { Play } from 'lucide-react';
 import type { CleanListeningQuestion, CleanListeningUtterance } from "@/types/listening-result-detail";
+import { findHighlightSpan } from "@/lib/evidence-matcher";
 
 interface CleanListeningUtteranceCardProps {
   utterance: CleanListeningUtterance;
@@ -29,51 +30,17 @@ export function CleanListeningUtteranceCard({
 }: CleanListeningUtteranceCardProps) {
   const hasEvidence = matchingQuestions.length > 0;
 
-  // LS-02: Thuật toán tìm và highlight câu dẫn chứng an toàn, không bị trượt do dấu ngoặc kép hoặc prefix
   const renderText = () => {
     if (!isCurrentActive) return <span>{utterance.text}</span>;
 
     const activeQ = currentSectionQuestions.find(q => q.question_number === activeQuestionNumber);
-    let target = (highlightedEvidenceText || activeQ?.evidence_text || '').trim();
-    target = target.replace(/^[^:]+:\s*/, '').replace(/^["'“”‘’«»]+|["'“”‘’«»]+$/g, '').trim();
-    if (!target) return <span>{utterance.text}</span>;
+    const target = (highlightedEvidenceText || activeQ?.evidence_text || '').trim();
+    const span = target ? findHighlightSpan(utterance.text, target) : null;
+    if (!span) return <span>{utterance.text}</span>;
 
-    const lowerText = utterance.text.toLowerCase();
-    const lowerTarget = target.toLowerCase();
-    let matchIdx = lowerText.indexOf(lowerTarget);
-    let matchLen = target.length;
-
-    // 1. Thử bỏ các loại dấu ngoặc kép bên trong
-    if (matchIdx === -1) {
-      const strippedTarget = target.replace(/["'“”‘’]/g, '').trim().toLowerCase();
-      matchIdx = lowerText.indexOf(strippedTarget);
-      if (matchIdx !== -1) {
-        matchLen = strippedTarget.length;
-      }
-    }
-
-    // 2. Thử tiền tố 20 ký tự đầu tiên
-    if (matchIdx === -1 && target.length > 20) {
-      const shortTarget = target.slice(0, 20).toLowerCase();
-      matchIdx = lowerText.indexOf(shortTarget);
-      if (matchIdx !== -1) matchLen = 20;
-    }
-
-    // 3. Thử 3 từ đầu tiên
-    if (matchIdx === -1) {
-      const words = target.split(/\s+/).filter(w => w.length > 2);
-      if (words.length >= 3) {
-        const phrase = words.slice(0, 3).join(' ').toLowerCase();
-        matchIdx = lowerText.indexOf(phrase);
-        if (matchIdx !== -1) matchLen = phrase.length;
-      }
-    }
-
-    if (matchIdx === -1) return <span>{utterance.text}</span>;
-
-    const before = utterance.text.slice(0, matchIdx);
-    const matched = utterance.text.slice(matchIdx, matchIdx + matchLen);
-    const after = utterance.text.slice(matchIdx + matchLen);
+    const before = utterance.text.slice(0, span.start);
+    const matched = utterance.text.slice(span.start, span.end);
+    const after = utterance.text.slice(span.end);
 
     return (
       <span>

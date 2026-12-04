@@ -26,7 +26,7 @@ export function CleanDetailSummaryCard({
     return parts.map((part, idx) => {
       const match = part.match(/^\{\{(\d+)\}\}$/);
       if (!match) {
-        const cleaned = part.replace(/[•\uFFFD]/g, "").replace(/\s{2,}/g, " ");
+        const cleaned = part.replace(/[•\uFFFD]/g, "").replace(/[ \t]{2,}/g, " ");
         return <span key={idx}>{cleaned}</span>;
       }
 

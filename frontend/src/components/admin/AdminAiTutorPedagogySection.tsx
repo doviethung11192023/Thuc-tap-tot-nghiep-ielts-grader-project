@@ -2,15 +2,24 @@
 
 import React from "react";
 import type { AdminTutorConfig } from "@/services/admin-tutor";
-import { RobotMascotLottie } from "@/components/exam/tutor/RobotMascotLottie";
+import type { AdminMascotItem } from "@/services/admin-guide";
+import { AdminMascotPickerCard } from "./AdminMascotPickerCard";
 
 interface Props {
   view: "ops" | "branding";
   config: AdminTutorConfig;
+  mascots?: AdminMascotItem[];
+  onMascotsChanged?: () => Promise<void> | void;
   onChange: (patch: Partial<AdminTutorConfig>) => void;
 }
 
-export function AdminAiTutorPedagogySection({ view, config, onChange }: Props) {
+export function AdminAiTutorPedagogySection({
+  view,
+  config,
+  mascots = [],
+  onMascotsChanged = () => {},
+  onChange,
+}: Props) {
   const toggleSkill = (skill: "listening" | "reading") => {
     const has = config.enabled_skills.includes(skill);
     const next = has ? config.enabled_skills.filter((s) => s !== skill) : [...config.enabled_skills, skill];
@@ -112,22 +121,22 @@ export function AdminAiTutorPedagogySection({ view, config, onChange }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 rounded-2xl border border-zinc-200 bg-white p-5 space-y-3">
-          <h3 className="text-sm font-black text-zinc-900">Thương hiệu & Lời chào Trợ lý AI</h3>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs font-bold text-zinc-600">
-              Tên hiển thị (Bot Name)
-              <input value={config.bot_name} maxLength={40} onChange={(e) => onChange({ bot_name: e.target.value })} className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs font-bold text-zinc-900" />
-            </label>
-            <label className="text-xs font-bold text-zinc-600">
-              Ngôn ngữ mặc định
-              <select value={config.default_language} onChange={(e) => onChange({ default_language: e.target.value as "vi" | "en" })} className="mt-1 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-bold">
-                <option value="vi">Tiếng Việt (VI)</option>
-                <option value="en">English (EN)</option>
-              </select>
-            </label>
-          </div>
+      <div className="rounded-2xl border border-zinc-200 bg-white p-5 space-y-3">
+        <h3 className="text-sm font-black text-zinc-900">Thương hiệu & Lời chào Trợ lý AI (Phòng luyện Reading / Listening)</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label className="text-xs font-bold text-zinc-600">
+            Tên hiển thị (Bot Name)
+            <input value={config.bot_name} maxLength={40} onChange={(e) => onChange({ bot_name: e.target.value })} className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs font-bold text-zinc-900" />
+          </label>
+          <label className="text-xs font-bold text-zinc-600">
+            Ngôn ngữ mặc định
+            <select value={config.default_language} onChange={(e) => onChange({ default_language: e.target.value as "vi" | "en" })} className="mt-1 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-bold">
+              <option value="vi">Tiếng Việt (VI)</option>
+              <option value="en">English (EN)</option>
+            </select>
+          </label>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <label className="block text-xs font-bold text-zinc-600">
             Lời chào Tiếng Việt
             <textarea rows={2} value={config.welcome_message_vi} onChange={(e) => onChange({ welcome_message_vi: e.target.value })} className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs text-zinc-900" />
@@ -137,22 +146,19 @@ export function AdminAiTutorPedagogySection({ view, config, onChange }: Props) {
             <textarea rows={2} value={config.welcome_message_en} onChange={(e) => onChange({ welcome_message_en: e.target.value })} className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs text-zinc-900" />
           </label>
         </div>
-
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 flex flex-col items-center justify-between gap-3">
-          <h3 className="text-sm font-black text-zinc-900 self-start">Mascot Animation Preview</h3>
-          <RobotMascotLottie size={96} speed={config.mascot_speed} enabled={config.mascot_animation_enabled} />
-          <div className="w-full space-y-2">
-            <label className="flex items-center justify-between text-xs font-bold text-zinc-700 cursor-pointer">
-              <span>Bật chuyển động Lottie</span>
-              <input type="checkbox" checked={config.mascot_animation_enabled} onChange={(e) => onChange({ mascot_animation_enabled: e.target.checked })} className="accent-[#932120]" />
-            </label>
-            <label className="block text-xs font-bold text-zinc-600">
-              Tốc độ ({config.mascot_speed}x)
-              <input type="range" min={0.5} max={2} step={0.05} value={config.mascot_speed} onChange={(e) => onChange({ mascot_speed: Number(e.target.value) })} className="w-full accent-[#932120]" />
-            </label>
-          </div>
-        </div>
       </div>
+
+      <AdminMascotPickerCard
+        title="Nhân dạng linh vật MoonBot Gia sư AI"
+        mascotId={config.mascot_id || "preset:robot"}
+        animationEnabled={config.mascot_animation_enabled}
+        speed={config.mascot_speed}
+        mascots={mascots}
+        onSelectMascot={(id) => onChange({ mascot_id: id })}
+        onToggleAnimation={(v) => onChange({ mascot_animation_enabled: v })}
+        onSpeedChange={(v) => onChange({ mascot_speed: v })}
+        onMascotsChanged={onMascotsChanged}
+      />
 
       <div className="rounded-2xl border border-zinc-200 bg-white p-5 space-y-4">
         <h3 className="text-sm font-black text-zinc-900">Nút gợi ý nhanh (Quick Chips) & Chỉ thị hệ thống bổ sung</h3>

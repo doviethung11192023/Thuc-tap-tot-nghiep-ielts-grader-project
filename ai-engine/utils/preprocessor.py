@@ -41,9 +41,14 @@ _PUNKT_PARAMS.abbrev_types = {
 _TOKENIZER = PunktSentenceTokenizer(_PUNKT_PARAMS)
 
 # ── Word count pattern ────────────────────────────────────────────────────────
-# Matches alphabetic words including hyphenated (self-study) and contractions
-# (it's). Excludes digits — matches IELTS examiner word-count convention.
-_WORD_RE = re.compile(r"[a-zA-Z]+(?:['\-][a-zA-Z]+)*")
+# Matches alphabetic words (including hyphenated and contractions) AND numeric tokens
+# (years like 1981, decimals/percentages like 52.8%, thousands like 10,000) to match
+# IELTS computer-delivered word counting and frontend UI.
+_WORD_RE = re.compile(r"(?:[a-zA-Z]+(?:['\-][a-zA-Z]+)*|\d+(?:[.,]\d+)*%?)")
+
+
+def count_words(text: str) -> int:
+    return len(_WORD_RE.findall(text or ""))
 
 
 # ── Internal helpers ──────────────────────────────────────────────────────────

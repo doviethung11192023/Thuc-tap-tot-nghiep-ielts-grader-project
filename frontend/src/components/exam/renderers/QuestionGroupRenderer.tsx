@@ -2,6 +2,7 @@ import React from 'react';
 import { BaseRendererProps } from './shared';
 import { QUESTION_RENDERER_REGISTRY } from './index';
 import { InlineFillBlankRenderer } from './InlineFillBlankRenderer';
+import { ExamDiagramImage } from './ExamDiagramImage';
 
 export const QuestionGroupRenderer: React.FC<BaseRendererProps> = ({ group, mode, ...props }) => {
   const Renderer = QUESTION_RENDERER_REGISTRY[group.question_type] || InlineFillBlankRenderer;
@@ -21,7 +22,7 @@ export const QuestionGroupRenderer: React.FC<BaseRendererProps> = ({ group, mode
 
       {!rendersOwnDiagram && group.diagram_image_url && (
         <div className="mb-6 border border-zinc-200 rounded-xl overflow-hidden bg-zinc-50 shadow-2xs">
-          <img
+          <ExamDiagramImage
             src={group.diagram_image_url}
             alt="IELTS Map / Diagram"
             className="w-full h-auto object-contain block mx-auto max-h-[520px]"

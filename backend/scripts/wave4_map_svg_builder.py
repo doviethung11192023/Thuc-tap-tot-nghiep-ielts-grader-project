@@ -1,13 +1,16 @@
 """Crisp, watermark-free SVG map builders matching live Listening transcripts (DATA-03)."""
+from html import escape
 from typing import Iterable
 
 def _box(x: int, y: int, w: int, h: int, label: str, sub: str = "", accent: bool = False) -> str:
     fill, stroke, tcol = ("#fef2f2", "#932120", "#932120") if accent else ("#ffffff", "#334155", "#0f172a")
-    s_html = f'<text x="{x+w/2}" y="{y+h/2+15}" text-anchor="middle" font-size="11" fill="#475569">{sub}</text>' if sub else ""
-    ly = y + h / 2 - (2 if sub else -5)
+    safe_label = escape(label, quote=False)
+    safe_sub = escape(sub, quote=False)
+    s_html = f'<text x="{x+w/2}" y="{y+h/2+15}" text-anchor="middle" font-size="11" fill="#475569">{safe_sub}</text>' if safe_sub else ""
+    ly = y + h / 2 - (2 if safe_sub else -5)
     return (
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{fill}" stroke="{stroke}" stroke-width="2"/>'
-        f'<text x="{x+w/2}" y="{ly}" text-anchor="middle" font-size="16" font-weight="700" fill="{tcol}">{label}</text>{s_html}'
+        f'<text x="{x+w/2}" y="{ly}" text-anchor="middle" font-size="16" font-weight="700" fill="{tcol}">{safe_label}</text>{s_html}'
     )
 
 def _compass(x: int = 775, y: int = 62) -> str:
@@ -21,12 +24,14 @@ def _compass(x: int = 775, y: int = 62) -> str:
     )
 
 def _wrap(title: str, subtitle: str, body: Iterable[str]) -> bytes:
+    safe_title = escape(title, quote=False)
+    safe_subtitle = escape(subtitle, quote=False)
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 540" font-family="Inter,Arial,sans-serif">'
         '<rect width="840" height="540" fill="#f8fafc" rx="14"/>'
         '<rect x="16" y="16" width="808" height="508" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" rx="12"/>'
-        f'<text x="42" y="48" font-size="18" font-weight="800" fill="#0f172a">{title}</text>'
-        f'<text x="42" y="69" font-size="12" fill="#64748b">{subtitle}</text>'
+        f'<text x="42" y="48" font-size="18" font-weight="800" fill="#0f172a">{safe_title}</text>'
+        f'<text x="42" y="69" font-size="12" fill="#64748b">{safe_subtitle}</text>'
         f'{_compass()}' + "".join(body) + "</svg>"
     )
     return svg.encode("utf-8")

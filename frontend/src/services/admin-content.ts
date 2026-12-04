@@ -12,6 +12,7 @@ export interface ListTestsParams {
   allowed_mode?: AllowedMode;
   test_set_id?: string;
   difficulty?: string;
+  is_placement?: boolean;
   sort_by?: string;
   search?: string;
   test_format?: "full" | "exercise";
@@ -61,6 +62,61 @@ export async function updateTestStatus(testId: string, status: ContentStatus) {
 export async function bulkUpdateTestStatus(testIds: string[], status: ContentStatus) {
   const res = await apiClient.post("/api/v1/admin/tests/bulk-status", { test_ids: testIds, status });
   return res.data;
+}
+
+export interface DifficultySuggestionItem {
+  id: string;
+  title: string;
+  skill: SkillType;
+  allowed_mode: AllowedMode;
+  is_placement: boolean;
+  current_difficulty: TestDifficulty;
+  suggested_difficulty: TestDifficulty;
+  needs_change: boolean;
+  signal_source: "rasch_irt" | "attempt_band_empirical" | "insufficient_data";
+  avg_rasch_b: number | null;
+  avg_attempt_band: number | null;
+  calibrated_questions: number;
+  sample_size: number;
+}
+
+export interface DifficultySuggestionsResponse {
+  summary: {
+    total_published: number;
+    easy_count: number;
+    medium_count: number;
+    hard_count: number;
+    needs_change_count: number;
+  };
+  items: DifficultySuggestionItem[];
+}
+
+export async function updateTestMetadata(
+  testId: string,
+  payload: { difficulty?: TestDifficulty; is_placement?: boolean }
+): Promise<TestItem> {
+  const res = await apiClient.patch<{ meta: { code: number }; data: TestItem }>(
+    `/api/v1/admin/tests/${testId}/metadata`,
+    payload
+  );
+  return res.data.data;
+}
+
+export async function getDifficultySuggestions(): Promise<DifficultySuggestionsResponse> {
+  const res = await apiClient.get<{ meta: { code: number }; data: DifficultySuggestionsResponse }>(
+    "/api/v1/admin/tests/difficulty-suggestions"
+  );
+  return res.data.data;
+}
+
+export async function applyDifficultySuggestions(
+  updates: Array<{ test_id: string; difficulty: TestDifficulty }>
+): Promise<{ updated_count: number }> {
+  const res = await apiClient.post<{ meta: { code: number }; data: { updated_count: number } }>(
+    "/api/v1/admin/tests/difficulty-apply",
+    { updates }
+  );
+  return res.data.data;
 }
 
 export async function cloneTestToDraft(testId: string): Promise<TestItem> {

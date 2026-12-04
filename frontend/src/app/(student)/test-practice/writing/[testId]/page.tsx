@@ -9,7 +9,7 @@ import { useExamWorkspaceContent } from '@/hooks/useExamWorkspaceContent';
 import { autosaveLabel, useServerAutosave } from '@/hooks/useServerAutosave';
 import { discardAttempt, startTestAttempt, submitWritingAttempt } from '@/services/student-test-practice';
 import { notifyAttemptSubmitted } from '@/stores/notification-store';
-import { closedAttemptMessage, isAlreadySubmitted, submitFailureMessage } from '@/lib/attempt-submission';
+import { closedAttemptMessage, examLoadFailureMessage, isAlreadySubmitted, submitFailureMessage } from '@/lib/attempt-submission';
 import { invalidatePracticeHistoryCache } from '@/services/practice-history-cache';
 import { toast } from "sonner";
 import { safeInternalPath } from '@/lib/safe-redirect';
@@ -26,7 +26,7 @@ export default function WritingWorkspacePage() {
   const returnQuery = returnUrl ? `&returnUrl=${encodeURIComponent(returnUrl)}` : '';
   const summaryPath = (id: string) => `/test-practice/writing/${testId}/summary?attemptId=${id}${returnQuery}`;
 
-  const { loading, attemptId, attemptError, attemptErrorStatus, deadlineMs, writingData, savedWork, closedAttempt } =
+  const { loading, attemptId, attemptError, attemptErrorStatus, contentErrorStatus, deadlineMs, writingData, savedWork, closedAttempt } =
     useExamWorkspaceContent(testId, 'writing', mode);
   // Tự lưu bài viết lên server (FR-11, NFR-03)
   const [essays, setEssays] = useState<Record<1 | 2, string> | null>(null);
@@ -63,13 +63,13 @@ export default function WritingWorkspacePage() {
         router.push(summaryPath(currentAttemptId));
         return;
       }
-      const msg = submitFailureMessage(err);
-      setSubmitError(msg);
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 403) {
-        toast.error("Tài khoản Quản trị/Chuyên gia không thể nộp bài thi Học viên. Vui lòng đăng nhập bằng tài khoản Học viên.");
+        setSubmitError(
+          "Tài khoản Quản trị/Chuyên gia không thể nộp bài thi Học viên. Vui lòng đăng nhập bằng tài khoản Học viên."
+        );
       } else {
-        toast.error(`Không thể nộp bài thi: ${msg}`);
+        setSubmitError(submitFailureMessage(err, { autosaveStatus: autosave.status }));
       }
     }
   };
@@ -77,7 +77,7 @@ export default function WritingWorkspacePage() {
   if (closedAttempt) return <ExamPageNotice message={closedAttemptMessage(closedAttempt)} />;
   if (mode === 'exam' && attemptError) return <ExamPageNotice message={attemptError} />;
   if (!loading && !writingData) {
-    return <ExamPageNotice message="Không tải được đề thi. Hãy kiểm tra kết nối rồi tải lại trang." />;
+    return <ExamPageNotice message={examLoadFailureMessage(contentErrorStatus, attemptErrorStatus)} />;
   }
   if (loading || !writingData) {
     return <ExamWorkspaceSkeleton skill="writing" />;

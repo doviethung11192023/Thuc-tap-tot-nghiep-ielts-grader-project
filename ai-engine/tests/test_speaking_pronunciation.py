@@ -63,6 +63,16 @@ def test_likely_mispronounced_lists_only_weak_content_words():
     assert [item["word"] for item in likely_mispronounced(results)] == ["three"]
 
 
+def test_likely_mispronounced_deduplicates_repeated_words_before_limit():
+    words = [_word("Areas", ["ɛ", "ɹ", "i", "ə", "z"])] * 4 + [_word("important", ["ɪ", "m", "p", "ɔ", "t"])]
+    results, _ = compare_words(words, ["z"] * 25)
+    out = likely_mispronounced(results, limit=2)
+    assert len(out) == 2
+    assert {item["word"].lower() for item in out} == {"areas", "important"}
+    areas_entry = next(item for item in out if item["word"].lower() == "areas")
+    assert areas_entry["occurrences"] == 4
+
+
 def test_clearer_recognition_gives_higher_band():
     low = assess_pronunciation(_comparison(), CLEAN, 0.7, 5.0, 50.0).band
     high = assess_pronunciation(_comparison(), CLEAN, 0.93, 5.0, 50.0).band

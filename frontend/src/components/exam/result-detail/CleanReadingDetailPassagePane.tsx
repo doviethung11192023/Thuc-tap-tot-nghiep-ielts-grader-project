@@ -2,10 +2,12 @@
 
 import React, { useMemo, useEffect } from "react";
 import type { CleanReadingQuestion } from "@/types/reading-result-detail";
+import { findHighlightSpan } from "@/lib/evidence-matcher";
 
 export interface HighlightTarget {
   text: string;
   qNum?: number;
+  seq?: number;
 }
 
 interface ParsedParagraph {
@@ -108,7 +110,7 @@ export function CleanReadingDetailPassagePane({
     [paragraphs, content, title]
   );
 
-  // Tự động cuộn đến điểm highlight khi highlightedEvidence thay đổi
+  // Tự động cuộn đến điểm highlight khi highlightedEvidence thay đổi (kể cả bấm lại cùng câu)
   useEffect(() => {
     if (!highlightedEvidence?.text) return;
     const timer = setTimeout(() => {
@@ -116,61 +118,63 @@ export function CleanReadingDetailPassagePane({
       if (el) {
         el.scrollIntoView({ behavior: "smooth", block: "center" });
       }
-    }, 100);
+    }, 80);
     return () => clearTimeout(timer);
   }, [highlightedEvidence]);
 
-  const findMatchSegment = (pText: string, target: string): string | null => {
-    const lowP = pText.toLowerCase();
-    const lowTarget = target.toLowerCase();
-    if (lowP.includes(lowTarget)) return target;
-    if (target.length > 25) {
-      const chunks = target
-        .split(/(?<=[.!?])\s+/)
-        .map((c) => c.trim())
-        .filter((c) => c.length > 15);
-      const matched = chunks.find((c) => lowP.includes(c.toLowerCase()));
-      if (matched) return matched;
-    }
-    return null;
+  const stripParagraphLabelPrefix = (text: string, label?: string) => {
+    const trimmed = text.trim();
+    if (!label) return trimmed;
+    const re = new RegExp(`^${label}\\s+`);
+    return trimmed.replace(re, "");
   };
 
-  const renderParagraphContent = (pText: string) => {
-    const target = highlightedEvidence?.text?.trim();
-    const matchText = target && target.length > 3 ? findMatchSegment(pText, target) : null;
-
-    if (matchText) {
-      const escaped = matchText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const regex = new RegExp(`(${escaped})`, "gi");
-      const parts = pText.split(regex);
-      const qNumBadge = highlightedEvidence?.qNum;
-
-      return (
-        <span>
-          {parts.map((part, idx) => {
-            if (part.toLowerCase() === matchText.toLowerCase()) {
-              return (
-                <mark
-                  key={idx}
-                  id="active-evidence-highlight"
-                  className="bg-amber-200/95 text-amber-950 font-medium px-1 py-0.5 rounded border-b-2 border-amber-500 shadow-2xs transition-colors"
-                >
-                  {qNumBadge && (
-                    <span className="inline text-[11px] font-bold text-[#932120] mr-1 select-none">
-                      [Câu {qNumBadge}]
-                    </span>
-                  )}
-                  {part}
-                </mark>
-              );
-            }
-            return <span key={idx}>{part}</span>;
-          })}
-        </span>
-      );
+  const paragraphMatches = useMemo(() => {
+    const rawTarget = highlightedEvidence?.text?.trim();
+    if (!rawTarget || rawTarget.length <= 3) {
+      return effectiveParagraphs.map(() => null);
     }
+    return effectiveParagraphs.map((p) => {
+      const candidateTarget = stripParagraphLabelPrefix(rawTarget, p.label);
+      return findHighlightSpan(p.text, candidateTarget) ?? findHighlightSpan(p.text, rawTarget);
+    });
+  }, [effectiveParagraphs, highlightedEvidence]);
 
-    return <span>{pText}</span>;
+  const firstMatchedParaIdx = paragraphMatches.findIndex((span) => span !== null);
+  const hasUnmatchedEvidence = Boolean(
+    highlightedEvidence?.text && highlightedEvidence.text.trim().length > 3 && firstMatchedParaIdx === -1
+  );
+
+  const renderParagraphContent = (
+    pText: string,
+    span: { start: number; end: number } | null,
+    isFirstMatchedPara: boolean
+  ) => {
+    if (!span) {
+      return <span>{pText}</span>;
+    }
+    const qNumBadge = highlightedEvidence?.qNum;
+    const before = pText.slice(0, span.start);
+    const matched = pText.slice(span.start, span.end);
+    const after = pText.slice(span.end);
+
+    return (
+      <span>
+        {before}
+        <mark
+          id={isFirstMatchedPara ? "active-evidence-highlight" : undefined}
+          className="bg-amber-200/95 text-amber-950 font-medium px-1 py-0.5 rounded border-b-2 border-amber-500 shadow-2xs transition-colors"
+        >
+          {qNumBadge && (
+            <span className="inline text-[11px] font-bold text-[#932120] mr-1 select-none">
+              [Câu {qNumBadge}]
+            </span>
+          )}
+          {matched}
+        </mark>
+        {after}
+      </span>
+    );
   };
 
   return (
@@ -189,10 +193,16 @@ export function CleanReadingDetailPassagePane({
         )}
       </div>
 
+      {hasUnmatchedEvidence && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-900 font-medium">
+          Không định vị được chính xác câu này trên văn bản (có thể dẫn chứng đã được tóm tắt hoặc diễn giải khác đoạn).
+        </div>
+      )}
+
       <div className="space-y-4 text-zinc-800 text-sm md:text-[15.5px] leading-[1.75] font-serif">
         {effectiveParagraphs.map((p, pIdx) => {
-          const target = highlightedEvidence?.text?.trim();
-          const hasMatch = Boolean(target && target.length > 3 && findMatchSegment(p.text, target));
+          const span = paragraphMatches[pIdx] ?? null;
+          const hasMatch = span !== null;
           return (
             <div
               key={p.id || pIdx}
@@ -207,7 +217,7 @@ export function CleanReadingDetailPassagePane({
                 </span>
               )}
               <p className="leading-[1.75] flex-1 text-justify">
-                {renderParagraphContent(p.text)}
+                {renderParagraphContent(p.text, span, pIdx === firstMatchedParaIdx)}
               </p>
             </div>
           );

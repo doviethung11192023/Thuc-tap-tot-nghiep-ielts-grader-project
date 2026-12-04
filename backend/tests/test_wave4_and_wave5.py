@@ -147,7 +147,7 @@ def test_wave5_adaptive_streak_and_3tier_badges():
         {"id": f"at{i}", "skill": sk, "mode": "mock", "status": "scored", "band": 6.5, "started_at": f"{d.isoformat()}T08:00:00+07:00"}
         for i, (d, sk) in enumerate(zip(dates[:4], ["listening", "reading", "writing", "speaking"]))
     ]
-    goal = {"input_band": 4.5, "target_overall": 6.5, "test_date": (today + timedelta(days=30)).isoformat()}
+    goal = {"input_band": 4.5, "baseline_source": "placement_test", "target_overall": 6.5, "test_date": (today + timedelta(days=30)).isoformat()}
     cfg = {
         "normal_daily_minutes": 15, "sprint_daily_minutes": 30, "sprint_days_before_exam": 60,
         "freeze_per_streak_days": 7, "max_freezes_per_month": 2, "grace_recovery_max_gap_days": 2,

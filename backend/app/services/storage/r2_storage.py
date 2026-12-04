@@ -118,4 +118,19 @@ class R2StorageService:
             return True
         return False
 
+    def read_file_bytes(self, key: str) -> Optional[bytes]:
+        """Reads raw bytes from R2 or local fallback; returns None if missing."""
+        clean_key = key.lstrip("/")
+        if self.is_configured:
+            try:
+                client = self._get_client()
+                obj = client.get_object(Bucket=self.bucket_name, Key=clean_key)
+                return obj["Body"].read()
+            except Exception:
+                return None
+        local_path = self.local_fallback_dir / clean_key
+        if local_path.exists() and local_path.is_file():
+            return local_path.read_bytes()
+        return None
+
 r2_storage = R2StorageService()

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { BookOpen } from 'lucide-react';
+import { MoonLabLogo } from '@/components/brand/MoonLabLogo';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { toast } from "sonner";
@@ -98,12 +98,12 @@ export default function LoginPage() {
       />
       <div className="relative z-10 sm:mx-auto sm:w-full sm:max-w-md text-center">
         <div className="flex justify-center">
-          <div className="bg-[#932120] p-3 rounded-2xl shadow-lg ring-4 ring-rose-100/80">
-            <BookOpen className="w-9 h-9 text-white" />
+          <div className="inline-flex rounded-2xl ring-4 ring-rose-100/80 shadow-lg">
+            <MoonLabLogo variant="mark-only" size="lg" />
           </div>
         </div>
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-[var(--ux-ink)]">
-          MoonLab IELTS
+          Moon<span className="text-[#932120]">Lab</span> IELTS
         </h1>
         <p className="mt-1 text-xs font-medium text-[var(--ux-ink-2)]">
           Luyện thi &amp; chấm điểm IELTS 4 kỹ năng chuẩn AI + Chuyên gia

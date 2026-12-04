@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.endpoints import essays, users, auth, expert, notifications, admin_tutor
+from app.api.endpoints import essays, users, auth, expert, notifications, admin_tutor, guide
 from app.api.endpoints.admin import (
     ai_monitoring as admin_ai_monitoring,
     ai_services as admin_ai_services,
@@ -30,6 +30,7 @@ api_router.include_router(admin_core.router, prefix="/admin", tags=["Admin Core"
 api_router.include_router(admin_ingest.router, prefix="/admin", tags=["Admin Ingestion"])
 api_router.include_router(admin_test_sets.router, prefix="/admin", tags=["Admin Test Sets"])
 api_router.include_router(admin_tutor.router, prefix="/admin", tags=["Admin AI Tutor"])
+api_router.include_router(guide.router, prefix="/guide", tags=["AI Site Guide"])
 api_router.include_router(admin_writing_materials.router, prefix="/admin", tags=["Admin Writing Materials"])
 api_router.include_router(admin_ai_services.router, prefix="/admin", tags=["Admin AI Services"])
 api_router.include_router(admin_ai_monitoring.router, prefix="/admin", tags=["Admin AI Monitoring"])

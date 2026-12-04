@@ -6,6 +6,10 @@ import type {
   StreakSummaryData,
   StudyPlanUpdatePayload,
   LearnerNextStep,
+  PlacementStatusData,
+  PlacementSessionStart,
+  PlacementSubmitResult,
+  EquippedBadgeSummary,
 } from "@/types/learning-profile";
 
 export async function getLearningProfileOverview(): Promise<LearningProfileOverviewData> {
@@ -63,4 +67,44 @@ export async function claimStreakRepair(): Promise<{
     data: { restored: boolean; current_streak: number; longest_streak: number };
   }>("/api/v1/test-practice/learning-profile/streak/repair", {});
   return res.data.data;
+}
+
+export async function getPlacementStatus(): Promise<PlacementStatusData> {
+  const res = await apiClient.get<{ meta: { code: number }; data: PlacementStatusData }>(
+    "/api/v1/test-practice/placement/status"
+  );
+  return res.data.data;
+}
+
+export async function startPlacementSession(): Promise<PlacementSessionStart> {
+  const res = await apiClient.post<{ meta: { code: number }; data: PlacementSessionStart }>(
+    "/api/v1/test-practice/placement/start",
+    {}
+  );
+  return res.data.data;
+}
+
+export async function submitPlacementSession(
+  sessionId: string,
+  payload: {
+    listening_answers: Record<string, string | string[]>;
+    reading_answers: Record<string, string | string[]>;
+    time_spent_sec?: number;
+  }
+): Promise<PlacementSubmitResult> {
+  const res = await apiClient.post<{ meta: { code: number }; data: PlacementSubmitResult }>(
+    `/api/v1/test-practice/placement/${sessionId}/submit`,
+    payload
+  );
+  return res.data.data;
+}
+
+export async function updateEquippedBadge(
+  badgeId: string | null
+): Promise<{ equipped_badge_id: string; equipped_badge: EquippedBadgeSummary | null; message?: string }> {
+  const res = await apiClient.put<{
+    meta: { code: number; message?: string };
+    data: { equipped_badge_id: string; equipped_badge: EquippedBadgeSummary | null };
+  }>("/api/v1/test-practice/learning-profile/equipped-badge", { badge_id: badgeId });
+  return { ...res.data.data, message: res.data.meta?.message };
 }

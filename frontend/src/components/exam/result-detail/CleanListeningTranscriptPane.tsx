@@ -1,32 +1,23 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef } from "react";
-import { FileText, Play } from "lucide-react";
+import { FileText } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { CleanListeningSection, CleanListeningQuestion } from "@/types/listening-result-detail";
 import { CleanListeningUtteranceCard } from "@/components/exam/result-detail/CleanListeningUtteranceCard";
+import { findBestUtterance } from "@/lib/evidence-matcher";
 
 interface CleanListeningTranscriptPaneProps {
   currentSection: CleanListeningSection;
   currentSectionQuestions: CleanListeningQuestion[];
   activeQuestionNumber: number;
   highlightedEvidenceText: string | null;
+  highlightSeq?: number;
   onSelectQuestion: (num: number) => void;
   onPlayAtTime: (seconds: number) => void;
 }
 
 const VIRTUALIZATION_THRESHOLD = 35;
-
-// LS-02: Chuẩn hóa text để so khớp dẫn chứng chính xác, không bị lỗi do ngoặc kép hoặc dấu câu
-function cleanTextForMatching(str: string): string {
-  return (str || "")
-    .replace(/^[^:]+:\s*/, "")
-    .replace(/["'“”‘’«»]/g, "")
-    .replace(/[.,!?;:]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-}
 
 function getSpeakerBadge(role: string) {
   const cleanRole = (role || "").toLowerCase();
@@ -56,6 +47,7 @@ export function CleanListeningTranscriptPane({
   currentSectionQuestions,
   activeQuestionNumber,
   highlightedEvidenceText,
+  highlightSeq = 0,
   onSelectQuestion,
   onPlayAtTime,
 }: CleanListeningTranscriptPaneProps) {
@@ -63,18 +55,22 @@ export function CleanListeningTranscriptPane({
 
   const utteranceRows = useMemo(() => {
     const list = currentSection.transcript_utterances || [];
+    const matchedByUtteranceId = new Map<string | number, CleanListeningQuestion[]>();
+
+    // Mỗi câu hỏi chỉ ánh xạ vào 1 utterance có điểm khớp cao nhất (>= 0.6) để tránh utterance ngắn cướp focus
+    for (const q of currentSectionQuestions) {
+      if (!q.evidence_text) continue;
+      const best = findBestUtterance(list, q.evidence_text);
+      if (best) {
+        const arr = matchedByUtteranceId.get(best.id) || [];
+        arr.push(q);
+        matchedByUtteranceId.set(best.id, arr);
+      }
+    }
+
     return list.map((u) => {
       const badge = getSpeakerBadge(u.role || u.speaker_name);
-      const cleanUtterance = cleanTextForMatching(u.text);
-      const matchingQuestions = currentSectionQuestions.filter((q) => {
-        if (!q.evidence_text) return false;
-        const cleanEvidence = cleanTextForMatching(q.evidence_text);
-        if (!cleanEvidence) return false;
-        if (cleanUtterance.includes(cleanEvidence) || cleanEvidence.includes(cleanUtterance)) return true;
-        if (cleanEvidence.length >= 15 && cleanUtterance.includes(cleanEvidence.slice(0, 20))) return true;
-        const words = cleanEvidence.split(" ").filter((w) => w.length > 2);
-        return words.length >= 3 && cleanUtterance.includes(words.slice(0, 3).join(" "));
-      });
+      const matchingQuestions = matchedByUtteranceId.get(u.id) || [];
       const isCurrentActive = matchingQuestions.some((q) => q.question_number === activeQuestionNumber);
       return { u, badge, matchingQuestions, isCurrentActive };
     });
@@ -82,6 +78,12 @@ export function CleanListeningTranscriptPane({
 
   const useVirtual = utteranceRows.length > VIRTUALIZATION_THRESHOLD;
   const activeUtteranceIdx = useMemo(() => utteranceRows.findIndex((r) => r.isCurrentActive), [utteranceRows]);
+  const hasUnmatchedEvidence = Boolean(
+    highlightedEvidenceText &&
+      highlightedEvidenceText.trim().length > 3 &&
+      utteranceRows.length > 0 &&
+      activeUtteranceIdx === -1
+  );
 
   const rowVirtualizer = useVirtualizer({
     count: useVirtual ? utteranceRows.length : 0,
@@ -96,13 +98,16 @@ export function CleanListeningTranscriptPane({
       rowVirtualizer.scrollToIndex(activeUtteranceIdx, { align: "center", behavior: "smooth" });
       return;
     }
-    const activeEl =
-      scrollRef.current.querySelector("#active-listening-evidence") ||
-      scrollRef.current.querySelector("#active-listening-utterance");
-    if (activeEl) {
-      activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  }, [activeQuestionNumber, highlightedEvidenceText, currentSection.section_number, useVirtual, activeUtteranceIdx, rowVirtualizer]);
+    const timer = setTimeout(() => {
+      const activeEl =
+        scrollRef.current?.querySelector("#active-listening-evidence") ||
+        scrollRef.current?.querySelector("#active-listening-utterance");
+      if (activeEl) {
+        activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [activeQuestionNumber, highlightedEvidenceText, highlightSeq, currentSection.section_number, useVirtual, activeUtteranceIdx, rowVirtualizer]);
 
   return (
     <div
@@ -120,6 +125,12 @@ export function CleanListeningTranscriptPane({
           Click vào mốc thời gian để phát âm thanh
         </span>
       </div>
+
+      {hasUnmatchedEvidence && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2 text-xs text-amber-900 font-medium">
+          Không định vị được chính xác câu này trên transcript (văn bản có thể hơi khác bản ghi âm).
+        </div>
+      )}
 
       {utteranceRows.length > 0 ? (
         useVirtual ? (
@@ -185,14 +196,9 @@ export function CleanListeningTranscriptPane({
               >
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="font-bold text-zinc-900">Dẫn chứng Câu {q.question_number}</span>
-                  <button
-                    type="button"
-                    onClick={() => onPlayAtTime(0)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#932120] bg-red-50 hover:bg-red-100 px-2 py-0.5 rounded cursor-pointer"
-                  >
-                    <Play className="w-3 h-3 fill-current" />
-                    <span>Nghe</span>
-                  </button>
+                  <span className="text-[11px] font-medium text-zinc-400">
+                    Chưa có mốc thời gian trong transcript
+                  </span>
                 </div>
                 <p className="text-zinc-700 leading-relaxed italic">&ldquo;{q.evidence_text}&rdquo;</p>
               </div>

@@ -29,6 +29,7 @@ export interface AdminTutorConfig {
   default_language: "vi" | "en";
   welcome_message_vi: string;
   welcome_message_en: string;
+  mascot_id?: string;
   mascot_animation_enabled: boolean;
   mascot_speed: number;
   quick_chips_listening_vi: string[];
@@ -147,8 +148,10 @@ export interface AdminTutorPingResult {
   error?: string;
 }
 
-export async function getAdminTutorOverview(): Promise<AdminTutorOverview> {
-  const res = await apiClient.get<{ data: AdminTutorOverview }>("/api/v1/admin/tutor/overview");
+export async function getAdminTutorOverview(namespace: "tutor" | "guide" = "tutor"): Promise<AdminTutorOverview> {
+  const res = await apiClient.get<{ data: AdminTutorOverview }>(
+    `/api/v1/admin/tutor/overview?namespace=${namespace}`
+  );
   return res.data.data;
 }
 

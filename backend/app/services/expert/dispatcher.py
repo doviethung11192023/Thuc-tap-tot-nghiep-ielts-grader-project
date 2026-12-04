@@ -8,6 +8,7 @@ from typing import Any, Dict
 from app.core.domain_errors import DomainError
 from app.db.supabase import db
 from app.services.expert.expert_policy_config import TIER_PRIORITY_RANK
+from app.services.expert.ai_prefill_sanitizer import sanitize_ai_technical_tokens
 from app.services.expert.penalty_circuit_breaker import check_weekly_decline_penalty
 from app.services.expert.review_submit_service import submit_final_review_impl
 from app.services.expert.sla_service import (
@@ -178,15 +179,20 @@ async def start_expert_grading_draft(assignment_id: str, expert_id: str) -> Dict
         expert_eval = db().table("evaluations").insert({
             "attempt_id": attempt_id, "skill": skill, "evaluator_type": "expert", "status": "draft",
             "overall_band": ai_eval.get("overall_band") if ai_eval else None,
-            "feedback": ai_eval.get("feedback") if ai_eval else "", "is_official": False,
+            "feedback": sanitize_ai_technical_tokens(ai_eval.get("feedback")) if ai_eval else "", "is_official": False,
         }).execute().data[0]
         db().table("review_assignments").update({"evaluation_id": expert_eval["id"], "evaluator_type": "expert"}).eq("id", assignment_id).execute()
         if ai_eval:
             crit_res = db().table("criterion_scores").select("criterion_id, task_no, skill, band, comment").eq("evaluation_id", ai_eval["id"]).execute()
             if crit_res.data:
-                db().table("criterion_scores").insert([{**c, "evaluation_id": expert_eval["id"]} for c in crit_res.data]).execute()
+                db().table("criterion_scores").insert([
+                    {**c, "evaluation_id": expert_eval["id"], "comment": sanitize_ai_technical_tokens(c.get("comment"))}
+                    for c in crit_res.data
+                ]).execute()
             try:
-                ann_res = db().table("annotations").select("type, category, title, original_text, corrected_text, explanation, start_pos, end_pos, essay_id").eq("evaluation_id", ai_eval["id"]).execute()
+                ann_res = db().table("annotations").select(
+                    "type, category, title, original_text, corrected_text, explanation, start_pos, end_pos, essay_id, response_id, start_ms, end_ms"
+                ).eq("evaluation_id", ai_eval["id"]).execute()
                 if ann_res.data:
                     db().table("annotations").insert([{**a, "evaluation_id": expert_eval["id"], "attempt_id": attempt_id} for a in ann_res.data]).execute()
             except Exception as e:

@@ -10,7 +10,8 @@ import { useExamWorkspaceContent } from '@/hooks/useExamWorkspaceContent';
 import { useServerAutosave } from '@/hooks/useServerAutosave';
 import { AutosaveStatusBadge } from '@/components/exam/shared/AutosaveStatusBadge';
 import { discardAttempt, startTestAttempt, submitReadingListeningAnswers } from '@/services/student-test-practice';
-import { closedAttemptMessage, isAlreadySubmitted, submitFailureMessage } from '@/lib/attempt-submission';
+import { invalidatePracticeHistoryCache } from '@/services/practice-history-cache';
+import { closedAttemptMessage, examLoadFailureMessage, isAlreadySubmitted, submitFailureMessage } from '@/lib/attempt-submission';
 import { safeInternalPath } from '@/lib/safe-redirect';
 
 export default function ReadingWorkspacePage() {
@@ -26,7 +27,7 @@ export default function ReadingWorkspacePage() {
   const summaryPath = (id: string) =>
     `/test-practice/reading/${testId}/summary?attemptId=${id}&parts=${parts.join(',')}${returnQuery}`;
 
-  const { loading, attemptId, attemptError, attemptErrorStatus, deadlineMs, readingData, savedWork, closedAttempt } =
+  const { loading, attemptId, attemptError, attemptErrorStatus, contentErrorStatus, deadlineMs, readingData, savedWork, closedAttempt } =
     useExamWorkspaceContent(testId, 'reading', mode);
   // Tự lưu đáp án lên server (FR-11): mất mạng, đóng tab hay đổi máy vẫn làm tiếp được
   const [answers, setAnswers] = useState<Record<number, string | string[]> | null>(null);
@@ -61,13 +62,15 @@ export default function ReadingWorkspacePage() {
         parts: parts.map(Number),
         time_spent_sec: Math.max(1, Math.round(elapsedMs / 1000)),
       });
+      invalidatePracticeHistoryCache();
       router.push(summaryPath(currentAttemptId));
     } catch (err) {
       if (currentAttemptId && isAlreadySubmitted(err)) {     // nộp ở tab khác hoặc đã tự nộp: kết quả là bài đó
+        invalidatePracticeHistoryCache();
         router.push(summaryPath(currentAttemptId));
         return;
       }
-      setSubmitError(submitFailureMessage(err));
+      setSubmitError(submitFailureMessage(err, { autosaveStatus: autosave.status }));
       throw err;      // workspace tắt màn "đang chấm" để Learner nộp lại
     }
   };
@@ -75,7 +78,7 @@ export default function ReadingWorkspacePage() {
   if (closedAttempt) return <ExamPageNotice message={closedAttemptMessage(closedAttempt)} />;
   if (mode === 'exam' && attemptError) return <ExamPageNotice message={attemptError} />;
   if (!loading && !readingData) {
-    return <ExamPageNotice message="Không tải được đề thi. Hãy kiểm tra kết nối rồi tải lại trang." />;
+    return <ExamPageNotice message={examLoadFailureMessage(contentErrorStatus, attemptErrorStatus)} />;
   }
   if (loading || !readingData) {
     return <ExamWorkspaceSkeleton skill="reading" />;

@@ -14,6 +14,7 @@ from app.services.learning_profile import (
     roadmap_matcher,
     valid_study_day,
 )
+from app.services.practice import learning_profile_readers
 from app.services.practice.learning_profile_readers import DEFAULT_ROADMAP_CONFIG
 
 TZ_VN = timezone(timedelta(hours=7))
@@ -246,7 +247,7 @@ def test_fix_10_admin_analytics_and_whitebox_audit_parity(monkeypatch):
     cur_ym = datetime.now(TZ_VN).strftime("%Y-%m")
     tables = {
         "profiles": [{"id": "u1", "email": "u1@test.com", "full_name": "U1", "is_active": True, "created_at": "2026-10-01T00:00:00Z"}],
-        "learner_profiles": [{"user_id": "u1", "input_band": 5.0, "target_overall": 7.0, "test_date": "2027-02-01"}],
+        "learner_profiles": [{"user_id": "u1", "input_band": 5.0, "baseline_source": "placement_test", "target_overall": 7.0, "test_date": "2027-02-01"}],
         "attempt_results": [
             {"attempt_id": uid_r_blank, "learner_id": "u1", "skill": "reading", "mode": "mock", "status": "scored", "band": 0.0, "question_count": 40, "raw_score": 0, "started_at": f"{cur_ym}-05T10:00:00+07:00", "submitted_at": f"{cur_ym}-05T10:05:00+07:00"},
             {"attempt_id": uid_r_short, "learner_id": "u1", "skill": "reading", "mode": "practice", "status": "scored", "band": 4.0, "question_count": 40, "raw_score": 2, "started_at": f"{cur_ym}-04T10:00:00+07:00", "submitted_at": f"{cur_ym}-04T10:20:00+07:00"},
@@ -334,3 +335,89 @@ def test_fix_12_recency_aware_elo_boosts_k_after_long_gap():
     theta_after_gap = question_ability_elo_model.replay_abilities(seq_after_gap, diff)[("reading", "tfng")]["theta"]
     assert abs(theta_no_ts - theta_same_day) < 1e-12
     assert theta_after_gap > theta_same_day
+
+
+def test_rt_bug_06_user_attempts_sorted_by_submitted_then_started_and_recent_metadata(monkeypatch):
+    rows = [
+        {
+            "id": "newer-start",
+            "test_id": "t2",
+            "skill": "listening",
+            "mode": "practice",
+            "status": "scored",
+            "raw_score": 10,
+            "question_count": 13,
+            "started_at": "2026-11-30T10:00:00+00:00",
+            "submitted_at": "2026-11-30T10:20:00+00:00",
+            "tests": {"id": "t2", "title": "Listening P1"},
+        },
+        {
+            "id": "resumed-old-draft",
+            "test_id": "t1",
+            "skill": "reading",
+            "mode": "mock",
+            "status": "scored",
+            "raw_score": 38,
+            "question_count": 40,
+            "started_at": "2026-11-02T09:00:00+00:00",
+            "submitted_at": "2026-12-01T20:45:00+00:00",
+            "tests": {"id": "t1", "title": "Reading Test 7"},
+        },
+    ]
+    results = [
+        {"attempt_id": "newer-start", "band": None, "preliminary_band": None},
+        {"attempt_id": "resumed-old-draft", "band": 8.5, "preliminary_band": None},
+    ]
+    monkeypatch.setattr(learning_profile_readers, "db", lambda: _fake_db({"attempts": rows, "attempt_results": results}))
+    ordered = learning_profile_readers.user_attempts("u1")
+    assert [a["id"] for a in ordered] == ["resumed-old-draft", "newer-start"]
+
+    monkeypatch.setattr(overview_aggregator, "get_from_cache", lambda k: None)
+    monkeypatch.setattr(overview_aggregator, "set_to_cache", lambda *a, **kw: None)
+    monkeypatch.setattr(overview_aggregator, "get_user_attempts", lambda uid: ordered)
+    monkeypatch.setattr(overview_aggregator, "get_learner_goal", lambda uid: _goal())
+    monkeypatch.setattr(
+        overview_aggregator,
+        "compute_current_bands",
+        lambda uid, atts: {
+            "current_bands": {
+                "listening": {"band": None, "source": "insufficient", "attempts_used": 0, "low_confidence": True},
+                "reading": {"band": 8.5, "source": "mock", "attempts_used": 1, "low_confidence": True},
+                "writing": {"band": None, "source": "insufficient", "attempts_used": 0, "low_confidence": True},
+                "speaking": {"band": None, "source": "insufficient", "attempts_used": 0, "low_confidence": True},
+                "overall": None,
+            },
+            "exam": {"test_date": None, "days_remaining": None, "exam_soon": False},
+            "goal_set": True,
+        },
+    )
+    monkeypatch.setattr(overview_aggregator, "resolve_effective_baseline", lambda uid, g, *a, **kw: g)
+    monkeypatch.setattr(overview_aggregator, "compute_placement_eligibility", lambda uid, g: (True, None, None))
+    monkeypatch.setattr(
+        overview_aggregator,
+        "load_attempt_quality_map",
+        lambda uid, atts: {a["id"]: {"answered_non_empty": 10, "word_count": 0} for a in atts},
+    )
+    monkeypatch.setattr(overview_aggregator, "compute_daily_active_minutes", lambda *a, **kw: {})
+    monkeypatch.setattr(overview_aggregator, "get_gamification_state", lambda uid: {})
+    monkeypatch.setattr(overview_aggregator, "sync_new_badge_notifications", lambda *a, **kw: None)
+    monkeypatch.setattr(overview_aggregator, "resolve_equipped_badge", lambda *a, **kw: None)
+    monkeypatch.setattr(
+        overview_aggregator,
+        "compute_personalized_roadmap",
+        lambda *a, **kw: {"skill_diagnostics": {}, "weak_types": [], "predicted_overall": 0.0, "study_milestones": [], "roadmap": {}},
+    )
+    monkeypatch.setattr(
+        overview_aggregator,
+        "compute_monthly_progression",
+        lambda *a, **kw: {"monthly_progression": [], "monthly_scorecard": {}},
+    )
+    monkeypatch.setattr(overview_aggregator, "compute_question_type_accuracy", lambda *a, **kw: {"report": []})
+    monkeypatch.setattr(overview_aggregator, "get_user_answers_cached", lambda *a, **kw: [])
+    monkeypatch.setattr(overview_aggregator, "compute_learner_badges", lambda *a, **kw: {"summary": {}, "badges": []})
+    ov = overview_aggregator.compute_learning_profile_overview("u1")
+    first, second = ov["recent_submissions"][0], ov["recent_submissions"][1]
+    assert first["id"] == "resumed-old-draft"
+    assert first["skill"] == "reading" and first["mode"] == "mock"
+    assert first["raw_score"] == 38 and first["total_questions"] == 40
+    assert second["skill"] == "listening" and second["raw_score"] == 10 and second["total_questions"] == 13

@@ -9,6 +9,7 @@ import {
   BarChart3,
   BookOpen,
   ClipboardCheck,
+  Compass,
   FileText,
   GraduationCap,
   History,
@@ -22,6 +23,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { isGuideSuppressed, useSiteGuideStore } from "@/stores/site-guide-store";
 
 export const COMMAND_PALETTE_OPEN_EVENT = "moonlab:open-command-palette";
 
@@ -48,6 +50,8 @@ export function GlobalCommandPalette() {
   const router = useRouter();
   const pathname = usePathname();
   const { user } = useAuth();
+  const suppressReasons = useSiteGuideStore((s) => s.suppressReasons);
+  const guideSuppressed = isGuideSuppressed(suppressReasons);
 
   const isInExamRoom = Boolean(
     pathname?.includes("/test-practice/reading/") ||
@@ -59,15 +63,15 @@ export function GlobalCommandPalette() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
-        if (isInExamRoom) return;
+        if (isInExamRoom || guideSuppressed) return;
         e.preventDefault();
         setOpen((prev) => !prev);
-      } else if (e.key === "Escape") {
+      } else if (e.key === "Escape" && !e.defaultPrevented) {
         setOpen(false);
       }
     };
     const onOpenEvt = () => {
-      if (!isInExamRoom) setOpen(true);
+      if (!isInExamRoom && !guideSuppressed) setOpen(true);
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener(COMMAND_PALETTE_OPEN_EVENT, onOpenEvt);
@@ -75,7 +79,7 @@ export function GlobalCommandPalette() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener(COMMAND_PALETTE_OPEN_EVENT, onOpenEvt);
     };
-  }, [isInExamRoom]);
+  }, [isInExamRoom, guideSuppressed]);
 
   useEffect(() => {
     if (open) {
@@ -202,8 +206,19 @@ export function GlobalCommandPalette() {
       );
     }
 
+    if (user?.is_active) {
+      items.push({
+        id: "open-site-guide",
+        label: "Mở MoonBot Hướng dẫn & Soi luật X-Ray",
+        group: "Trợ lý MoonBot",
+        href: "__open_site_guide__",
+        keywords: ["moonbot", "huong dan", "guide", "npc", "tour", "xray"],
+        icon: <Compass className="w-4 h-4 text-[#932120]" />,
+      });
+    }
+
     return items;
-  }, [user?.role]);
+  }, [user?.role, user?.is_active]);
 
   const groups = useMemo(() => {
     const map = new Map<string, PaletteCommand[]>();
@@ -217,6 +232,10 @@ export function GlobalCommandPalette() {
 
   const handleSelect = (href: string) => {
     setOpen(false);
+    if (href === "__open_site_guide__") {
+      window.dispatchEvent(new CustomEvent("moonlab:open-site-guide"));
+      return;
+    }
     router.push(href);
   };
 

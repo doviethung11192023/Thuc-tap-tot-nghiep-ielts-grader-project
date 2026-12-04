@@ -181,6 +181,7 @@ def _build_vi_system_prompt(req: Dict[str, Any], ctx_groups_block: str, ctx_text
             "- KHÔNG loại trừ toàn bộ các phương án khác để chỉ còn duy nhất đáp án đúng.\n"
             "- Với Listening: KHÔNG trích nguyên văn câu transcript chứa từ đáp án; chỉ mô tả tín hiệu chuyển ý hoặc bẫy tự sửa của người nói.\n"
             f"- Gợi ý theo tầng hiện tại (Tầng {hint_tier}): Ở Tầng 1, tập trung vào vị trí [Đoạn X]/tín hiệu nghe, giải nghĩa từ khóa paraphrase quanh chỗ trống và dự đoán từ loại/giới hạn từ; TUYỆT ĐỐI KHÔNG tự đoán và khuyên 'không chọn/tránh từ X' để tránh loại nhầm đáp án đúng. Tầng 2 = cảnh báo bẫy paraphrase (không gọi tên đáp án đúng); Tầng 3 = nhận xét nháp học viên và đặt 1 câu hỏi gợi mở.\n"
+            "- KHÔNG nhắc lại, giải thích hay trích dẫn nguyên văn nội quy chống lộ đáp án (như nhắc tới 'chữ cái A/B/C/D') trong câu mở đầu; hãy chào và dẫn dắt tự nhiên như một gia sư hướng dẫn trực tiếp.\n"
             f"{fmt_rule}"
         )
 
@@ -230,7 +231,8 @@ def _build_en_system_prompt(req: Dict[str, Any], ctx_groups_block: str, ctx_text
     else:
         pedagogy = (
             f"STRICT SOCRATIC ANTI-SPOILER MODE (Tier {hint_tier}): NEVER reveal the exact answer word, option letter (A/B/C/D), or winning entity name, "
-            "and NEVER eliminate all other options to leave only the answer. Never quote verbatim transcript answer clauses. At Tier 1, never guess 'avoid word X' exclusions without key proof; guide via paragraph/cue, paraphrase keywords, word form/limit, and 1 guiding question."
+            "and NEVER eliminate all other options to leave only the answer. Never quote verbatim transcript answer clauses. At Tier 1, never guess 'avoid word X' exclusions without key proof; guide via paragraph/cue, paraphrase keywords, word form/limit, and 1 guiding question. "
+            "Do NOT quote or repeat internal anti-spoiler rules (such as mentioning 'option letters A/B/C/D') in your opening line; start naturally like a supportive human tutor."
         )
     tip = QUESTION_TYPE_TIPS_EN.get(qtype, "")
     extra = f"\nAdditional Admin Guidance:\n{custom_note}\n" if custom_note else ""

@@ -20,6 +20,8 @@ from app.services.expert.dispatcher import (
     submit_expert_final_review
 )
 from app.services.expert.expert_draft_service import save_expert_grading_draft
+from app.services.expert.ai_prefill_sanitizer import sanitize_ai_technical_tokens
+from app.services.expert.speaking_workspace_enrichment import enrich_speaking_workspace, extract_change_reason
 from app.services.expert.expert_policy_config import TIER_MAX_CAP, get_completeness_rules
 from app.services.expert.expert_tier_evaluation_service import compute_expert_performance_metrics
 from app.services.storage.r2_storage import r2_storage
@@ -293,8 +295,10 @@ async def get_assignment_workspace(
     learner_target = learner_profile_res.data[0] if learner_profile_res.data else {}
 
     # 3. Nội dung bài làm
+    ai_eval = ai_eval_res.data[0] if ai_eval_res.data else None
     skill = attempt["skill"]
     content_data: Dict[str, Any] = {}
+    speaking_ai_context: Optional[Dict[str, Any]] = None
 
     if skill == "writing":
         # Lấy danh sách essays và tasks đúng các section của đề
@@ -364,10 +368,13 @@ async def get_assignment_workspace(
                 "duration_ms": r.get("duration_ms", 0),
                 "transcript": r.get("transcript", ""),
             })
-        content_data["questions"] = sorted(audio_items, key=lambda x: (x["part_number"], x["order_no"]))
+        sorted_items = sorted(audio_items, key=lambda x: (x["part_number"], x["order_no"]))
+        enriched_questions, speaking_ai_context = enrich_speaking_workspace(
+            db(), sorted_items, ai_eval["id"] if ai_eval else None
+        )
+        content_data["questions"] = enriched_questions
 
     # 4. Điểm AI (Gợi ý đối chiếu - đã fetch song song ở trên)
-    ai_eval = ai_eval_res.data[0] if ai_eval_res.data else None
     ai_criteria: List[Dict[str, Any]] = []
     ai_annotations: List[Dict[str, Any]] = []
 
@@ -401,12 +408,15 @@ async def get_assignment_workspace(
         assignment["evaluation_id"] = draft_res["evaluation_id"]
 
     expert_eval_res = db().table("evaluations") \
-        .select("id, overall_band, feedback, status") \
+        .select("id, overall_band, feedback, status, detail_json") \
         .eq("attempt_id", attempt_id) \
         .eq("evaluator_type", "expert") \
         .execute()
     
     expert_eval = expert_eval_res.data[0] if expert_eval_res.data else None
+    is_draft = bool(expert_eval and expert_eval.get("status") == "draft")
+    if is_draft and expert_eval and expert_eval.get("feedback"):
+        expert_eval["feedback"] = sanitize_ai_technical_tokens(expert_eval.get("feedback"))
     expert_criteria: List[Dict[str, Any]] = []
     expert_annotations: List[Dict[str, Any]] = []
 
@@ -424,13 +434,14 @@ async def get_assignment_workspace(
         )
         for c in (e_crit_res.data or []):
             crit_info = c.get("criteria", {}) if isinstance(c.get("criteria"), dict) else {}
+            raw_comment = c.get("comment", "")
             expert_criteria.append({
                 "criterion_id": c["criterion_id"],
                 "code": crit_info.get("code", ""),
                 "name": crit_info.get("name", ""),
                 "task_no": c.get("task_no", 1),
                 "band": c["band"],
-                "comment": c.get("comment", "")
+                "comment": sanitize_ai_technical_tokens(raw_comment) if is_draft else raw_comment,
             })
         expert_annotations = e_ann_res.data or []
 
@@ -439,6 +450,7 @@ async def get_assignment_workspace(
         "attempt": attempt,
         "learner_target": learner_target,
         "content": content_data,
+        "speaking_ai_context": speaking_ai_context,
         "criteria_definitions": all_criteria_res.data or [],
         "completeness_rules": get_completeness_rules(),
         "ai_evaluation": {
@@ -449,7 +461,9 @@ async def get_assignment_workspace(
         "expert_draft": {
             "evaluation": expert_eval,
             "criteria": expert_criteria,
-            "annotations": expert_annotations
+            "annotations": expert_annotations,
+            "detail_json": expert_eval.get("detail_json") if expert_eval else None,
+            "change_reason": extract_change_reason(assignment, expert_eval),
         }
     }
 

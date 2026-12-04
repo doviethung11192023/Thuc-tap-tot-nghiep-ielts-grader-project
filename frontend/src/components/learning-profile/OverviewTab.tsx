@@ -70,20 +70,29 @@ function OverviewContent({ userName, data, onOpenGoalModal, onRefresh }: Omit<Ov
   return (
     <div className="space-y-6 w-full">
       {/* 1. Header Banner, Nhịp độ tuần tự cân bằng & Trình độ IELTS BR-12 */}
-      <LearningProfileBanner
-        userName={userName}
-        goals={goals}
-        weeklyPacing={roadmap?.weekly_pacing}
-        onOpenGoalModal={onOpenGoalModal}
-      />
+      <div data-tour="lp-banner">
+        <LearningProfileBanner
+          userName={userName}
+          goals={goals}
+          weeklyPacing={roadmap?.weekly_pacing}
+          equippedBadge={badges?.equipped_badge}
+          onOpenGoalModal={onOpenGoalModal}
+        />
+      </div>
 
       {/* 1b. Adaptive Streak */}
-      <AdaptiveStreakCard streak={adaptive_streak} onRefresh={onRefresh} />
+      <div data-tour="lp-streak">
+        <AdaptiveStreakCard streak={adaptive_streak} onRefresh={onRefresh} />
+      </div>
 
       {/* 1c. Lộ trình học (spec 005): bước tiếp theo + band hiện tại theo BR-12 */}
-      <NextStepCard {...nextStep} onOpenGoalModal={onOpenGoalModal} />
+      <div data-tour="lp-next-step">
+        <NextStepCard {...nextStep} onOpenGoalModal={onOpenGoalModal} />
+      </div>
       {data.current_bands && (
-        <CurrentBandsRow bands={data.current_bands} exam={data.exam} onOpenGoalModal={onOpenGoalModal} />
+        <div data-tour="lp-bands-radar">
+          <CurrentBandsRow bands={data.current_bands} exam={data.exam} onOpenGoalModal={onOpenGoalModal} />
+        </div>
       )}
 
       {/* 2. Lộ Trình Luyện Đề Cá Nhân Hóa */}
@@ -96,10 +105,18 @@ function OverviewContent({ userName, data, onOpenGoalModal, onRefresh }: Omit<Ov
       <QuickStatCards stats={dashboard_stats} />
 
       {/* 5. Biểu đồ Radar & Donut */}
-      <OverviewChartsSection radarData={radar_data} donutData={donut_data} totalTests={kpis.total_tests_taken} />
+      {!data.current_bands ? (
+        <div data-tour="lp-bands-radar">
+          <OverviewChartsSection radarData={radar_data} donutData={donut_data} totalTests={kpis.total_tests_taken} />
+        </div>
+      ) : (
+        <OverviewChartsSection radarData={radar_data} donutData={donut_data} totalTests={kpis.total_tests_taken} />
+      )}
 
       {/* 6. Huy hiệu Thành tích 3 Tầng (Động lực duy trì dài hạn) */}
-      <LearnerBadgesShowcase badges={badges} />
+      <div data-tour="lp-badges">
+        <LearnerBadgesShowcase badges={badges} onEquipChange={onRefresh} />
+      </div>
 
       {/* 7. Bài làm gần đây */}
       <RecentSubmissionsList submissions={recent_submissions} />

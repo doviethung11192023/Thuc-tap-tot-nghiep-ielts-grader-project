@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Chinh phục Full Mock (Bạc)">
+  <!-- MoonLab IELTS Minimalist Badge · mastery_silver · Chinh phục Full Mock -->
+  <defs>
+    <linearGradient id="rim_mastery_silver" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#dce4ee"/>
+      <stop offset="50%" stop-color="#74869c"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+    <linearGradient id="glyph_mastery_silver" x1="40" y1="34" x2="88" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+  </defs>
+  <!-- Frame: Rounded Hexagon (Silver / Cấp Bạc) -->
+  <g id="frame-silver">
+    <path d="M 60 12 Q 64 10 68 12 L 107 34 Q 112 37 112 43 L 112 85 Q 112 91 107 94 L 68 116 Q 64 118 60 116 L 21 94 Q 16 91 16 85 L 16 43 Q 16 37 21 34 Z" fill="url(#rim_mastery_silver)" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M 61 22.5 Q 64 21 67 22.5 L 99 40.5 Q 102 42.2 102 46 L 102 82 Q 102 85.8 99 87.5 L 67 105.5 Q 64 107 61 105.5 L 29 87.5 Q 26 85.8 26 82 L 26 46 Q 26 42.2 29 40.5 Z" fill="#f8fafc"/>
+    <path d="M 61.5 27.3 Q 64 26 66.5 27.3 L 95 43.3 Q 97.5 44.7 97.5 47.5 L 97.5 80.5 Q 97.5 83.3 95 84.7 L 66.5 100.7 Q 64 102 61.5 100.7 L 33 84.7 Q 30.5 83.3 30.5 80.5 L 30.5 47.5 Q 30.5 44.7 33 43.3 Z" fill="none" stroke="#94a3b8" stroke-width="1.5" opacity="0.85"/>
+    <circle cx="57" cy="111.5" r="2.7" fill="#f8fafc"/>
+    <circle cx="71" cy="111.5" r="2.7" fill="#f8fafc"/>
+  </g>
+  <!-- Glyph: 4-Point Compass Rose (Chinh phục Full Mock) -->
+  <g id="glyph-mastery-silver">
+    <circle cx="64" cy="64" r="24" fill="none" stroke="#cbd5e1" stroke-width="3.5"/>
+    <path d="M 64 33 L 71.5 56.5 L 95 64 L 71.5 71.5 L 64 95 L 56.5 71.5 L 33 64 L 56.5 56.5 Z" fill="url(#glyph_mastery_silver)"/>
+    <circle cx="64" cy="64" r="7.5" fill="#f8fafc"/>
+    <circle cx="64" cy="64" r="3.5" fill="url(#glyph_mastery_silver)"/>
+  </g>
+</svg>

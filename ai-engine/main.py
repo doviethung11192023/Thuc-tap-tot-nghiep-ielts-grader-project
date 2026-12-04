@@ -67,6 +67,7 @@ from services.material_drafter import MaterialRequestError, draft_material  # no
 from services.prompt_builder import get_prompt_manager  # noqa: E402
 from services.speaking.speaking_grading_pipeline import SpeakingAnswerInput, run_speaking_pipeline  # noqa: E402
 from services.tutor_router import router as tutor_router  # noqa: E402
+from services.guide_router import router as guide_router  # noqa: E402
 from services.speaking.speaking_coverage_cap import UnansweredQuestion  # noqa: E402
 from services.speaking.phoneme_recognizer import load_model as load_phoneme_model  # noqa: E402
 from services.speaking.speech_transcriber import load_model as load_stt_model  # noqa: E402
@@ -119,6 +120,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(tutor_router)
+app.include_router(guide_router)
 
 
 @app.get("/")

@@ -97,24 +97,46 @@ export function PronunciationEvidence({ evidence }: { evidence: SpeakingPronunci
           </>
         )}
       </dl>
-      {evidence.words_possibly_mispronounced.length > 0 && (
+      {phonemeUsable && evidence.words_possibly_mispronounced.length > 0 && (
         <div className="space-y-1.5">
           <h3 className="text-xs font-bold text-slate-700">Từ có thể phát âm chưa rõ</h3>
           <div className="flex flex-wrap gap-1.5">
             {Object.values(
-              evidence.words_possibly_mispronounced.reduce<Record<string, { word: string; count: number }>>((acc, item) => {
-                const key = item.word.trim().toLowerCase();
+              evidence.words_possibly_mispronounced.reduce<
+                Record<
+                  string,
+                  { key: string; word: string; count: number; detail: string }
+                >
+              >((acc, item) => {
+                const rawWord = typeof item?.word === 'string' ? item.word.trim() : '';
+                const key = rawWord.toLowerCase();
                 if (!key) return acc;
+                const occ = typeof item.occurrences === 'number' && item.occurrences > 0 ? item.occurrences : 1;
+                const subs = Array.isArray(item.substitutions) ? item.substitutions : [];
+                const missing = Array.isArray(item.missing) ? item.missing : [];
+                const detailParts: string[] = [];
+                if (subs.length > 0) detailParts.push(`Thay âm: ${subs.join(', ')}`);
+                if (missing.length > 0) detailParts.push(`Thiếu âm: ${missing.join(', ')}`);
+                const detail = detailParts.join(' • ');
                 if (acc[key]) {
-                  acc[key].count += 1;
+                  acc[key].count += occ;
+                  if (!acc[key].detail && detail) acc[key].detail = detail;
                 } else {
-                  acc[key] = { word: item.word, count: 1 };
+                  acc[key] = { key, word: rawWord, count: occ, detail };
                 }
                 return acc;
               }, {})
             ).map((entry, idx) => (
-              <span key={`${entry.word}-${idx}`} className="px-2.5 py-1 rounded-full bg-slate-100 text-xs text-slate-700">
-                {entry.word}{entry.count > 1 ? ` ×${entry.count}` : ''}
+              <span
+                key={`${entry.key}-${idx}`}
+                title={entry.detail || undefined}
+                className="px-2.5 py-1 rounded-full bg-slate-100 text-xs text-slate-700"
+              >
+                {entry.word}
+                {entry.count > 1 ? ` ×${entry.count}` : ''}
+                {entry.detail && (
+                  <span className="ml-1 text-[10px] text-slate-500">({entry.detail})</span>
+                )}
               </span>
             ))}
           </div>

@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, RotateCcw, MoreVertical } from 'lucide-react';
+import { GuideHeaderTrigger } from '@/components/guide/GuideHeaderTrigger';
 
 interface CleanListeningDetailHeaderProps {
   testId: string;
@@ -55,6 +56,7 @@ export function CleanListeningDetailHeader({
 
       {/* Nút hành động */}
       <div className="flex items-center gap-2.5">
+        <GuideHeaderTrigger compact />
         <button
           type="button"
           onClick={onRetake}

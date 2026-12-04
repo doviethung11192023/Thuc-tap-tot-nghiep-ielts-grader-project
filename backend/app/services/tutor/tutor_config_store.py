@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 
 from app.core.domain_errors import InvalidRequestError
 from app.db.supabase import db
+from app.services.guide.mascot_library_store import BUILTIN_MASCOTS, list_all_mascots, resolve_mascot_url
 from app.services.learning_profile.common import get_from_cache, set_to_cache
 from app.services.tutor.tutor_secrets_store import VALID_PROVIDERS
 
@@ -45,6 +46,7 @@ DEFAULT_AI_TUTOR_CONFIG: Dict[str, Any] = {
     "default_language": "vi",
     "welcome_message_vi": "Xin chào! Mình là MoonBot AI — trợ lý luyện tập IELTS theo đúng đề bài trên màn hình. Hãy chọn nhóm câu hỏi bên dưới để nhận gợi ý chiến thuật và phân tích bẫy nhé!",
     "welcome_message_en": "Hi! I'm MoonBot AI — your on-screen IELTS practice tutor. Pick a question group below for step-by-step hints, keyword mapping, and distractor analysis!",
+    "mascot_id": "preset:robot",
     "mascot_animation_enabled": True,
     "mascot_speed": 0.85,
     "quick_chips_listening_vi": [
@@ -124,6 +126,10 @@ def validate_tutor_config(raw: Dict[str, Any]) -> Dict[str, Any]:
     if anti not in ("strict", "balanced", "off"):
         anti = "strict"
     lang = "en" if str(cfg.get("default_language") or "vi").lower() == "en" else "vi"
+    mascot_id = str(cfg.get("mascot_id") or "preset:robot").strip()
+    valid_mascots = {m["id"] for m in list_all_mascots()}
+    if mascot_id not in valid_mascots and mascot_id not in BUILTIN_MASCOTS:
+        mascot_id = "preset:robot"
     return {
         "enabled": bool(cfg.get("enabled", True)),
         "enabled_skills": skills,
@@ -153,6 +159,7 @@ def validate_tutor_config(raw: Dict[str, Any]) -> Dict[str, Any]:
         "default_language": lang,
         "welcome_message_vi": str(cfg.get("welcome_message_vi") or DEFAULT_AI_TUTOR_CONFIG["welcome_message_vi"]).strip()[:400],
         "welcome_message_en": str(cfg.get("welcome_message_en") or DEFAULT_AI_TUTOR_CONFIG["welcome_message_en"]).strip()[:400],
+        "mascot_id": mascot_id,
         "mascot_animation_enabled": bool(cfg.get("mascot_animation_enabled", True)),
         "mascot_speed": round(max(0.5, min(2.0, float(cfg.get("mascot_speed") or 0.85))), 2),
         "quick_chips_listening_vi": _clean_chips(cfg.get("quick_chips_listening_vi"), DEFAULT_AI_TUTOR_CONFIG["quick_chips_listening_vi"]),
@@ -186,6 +193,8 @@ def extract_public_ui_config(cfg: Dict[str, Any], skill: str) -> Dict[str, Any]:
         "default_language": cfg["default_language"],
         "welcome_message_vi": cfg["welcome_message_vi"],
         "welcome_message_en": cfg["welcome_message_en"],
+        "mascot_id": cfg.get("mascot_id", "preset:robot"),
+        "mascot_url": resolve_mascot_url(cfg.get("mascot_id"), "preset:robot"),
         "mascot_animation_enabled": cfg["mascot_animation_enabled"],
         "mascot_speed": cfg["mascot_speed"],
         "allow_answer_unlock": cfg["allow_answer_unlock"],

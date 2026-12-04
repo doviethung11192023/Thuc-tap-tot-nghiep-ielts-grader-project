@@ -2,12 +2,14 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, GraduationCap, User as UserIcon, LogOut, ArrowLeft, ShieldAlert, ArrowRight, Loader2, Menu, Search, ClipboardList } from 'lucide-react';
+import { User as UserIcon, LogOut, ArrowLeft, ShieldAlert, ArrowRight, Loader2, Menu, Search, ClipboardList } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { MoonLabLogo } from '@/components/brand/MoonLabLogo';
 import { usePathname, useRouter } from 'next/navigation';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { openCommandPalette } from '@/components/ui/command-palette';
 import { MobileDrawer } from '@/components/ui/mobile-drawer';
+import { GuideHeaderTrigger } from '@/components/guide/GuideHeaderTrigger';
 
 export default function ExpertLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, signOut } = useAuth();
@@ -115,17 +117,7 @@ export default function ExpertLayout({ children }: { children: React.ReactNode }
               >
                 <Menu className="w-5 h-5" />
               </button>
-              <div className="bg-white/20 p-1.5 rounded-lg">
-                <GraduationCap className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <span className="font-bold text-sm sm:text-base tracking-wider block leading-tight">
-                  CỔNG CHUYÊN GIA CHẤM BÀI
-                </span>
-                <span className="text-[10px] text-red-200 uppercase tracking-widest font-semibold hidden sm:block">
-                  IELTS Expert Portal
-                </span>
-              </div>
+              <MoonLabLogo variant="on-crimson" size="md" subtitle="IELTS Expert Portal" />
             </div>
 
             {/* Navigation Links */}
@@ -162,6 +154,7 @@ export default function ExpertLayout({ children }: { children: React.ReactNode }
                 </kbd>
               </button>
               <NotificationBell />
+              <GuideHeaderTrigger compact className="border-amber-300/80 shrink-0" />
               <div className="text-right hidden sm:block">
                 <div className="text-xs font-bold text-white">{user.full_name || user.email}</div>
                 <div className="text-[10px] text-red-200">{user.email}</div>

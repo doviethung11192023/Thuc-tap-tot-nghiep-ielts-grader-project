@@ -40,15 +40,20 @@ async def save_expert_grading_draft(
     annotations = payload.get("annotations") or []
     general_feedback = payload.get("feedback", "")
 
+    att_rows = db().table("attempts").select("skill").eq("id", attempt_id).limit(1).execute().data or []
+    attempt_skill = att_rows[0].get("skill") if att_rows else None
+
     for cs in criterion_scores:
+        cs_skill = attempt_skill or cs.get("skill", "writing")
+        task_no = 0 if cs_skill == "speaking" else int(cs.get("task_no") or 1)
         db().table("criterion_scores").upsert({
             "evaluation_id": eval_id,
             "criterion_id": cs["criterion_id"],
-            "task_no": cs.get("task_no", 1),
-            "skill": cs.get("skill", "writing"),
+            "task_no": task_no,
+            "skill": cs_skill,
             "band": cs["band"],
             "comment": cs.get("comment", ""),
-        }).execute()
+        }, on_conflict="evaluation_id,criterion_id,task_no").execute()
 
     db().table("annotations").delete().eq("evaluation_id", eval_id).execute()
     if annotations:
@@ -79,11 +84,22 @@ async def save_expert_grading_draft(
         except Exception as e:
             logger.warning(f"Draft annotations insert warning: {e}")
 
-    db().table("evaluations").update({
+    eval_update: Dict[str, Any] = {
         "overall_band": overall_band,
         "feedback": general_feedback,
         "status": "draft",
-    }).eq("id", eval_id).execute()
+    }
+    detail_json = payload.get("detail_json")
+    change_reason = str(payload.get("change_reason") or "").strip()
+    if isinstance(detail_json, dict) or change_reason:
+        merged_detail = dict(detail_json) if isinstance(detail_json, dict) else {}
+        if change_reason:
+            merged_detail["change_reason"] = change_reason
+        elif "change_reason" in merged_detail and not merged_detail["change_reason"]:
+            merged_detail.pop("change_reason", None)
+        eval_update["detail_json"] = merged_detail
+
+    db().table("evaluations").update(eval_update).eq("id", eval_id).execute()
 
     now_vn = datetime.now(TZ_VN)
     return {"status": "saved", "evaluation_id": eval_id, "saved_at": now_vn.isoformat()}

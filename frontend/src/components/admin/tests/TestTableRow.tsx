@@ -2,8 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { Edit3, Trash2, CheckCircle2, Archive } from "lucide-react";
-import type { TestItem, ContentStatus } from "@/types/exam";
+import { Edit3, Trash2, CheckCircle2, Archive, Star } from "lucide-react";
+import type { TestItem, ContentStatus, TestDifficulty } from "@/types/exam";
 
 interface TestTableRowProps {
   test: TestItem;
@@ -11,6 +11,7 @@ interface TestTableRowProps {
   isSelected?: boolean;
   onToggleSelect?: (id: string) => void;
   onStatusChange: (testId: string, newStatus: ContentStatus) => void;
+  onMetadataChange?: (testId: string, patch: { difficulty?: TestDifficulty; is_placement?: boolean }) => void;
   onDelete: (testId: string, title: string) => void;
 }
 
@@ -20,8 +21,15 @@ export function TestTableRow({
   isSelected = false,
   onToggleSelect,
   onStatusChange,
+  onMetadataChange,
   onDelete,
 }: TestTableRowProps) {
+  const diffColor =
+    t.difficulty === "easy"
+      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+      : t.difficulty === "hard"
+      ? "bg-rose-50 text-[#932120] border-rose-200"
+      : "bg-amber-50 text-amber-800 border-amber-200";
   return (
     <tr className={`transition-colors ${isSelected ? "bg-red-50/40" : "hover:bg-zinc-50/80"}`}>
       <td className="py-4 pl-6 pr-2 w-10">
@@ -50,19 +58,30 @@ export function TestTableRow({
         </span>
       </td>
       <td className="py-4 px-4 whitespace-nowrap">
-        {t.difficulty === "easy" ? (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            Dễ (Easy)
-          </span>
-        ) : t.difficulty === "hard" ? (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-[#932120] border border-red-200">
-            Khó (Hard)
-          </span>
-        ) : (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-            Vừa (Medium)
-          </span>
-        )}
+        <div className="flex items-center gap-1.5">
+          <select
+            aria-label={`Độ khó ${t.title}`}
+            value={t.difficulty || "medium"}
+            onChange={(e) => onMetadataChange?.(t.id, { difficulty: e.target.value as TestDifficulty })}
+            className={`px-2 py-1 rounded-full text-[11px] font-bold border cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#932120] ${diffColor}`}
+          >
+            <option value="easy">Dễ (Easy)</option>
+            <option value="medium">Vừa (Medium)</option>
+            <option value="hard">Khó (Hard)</option>
+          </select>
+          <button
+            type="button"
+            title={t.is_placement ? "Đang gắn làm đề Placement đầu vào (Nhấn để bỏ)" : "Đánh dấu làm đề Placement đầu vào"}
+            onClick={() => onMetadataChange?.(t.id, { is_placement: !t.is_placement })}
+            className={`p-1 rounded-lg border transition-colors cursor-pointer ${
+              t.is_placement
+                ? "bg-amber-100 text-amber-700 border-amber-300"
+                : "bg-white text-zinc-300 border-zinc-200 hover:text-amber-500"
+            }`}
+          >
+            <Star className={`w-3.5 h-3.5 ${t.is_placement ? "fill-amber-500" : ""}`} />
+          </button>
+        </div>
       </td>
       <td className="py-4 px-4 capitalize text-xs sm:text-sm text-zinc-600 font-medium">
         {t.allowed_mode}
