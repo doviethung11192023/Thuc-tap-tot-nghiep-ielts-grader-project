@@ -6,6 +6,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from app.api.responses import ok
+from app.core.learning_profile_redis_cache import invalidate_user_profile_redis
 from app.core.security import User, get_optional_user
 from app.services.practice.practice_attempt_lifecycle import get_owned_attempt, require_owned_attempt
 from app.services.expert.mock_expert_review_request import request_mock_expert_review
@@ -36,6 +37,8 @@ async def submit_writing_attempt(attempt_id: str, req: WritingSubmissionRequest,
     essays = sub["essays"]           # rỗng khi bài Mock nộp muộn mà chưa lưu chữ nào (abandoned)
 
     has_expert_review = await request_mock_expert_review(attempt, sub, getattr(request.app.state, "redis", None))
+    learner_id = str(attempt.get("learner_id") or (current_user.id if current_user else ""))
+    await invalidate_user_profile_redis(getattr(request.app.state, "redis", None), learner_id)
 
     return ok({
             "attempt_id": attempt_id,
@@ -83,4 +86,6 @@ async def submit_speaking_attempt(attempt_id: str, request: Request,
         await enqueue_grading_run(request.app.state.redis, job["runs"][0]["run_id"], "speaking")
 
     sub["has_expert_review"] = await request_mock_expert_review(attempt, sub, getattr(request.app.state, "redis", None))
+    learner_id = str(attempt.get("learner_id") or (current_user.id if current_user else ""))
+    await invalidate_user_profile_redis(getattr(request.app.state, "redis", None), learner_id)
     return ok(sub, message="Bài thi nói đã được ghi nhận")

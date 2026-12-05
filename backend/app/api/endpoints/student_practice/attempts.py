@@ -2,7 +2,7 @@
 from typing import Any, Dict, Optional
 
 from fastapi.concurrency import run_in_threadpool
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 
 from app.api.responses import ok, created
@@ -106,7 +106,7 @@ def _load_published_content(test_id: str, skill: Optional[str]) -> Optional[dict
 
 
 @router.get("/tests/{test_id}/content")
-async def get_test_exam_content_direct(test_id: str, request: Request, skill: Optional[str] = None):
+async def get_test_exam_content_direct(test_id: str, request: Request, response: Response, skill: Optional[str] = None):
     """Nội dung đề Practice theo test_id (hoặc slug), có cache Redis. Đề Mock chỉ xem qua attempt
     (/attempts/{id}/content) để không ai đọc trước đề thi thử."""
     # resolve_test đọc Supabase đồng bộ: chạy trong threadpool để không chặn event loop
@@ -118,4 +118,5 @@ async def get_test_exam_content_direct(test_id: str, request: Request, skill: Op
         lambda: _load_published_content(test_id, skill))
     if not content:
         raise HTTPException(status_code=404, detail="Bài thi không tồn tại")
+    response.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=60"
     return ok(content, cached=cached)

@@ -1,9 +1,11 @@
 """Trang Service AI của Admin (spec 008, US5 + US9–US11): sức khoẻ, cấu hình chạy, API key, prompt.
 Mọi route dùng require_admin; lỗi nghiệp vụ là DomainError (main.py đổi thành {"detail": ...})."""
 import asyncio
+import json
+import logging
 from typing import Any, Awaitable, Callable, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
@@ -15,6 +17,9 @@ from app.services.ai_services import ai_runtime_config_service as runtime_config
 from app.services.ai_services.ai_service_health import collect_health
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+ADMIN_PROMPTS_CACHE_KEY = "admin:prompts:list:v1"
+ADMIN_PROMPTS_TTL_SECONDS = 120
 
 
 
@@ -113,8 +118,23 @@ async def delete_provider_key(provider: str, current_user: User = Depends(requir
 
 # --- Prompt (US5): proxy tới engine ---
 @router.get("/prompts")
-async def get_prompts(current_user: User = Depends(require_admin)):
-    return ok(await _off_loop(prompts.list_prompts), message="OK")
+async def get_prompts(request: Request, current_user: User = Depends(require_admin)):
+    redis = getattr(request.app.state, "redis", None)
+    if redis is not None:
+        try:
+            cached = await redis.get(ADMIN_PROMPTS_CACHE_KEY)
+            if cached is not None:
+                return json.loads(cached)
+        except Exception as exc:
+            logger.warning("[Cache] Không đọc được admin prompts: %s", exc)
+
+    result = ok(await _off_loop(prompts.list_prompts), message="OK")
+    if redis is not None:
+        try:
+            await redis.setex(ADMIN_PROMPTS_CACHE_KEY, ADMIN_PROMPTS_TTL_SECONDS, json.dumps(result, default=str))
+        except Exception as exc:
+            logger.warning("[Cache] Không ghi được admin prompts: %s", exc)
+    return result
 
 
 @router.get("/prompts/detail")
@@ -122,12 +142,25 @@ async def get_prompt_detail(name: str, version: int, current_user: User = Depend
     return ok(await _off_loop(prompts.prompt_detail, name, version), message="OK")
 
 
+async def _invalidate_prompts_cache(request: Request) -> None:
+    redis = getattr(request.app.state, "redis", None)
+    if redis is None:
+        return
+    try:
+        await redis.delete(ADMIN_PROMPTS_CACHE_KEY)
+    except Exception as exc:
+        logger.warning("[Cache] Không xoá được admin prompts: %s", exc)
+
+
 @router.post("/prompts/versions", status_code=201)
-async def post_prompt_version(body: PromptVersionBody, current_user: User = Depends(require_admin)):
+async def post_prompt_version(body: PromptVersionBody, request: Request, current_user: User = Depends(require_admin)):
     result = await _off_loop(prompts.create_version, str(current_user.id), body.model_dump())
+    await _invalidate_prompts_cache(request)
     return ok(result, message="Đã tạo phiên bản mới", code=201)
 
 
 @router.put("/prompts/production")
-async def put_prompt_production(body: PromptProductionBody, current_user: User = Depends(require_admin)):
-    return ok(await _off_loop(prompts.set_production, str(current_user.id), body.model_dump()), message="Đã đổi phiên bản đang chạy")
+async def put_prompt_production(body: PromptProductionBody, request: Request, current_user: User = Depends(require_admin)):
+    result = await _off_loop(prompts.set_production, str(current_user.id), body.model_dump())
+    await _invalidate_prompts_cache(request)
+    return ok(result, message="Đã đổi phiên bản đang chạy")

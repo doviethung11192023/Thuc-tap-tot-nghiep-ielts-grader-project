@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from typing import Optional, List, Dict, Any
 from app.api.responses import ok
 from app.core.security import get_optional_user, User
@@ -12,6 +12,7 @@ _CATALOG_TTL_SECONDS = 60
 @router.get("/tests")
 async def list_published_tests(
     request: Request,
+    response: Response,
     page: int = Query(1, ge=1),
     limit: int = Query(12, ge=1, le=100),
     skill: Optional[str] = None,
@@ -24,6 +25,7 @@ async def list_published_tests(
     result_data, cached = await get_or_load(
         request.app.state.redis, "catalog", cache_key, _CATALOG_TTL_SECONDS,
         lambda: practice_catalog.list_tests(page, limit, skill, difficulty, search))
+    response.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=60"
     return ok(result_data, cached=cached)
 
 @router.get("/sets")

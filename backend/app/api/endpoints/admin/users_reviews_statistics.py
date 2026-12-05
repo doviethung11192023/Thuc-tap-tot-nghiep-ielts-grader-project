@@ -3,6 +3,7 @@ import json
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.responses import ok, created
@@ -68,7 +69,7 @@ async def get_statistics(request: Request, current_user: User = Depends(require_
     cached = await redis.get(STATISTICS_CACHE_KEY)
     if cached:
         return json.loads(cached)
-    result = ok(system_statistics.system_statistics())
+    result = ok(await run_in_threadpool(system_statistics.system_statistics))
     await redis.setex(STATISTICS_CACHE_KEY, 300, json.dumps(result))
     return result
 
