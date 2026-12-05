@@ -1,0 +1,740 @@
+{
+  "summary": {
+    "total_har_entries": 2984,
+    "total_pages": 4,
+    "unique_api_endpoints": 57,
+    "error_count": 2,
+    "slow_request_count": 141,
+    "large_payload_count": 257,
+    "duplicate_page_call_count": 20,
+    "routes_audited": 42,
+    "lighthouse_available": true
+  },
+  "asset_breakdown": {
+    "other": {
+      "count": 585,
+      "total_bytes": 675706,
+      "no_cache": 5
+    },
+    "font": {
+      "count": 927,
+      "total_bytes": 1276474,
+      "no_cache": 0
+    },
+    "css": {
+      "count": 88,
+      "total_bytes": 7895847,
+      "no_cache": 0
+    },
+    "js": {
+      "count": 1089,
+      "total_bytes": 60796578,
+      "no_cache": 0
+    },
+    "image": {
+      "count": 87,
+      "total_bytes": 251559,
+      "no_cache": 2
+    },
+    "audio": {
+      "count": 3,
+      "total_bytes": 0,
+      "no_cache": 3
+    }
+  },
+  "errors": [
+    {
+      "role": "student",
+      "method": "POST",
+      "url": "https://api.moonlab.live/api/v1/test-practice/attempts/start",
+      "norm_path": "/api/v1/test-practice/attempts/start",
+      "status": 409,
+      "time_ms": 543.6
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://moonlab.live/admin/logs",
+      "norm_path": "/admin/logs",
+      "status": 404,
+      "time_ms": 653.1
+    }
+  ],
+  "slow_requests": [
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/admin/prompts",
+      "norm_path": "/api/v1/admin/prompts",
+      "status": 200,
+      "time_ms": 3475.8,
+      "size_kb": 2.4
+    },
+    {
+      "role": "expert",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/expert/assignments/905647a8-0472-47ee-9b50-a179decccbbc/workspace",
+      "norm_path": "/api/v1/expert/assignments/{id}/workspace",
+      "status": 200,
+      "time_ms": 2304.7,
+      "size_kb": 12.1
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/users/me/guide-preferences",
+      "norm_path": "/api/v1/users/me/guide-preferences",
+      "status": 200,
+      "time_ms": 2095.1,
+      "size_kb": 0.5
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/admin/statistics",
+      "norm_path": "/api/v1/admin/statistics",
+      "status": 200,
+      "time_ms": 1942.4,
+      "size_kb": 2.6
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/essays/3072469c-05ab-4aca-899d-3e24dc079c63/results",
+      "norm_path": "/api/v1/essays/{id}/results",
+      "status": 200,
+      "time_ms": 1540.6,
+      "size_kb": 4.7
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/test-practice/learning-profile/next-step",
+      "norm_path": "/api/v1/test-practice/learning-profile/next-step",
+      "status": -1,
+      "time_ms": 1492.3,
+      "size_kb": -0.0
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/test-practice/learning-profile",
+      "norm_path": "/api/v1/test-practice/learning-profile",
+      "status": -1,
+      "time_ms": 1492.3,
+      "size_kb": -0.0
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/notifications?limit=30",
+      "norm_path": "/api/v1/notifications",
+      "status": 200,
+      "time_ms": 1482.0,
+      "size_kb": 2.4
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/test-practice/attempts/7ee92fca-2e74-4584-bce3-b7f77d5f5acb/summary",
+      "norm_path": "/api/v1/test-practice/attempts/{id}/summary",
+      "status": 200,
+      "time_ms": 1457.5,
+      "size_kb": 3.3
+    },
+    {
+      "role": "expert",
+      "method": "GET",
+      "url": "https://moonlab.live/login",
+      "norm_path": "/login",
+      "status": 200,
+      "time_ms": 1448.0,
+      "size_kb": 9.1
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/test-practice/learning-profile",
+      "norm_path": "/api/v1/test-practice/learning-profile",
+      "status": -1,
+      "time_ms": 1434.1,
+      "size_kb": -0.0
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/test-practice/tutor/session/5ab774b1-79ef-4c76-adf7-f911908cfe0a",
+      "norm_path": "/api/v1/test-practice/tutor/session/{id}",
+      "status": 200,
+      "time_ms": 1350.3,
+      "size_kb": 1.8
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/admin/statistics",
+      "norm_path": "/api/v1/admin/statistics",
+      "status": -1,
+      "time_ms": 1344.9,
+      "size_kb": -0.0
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/admin/ai-services/health?service=all",
+      "norm_path": "/api/v1/admin/ai-services/health",
+      "status": 200,
+      "time_ms": 1305.9,
+      "size_kb": 1.0
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/admin/ai-expert-gap/cases?days=30&criterion=overall&min_abs=1&direction=all&page=1&limit=20",
+      "norm_path": "/api/v1/admin/ai-expert-gap/cases",
+      "status": 200,
+      "time_ms": 1289.3,
+      "size_kb": 0.5
+    },
+    {
+      "role": "expert",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/expert/me/performance",
+      "norm_path": "/api/v1/expert/me/performance",
+      "status": -1,
+      "time_ms": 1201.0,
+      "size_kb": -0.0
+    },
+    {
+      "role": "expert",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/expert/me",
+      "norm_path": "/api/v1/expert/me",
+      "status": -1,
+      "time_ms": 1200.8,
+      "size_kb": -0.0
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/test-practice/tests/3dd677bf-6d0d-4afc-85f3-91f55b270d8b/content",
+      "norm_path": "/api/v1/test-practice/tests/{id}/content",
+      "status": 200,
+      "time_ms": 1180.8,
+      "size_kb": 1.6
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://moonlab.live/admin/ai-services/keys?_rsc=UcX29-B0fOC-_zoK",
+      "norm_path": "/admin/ai-services/keys",
+      "status": 200,
+      "time_ms": 1104.6,
+      "size_kb": 0.9
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/admin/experts/performance?period=30d&flagged_only=false",
+      "norm_path": "/api/v1/admin/experts/performance",
+      "status": 200,
+      "time_ms": 1092.7,
+      "size_kb": 2.4
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://moonlab.live/learning-profile?_rsc=yJVSf2-mUsVl2a-v",
+      "norm_path": "/learning-profile",
+      "status": 200,
+      "time_ms": 966.6,
+      "size_kb": 2.5
+    },
+    {
+      "role": "admin",
+      "method": "POST",
+      "url": "https://peozqycguicekozognbb.supabase.co/auth/v1/token?grant_type=password",
+      "norm_path": "/auth/v1/token",
+      "status": 200,
+      "time_ms": 952.1,
+      "size_kb": 1.8
+    },
+    {
+      "role": "expert",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/users/me/guide-preferences",
+      "norm_path": "/api/v1/users/me/guide-preferences",
+      "status": 200,
+      "time_ms": 945.8,
+      "size_kb": 0.4
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/admin/reviews?page=1&limit=15",
+      "norm_path": "/api/v1/admin/reviews",
+      "status": 200,
+      "time_ms": 941.3,
+      "size_kb": 3.1
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/users/me/guide-preferences",
+      "norm_path": "/api/v1/users/me/guide-preferences",
+      "status": 200,
+      "time_ms": 936.6,
+      "size_kb": 0.5
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/test-practice/learning-profile/streak-summary",
+      "norm_path": "/api/v1/test-practice/learning-profile/streak-summary",
+      "status": 200,
+      "time_ms": 926.8,
+      "size_kb": 0.8
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/test-practice/learning-profile/streak-summary",
+      "norm_path": "/api/v1/test-practice/learning-profile/streak-summary",
+      "status": 200,
+      "time_ms": 923.7,
+      "size_kb": 0.8
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://moonlab.live/profile",
+      "norm_path": "/profile",
+      "status": 200,
+      "time_ms": 913.4,
+      "size_kb": 6.9
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/test-practice/attempts/63029bea-8c6c-4502-8aa5-b5d74542a75e/detail",
+      "norm_path": "/api/v1/test-practice/attempts/{id}/detail",
+      "status": 200,
+      "time_ms": 892.2,
+      "size_kb": 26.5
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/essays/6b2b471e-2421-4449-85ce-f8ef93f354a8/results",
+      "norm_path": "/api/v1/essays/{id}/results",
+      "status": 200,
+      "time_ms": 887.2,
+      "size_kb": 5.0
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://moonlab.live/admin/ai-services?_rsc=Ko8en9fzQaUa826p",
+      "norm_path": "/admin/ai-services",
+      "status": 200,
+      "time_ms": 870.4,
+      "size_kb": 0.3
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://moonlab.live/admin/users?_rsc=Ko8en9fzQaUa826p",
+      "norm_path": "/admin/users",
+      "status": 200,
+      "time_ms": 869.6,
+      "size_kb": 0.3
+    },
+    {
+      "role": "expert",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/notifications?limit=30",
+      "norm_path": "/api/v1/notifications",
+      "status": 200,
+      "time_ms": 854.0,
+      "size_kb": 1.9
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/test-practice/sets/23dc1255-51b7-4ffe-ae42-d12e6d51796e",
+      "norm_path": "/api/v1/test-practice/sets/{id}",
+      "status": 200,
+      "time_ms": 846.5,
+      "size_kb": 1.6
+    },
+    {
+      "role": "student",
+      "method": "POST",
+      "url": "https://api.moonlab.live/api/v1/test-practice/attempts/start",
+      "norm_path": "/api/v1/test-practice/attempts/start",
+      "status": 201,
+      "time_ms": 837.3,
+      "size_kb": 0.8
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/admin/alerts",
+      "norm_path": "/api/v1/admin/alerts",
+      "status": 200,
+      "time_ms": 836.1,
+      "size_kb": 0.6
+    },
+    {
+      "role": "expert",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/expert/me",
+      "norm_path": "/api/v1/expert/me",
+      "status": 200,
+      "time_ms": 829.6,
+      "size_kb": 1.3
+    },
+    {
+      "role": "expert",
+      "method": "POST",
+      "url": "https://peozqycguicekozognbb.supabase.co/auth/v1/token?grant_type=password",
+      "norm_path": "/auth/v1/token",
+      "status": 200,
+      "time_ms": 808.5,
+      "size_kb": 1.8
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://moonlab.live/admin/reviews?_rsc=Ko8en9fzQaUa826p",
+      "norm_path": "/admin/reviews",
+      "status": 200,
+      "time_ms": 803.3,
+      "size_kb": 0.3
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "url": "https://api.moonlab.live/api/v1/admin/grading-runs/e4252f7b-c7e0-4483-9496-056b4ce30b6e",
+      "norm_path": "/api/v1/admin/grading-runs/{id}",
+      "status": 200,
+      "time_ms": 791.1,
+      "size_kb": 5.5
+    }
+  ],
+  "large_payloads": [
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2dcysplatpzoj.js",
+      "mime": "application/javascript",
+      "size_kb": 317.8,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2dcysplatpzoj.js",
+      "mime": "application/javascript",
+      "size_kb": 317.8,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2dcysplatpzoj.js",
+      "mime": "application/javascript",
+      "size_kb": 317.8,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2dcysplatpzoj.js",
+      "mime": "application/javascript",
+      "size_kb": 317.8,
+      "encoding": "br"
+    },
+    {
+      "role": "public",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "public",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "public",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "public",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "public",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "student",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "expert",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "expert",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "expert",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "admin",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    },
+    {
+      "role": "admin",
+      "url": "https://moonlab.live/_next/static/immutable/chunks/2zhdbwnlkhuv2.js",
+      "mime": "application/javascript",
+      "size_kb": 229.5,
+      "encoding": "br"
+    }
+  ],
+  "duplicate_page_calls": [
+    {
+      "pageref": "student__page@dc3d647acc2bb36d6bccaf917b8437e5",
+      "call": "GET https://peozqycguicekozognbb.supabase.co/rest/v1/profiles?select=id%2Cemail%2Cfull_name%2Crole%2Cavatar_key%2Cis_active%2Ccreated_at&id=eq.df74d8a3-0c02-4610-82d3-9d8d61a16d41",
+      "count": 17
+    },
+    {
+      "pageref": "student__page@dc3d647acc2bb36d6bccaf917b8437e5",
+      "call": "GET https://peozqycguicekozognbb.supabase.co/rest/v1/learner_profiles?select=voice_consent_at&user_id=eq.df74d8a3-0c02-4610-82d3-9d8d61a16d41",
+      "count": 17
+    },
+    {
+      "pageref": "student__page@dc3d647acc2bb36d6bccaf917b8437e5",
+      "call": "GET https://api.moonlab.live/api/v1/test-practice/learning-profile/streak-summary",
+      "count": 17
+    },
+    {
+      "pageref": "admin__page@a07a506142f60d6adee3663c04ed8990",
+      "call": "GET https://peozqycguicekozognbb.supabase.co/rest/v1/profiles?select=id%2Cemail%2Cfull_name%2Crole%2Cavatar_key%2Cis_active%2Ccreated_at&id=eq.764b887e-dabb-4d30-9075-68ac4620c9ce",
+      "count": 17
+    },
+    {
+      "pageref": "admin__page@a07a506142f60d6adee3663c04ed8990",
+      "call": "GET https://api.moonlab.live/api/v1/users/me/guide-preferences",
+      "count": 17
+    },
+    {
+      "pageref": "student__page@dc3d647acc2bb36d6bccaf917b8437e5",
+      "call": "GET https://api.moonlab.live/api/v1/users/me/guide-preferences",
+      "count": 13
+    },
+    {
+      "pageref": "student__page@dc3d647acc2bb36d6bccaf917b8437e5",
+      "call": "GET https://api.moonlab.live/api/v1/notifications?limit=30",
+      "count": 11
+    },
+    {
+      "pageref": "student__page@dc3d647acc2bb36d6bccaf917b8437e5",
+      "call": "GET https://api.moonlab.live/api/v1/test-practice/learning-profile",
+      "count": 10
+    },
+    {
+      "pageref": "student__page@dc3d647acc2bb36d6bccaf917b8437e5",
+      "call": "GET https://api.moonlab.live/api/v1/test-practice/learning-profile/test-practice",
+      "count": 8
+    },
+    {
+      "pageref": "student__page@dc3d647acc2bb36d6bccaf917b8437e5",
+      "call": "POST https://api.moonlab.live/api/v1/test-practice/attempts/start",
+      "count": 4
+    },
+    {
+      "pageref": "expert__page@90d956f80c8285c0ca1829699c2f5438",
+      "call": "GET https://peozqycguicekozognbb.supabase.co/rest/v1/profiles?select=id%2Cemail%2Cfull_name%2Crole%2Cavatar_key%2Cis_active%2Ccreated_at&id=eq.85a4f7b4-fb7c-4a62-91ba-0fab3f4cc585",
+      "count": 4
+    },
+    {
+      "pageref": "expert__page@90d956f80c8285c0ca1829699c2f5438",
+      "call": "GET https://api.moonlab.live/api/v1/notifications?limit=30",
+      "count": 4
+    },
+    {
+      "pageref": "expert__page@90d956f80c8285c0ca1829699c2f5438",
+      "call": "GET https://api.moonlab.live/api/v1/users/me/guide-preferences",
+      "count": 4
+    },
+    {
+      "pageref": "student__page@dc3d647acc2bb36d6bccaf917b8437e5",
+      "call": "GET https://api.moonlab.live/api/v1/test-practice/learning-profile/next-step",
+      "count": 3
+    },
+    {
+      "pageref": "student__page@dc3d647acc2bb36d6bccaf917b8437e5",
+      "call": "GET https://api.moonlab.live/api/v1/student/history?page=1&limit=50",
+      "count": 2
+    },
+    {
+      "pageref": "student__page@dc3d647acc2bb36d6bccaf917b8437e5",
+      "call": "GET https://api.moonlab.live/api/v1/test-practice/sets/23dc1255-51b7-4ffe-ae42-d12e6d51796e",
+      "count": 2
+    },
+    {
+      "pageref": "student__page@dc3d647acc2bb36d6bccaf917b8437e5",
+      "call": "GET https://api.moonlab.live/api/v1/test-practice/attempts/63029bea-8c6c-4502-8aa5-b5d74542a75e/detail",
+      "count": 2
+    },
+    {
+      "pageref": "expert__page@90d956f80c8285c0ca1829699c2f5438",
+      "call": "GET https://api.moonlab.live/api/v1/expert/me",
+      "count": 2
+    },
+    {
+      "pageref": "expert__page@90d956f80c8285c0ca1829699c2f5438",
+      "call": "GET https://api.moonlab.live/api/v1/expert/me/performance",
+      "count": 2
+    },
+    {
+      "pageref": "admin__page@a07a506142f60d6adee3663c04ed8990",
+      "call": "GET https://api.moonlab.live/api/v1/admin/statistics",
+      "count": 2
+    }
+  ],
+  "missing_cache_apis_count": 191
+}

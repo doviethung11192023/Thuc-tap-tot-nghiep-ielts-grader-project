@@ -1,0 +1,15 @@
+{
+  "/results/[essayId]": "/results/6b2b471e-2421-4449-85ce-f8ef93f354a8",
+  "/test-practice/set/[setId]": "/test-practice/set/23dc1255-51b7-4ffe-ae42-d12e6d51796e",
+  "/test-practice/set/[setId]/test/[testId]": "/test-practice/set/23dc1255-51b7-4ffe-ae42-d12e6d51796e/test/6cc51597-effd-4f4c-9566-6b6c494e0adc",
+  "/test-practice/listening/[testId]": "/test-practice/listening/f8186e74-041c-4b6e-abe7-9b880a1ca2a1?mode=practice",
+  "/test-practice/reading/[testId]": "/test-practice/reading/45c25baa-fe95-4d0b-8b9-20d0ce700758?mode=exam",
+  "/test-practice/writing/[testId]": "/test-practice/writing/3dd677bf-6d0d-4afc-85f3-91f55b270d8b?mode=practice",
+  "/test-practice/speaking/[testId]": "/test-practice/speaking/641c4a00-a8f6-4ce2-913c-c17f42af8838?mode=practice",
+  "/test-practice/[skill]/[testId]/detail": "/test-practice/listening/a398c67e-8e25-4971-9cc6-170fc52eda21/detail?attemptId=63029bea-8c6c-4502-8aa5-b5d74542a75e&returnUrl=%2Ftest-practice%2Fhistory",
+  "/test-practice/[skill]/[testId]/summary": "/test-practice/listening/a398c67e-8e25-4971-9cc6-170fc52eda21/summary?attemptId=63029bea-8c6c-4502-8aa5-b5d74542a75e&returnUrl=%2Ftest-practice%2Fhistory",
+  "/expert/assignments/[assignmentId]": "/expert/assignments/905647a8-0472-47ee-9b50-a179decccbbc",
+  "/admin/tests/[testId]/edit": "/admin/tests/df9e7f16-f58e-40f1-a862-c8eda2fd9878/edit",
+  "/admin/ai-gap/[attemptId]": null,
+  "/admin/ai-services/runs/[runId]": "/admin/ai-services/runs/e4252f7b-c7e0-4483-9496-056b4ce30b6e"
+}

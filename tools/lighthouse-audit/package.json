@@ -1,0 +1,15 @@
+{
+  "name": "moonlab-lighthouse-audit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Full-system authenticated Lighthouse audit runner (Desktop + Mobile) for MoonLab IELTS",
+  "scripts": {
+    "audit": "node run-audit.mjs",
+    "summarize": "node summarize.mjs"
+  },
+  "dependencies": {
+    "lighthouse": "^12.6.0",
+    "playwright-core": "^1.57.0"
+  }
+}

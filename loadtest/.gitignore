@@ -1,5 +1,7 @@
 # Token đăng nhập của tài khoản test và kết quả đo: không bao giờ commit
 .tokens.json
+.env.k6
+.bin/
 results/
 *.env
 __pycache__/
