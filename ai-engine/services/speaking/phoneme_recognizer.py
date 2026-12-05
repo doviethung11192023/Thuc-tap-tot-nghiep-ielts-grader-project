@@ -18,7 +18,6 @@ import numpy as np
 from services.speaking.audio_signal import SAMPLE_RATE
 from services.speaking.phoneme_comparison import WordPhones
 from services.speaking.speech_transcriber import clean_word
-from services.service_admin.service_health import clear_load_failure
 from settings.config import get_settings
 from settings.logging import get_logger
 
@@ -108,6 +107,7 @@ def _load():
             device = "cuda" if settings.speech_device != "cpu" and torch.cuda.is_available() else "cpu"
             _processor = _load_processor(settings.speech_phoneme_model)
             _model = _load_ctc_model(settings.speech_phoneme_model).to(device).eval()
+            from services.service_admin.service_health import clear_load_failure
             clear_load_failure("phoneme")
         return _model, _processor
 
