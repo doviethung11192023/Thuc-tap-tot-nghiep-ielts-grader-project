@@ -121,3 +121,58 @@ def test_write_custom_registry_matches_system_settings_columns(monkeypatch):
     assert "description" not in captured["payload"]
     assert captured["payload"]["admin_role"] == "admin"
     assert captured["payload"]["updated_by"] == "00000000-0000-0000-0000-000000000001"
+
+
+@pytest.mark.asyncio
+async def test_guide_config_redis_sync_and_invalidation(monkeypatch):
+    class _FakeRedis:
+        def __init__(self):
+            self.kv = {}
+
+        async def get(self, k):
+            return self.kv.get(k)
+
+        async def set(self, k, v, ex=None):
+            self.kv[k] = v.encode("utf-8") if isinstance(v, str) else v
+            return True
+
+        async def delete(self, *keys):
+            return sum(1 for k in keys if self.kv.pop(k, None) is not None)
+
+    fake_redis = _FakeRedis()
+    db_state = {"mascot_id": "preset:scifi_ai"}
+    monkeypatch.setattr(gcs, "_load_guide_config_from_db", lambda: {**gcs.DEFAULT_SITE_GUIDE_CONFIG, **db_state})
+
+    first = await gcs.get_guide_config_with_redis(fake_redis)
+    assert first["mascot_id"] == "preset:scifi_ai"
+
+    # Simulate another worker reading Redis after DB change before invalidation vs after invalidation
+    db_state["mascot_id"] = "preset:owl"
+    cached_worker2 = await gcs.get_guide_config_with_redis(fake_redis)
+    assert cached_worker2["mascot_id"] == "preset:scifi_ai"
+
+    await gcs.invalidate_guide_config_redis(fake_redis)
+    fresh_worker2 = await gcs.get_guide_config_with_redis(fake_redis)
+    assert fresh_worker2["mascot_id"] == "preset:owl"
+
+
+def test_public_guide_config_endpoint_sets_no_store_header(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.api.endpoints.guide import router as guide_router
+    from app.core.security import User, get_current_active_user
+    import app.api.endpoints.guide as guide_ep
+
+    async def _mock_cfg(_redis):
+        return {**gcs.DEFAULT_SITE_GUIDE_CONFIG, "mascot_id": "preset:owl"}
+
+    monkeypatch.setattr(guide_ep, "get_guide_config_with_redis", _mock_cfg)
+    app = FastAPI()
+    app.dependency_overrides[get_current_active_user] = lambda: User(id="u-1", email="u@test.com", role="learner", is_active=True)
+    app.include_router(guide_router, prefix="/api/v1/guide")
+
+    resp = TestClient(app).get("/api/v1/guide/config")
+    assert resp.status_code == 200
+    assert resp.headers.get("cache-control") == "no-store"
+    assert resp.json()["data"]["mascot_id"] == "preset:owl"
+    assert resp.json()["data"]["mascot_url"] == "/animations/site-guide-owl.json"

@@ -2,7 +2,7 @@
 from typing import Any, Dict, Optional
 
 import httpx
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from app.api.responses import created, ok
@@ -12,7 +12,8 @@ from app.services.admin.staff_accounts import write_audit
 from app.services.guide.guide_config_store import (
     DEFAULT_SITE_GUIDE_CONFIG,
     SITE_GUIDE_SETTING_KEY,
-    get_guide_config_cached,
+    get_guide_config_with_redis,
+    invalidate_guide_config_redis,
     save_guide_config,
 )
 from app.services.guide.mascot_library_store import (
@@ -157,13 +158,24 @@ async def flush_admin_tutor_cache(request: Request, current_user: User = Depends
 
 
 @router.get("/guide/config")
-def get_admin_guide_config(current_user: User = Depends(require_admin)):
-    return ok({"config": get_guide_config_cached(), "defaults": DEFAULT_SITE_GUIDE_CONFIG}, message="OK")
+async def get_admin_guide_config(
+    request: Request,
+    response: Response,
+    current_user: User = Depends(require_admin),
+):
+    cfg = await get_guide_config_with_redis(getattr(request.app.state, "redis", None))
+    response.headers["Cache-Control"] = "no-store"
+    return ok({"config": cfg, "defaults": DEFAULT_SITE_GUIDE_CONFIG}, message="OK")
 
 
 @router.put("/guide/config")
-def update_admin_guide_config(body: Dict[str, Any], current_user: User = Depends(require_admin)):
+async def update_admin_guide_config(
+    body: Dict[str, Any],
+    request: Request,
+    current_user: User = Depends(require_admin),
+):
     validated = save_guide_config(str(current_user.id), body)
+    await invalidate_guide_config_redis(getattr(request.app.state, "redis", None))
     write_audit(str(current_user.id), "update_site_guide_config", "system_settings", SITE_GUIDE_SETTING_KEY, after=validated)
     return ok(validated, message="Đã lưu cấu hình Trợ lý Hướng dẫn")
 
@@ -195,10 +207,15 @@ async def import_admin_mascot(
 
 
 @router.delete("/mascots/{mascot_id}")
-def delete_admin_mascot(mascot_id: str, current_user: User = Depends(require_admin)):
+async def delete_admin_mascot(
+    mascot_id: str,
+    request: Request,
+    current_user: User = Depends(require_admin),
+):
+    guide_cfg = await get_guide_config_with_redis(getattr(request.app.state, "redis", None))
     in_use = {
         str(get_tutor_config_cached().get("mascot_id") or ""),
-        str(get_guide_config_cached().get("mascot_id") or ""),
+        str(guide_cfg.get("mascot_id") or ""),
     }
     deleted = delete_custom_mascot(str(current_user.id), mascot_id, in_use)
     if not deleted:

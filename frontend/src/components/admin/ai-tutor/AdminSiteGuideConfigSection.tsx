@@ -10,6 +10,7 @@ import {
   type AdminMascotItem,
 } from "@/services/admin-guide";
 import { AdminMascotPickerCard } from "./AdminMascotPickerCard";
+import { SITE_GUIDE_CONFIG_QUERY_KEY, notifySiteGuideConfigChanged } from "@/hooks/useSiteGuideConfig";
 import type { GuideRole } from "@/types/site-guide";
 
 interface Props {
@@ -57,7 +58,8 @@ export function AdminSiteGuideConfigSection({ mascots, onMascotsChanged, onToast
     setSaving(true);
     try {
       await saveAdminGuideConfig(draft);
-      await queryClient.invalidateQueries({ queryKey: ["site-guide-public-config"] });
+      await queryClient.invalidateQueries({ queryKey: SITE_GUIDE_CONFIG_QUERY_KEY });
+      notifySiteGuideConfigChanged();
       onToast("Đã lưu cấu hình Trợ lý Hướng dẫn toàn trang (áp dụng live ngay)!");
     } catch {
       onToast("Không thể lưu cấu hình MoonGuide AI — kiểm tra giá trị nhập.");

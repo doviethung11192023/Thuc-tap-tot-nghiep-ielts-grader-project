@@ -10,7 +10,10 @@ from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.core.security import User, get_current_active_user
-from app.services.guide.guide_config_store import extract_public_guide_config, get_guide_config_cached
+from app.services.guide.guide_config_store import (
+    extract_public_guide_config,
+    get_guide_config_with_redis,
+)
 from app.services.guide.guide_kb_builder import build_guide_knowledge
 from app.services.guide.guide_quota_and_cache import (
     acquire_guide_lock,
@@ -206,9 +209,14 @@ async def _proxy_guide_sse(
 
 
 @router.get("/config")
-def get_public_guide_config(current_user: User = Depends(get_current_active_user)):
+async def get_public_guide_config(
+    request: Request,
+    response: Response,
+    current_user: User = Depends(get_current_active_user),
+):
     """Public UI settings for MoonGuide AI (bot name, badge, mascot URL, quick prompts)."""
-    g_cfg = get_guide_config_cached()
+    g_cfg = await get_guide_config_with_redis(getattr(request.app.state, "redis", None))
+    response.headers["Cache-Control"] = "no-store"
     return {"meta": {"code": 200, "message": "OK"}, "data": extract_public_guide_config(g_cfg)}
 
 
@@ -232,7 +240,7 @@ async def stream_site_guide(body: GuideStreamBody, request: Request, current_use
     if not msg_clean:
         raise HTTPException(status_code=400, detail="Câu hỏi không được để trống")
 
-    g_cfg = get_guide_config_cached()
+    g_cfg = await get_guide_config_with_redis(getattr(request.app.state, "redis", None))
     guide_role = resolve_effective_guide_role(current_user.role, body.portal_context)
     if not g_cfg.get("enabled", True) or guide_role not in (g_cfg.get("enabled_roles") or []):
         raise HTTPException(status_code=403, detail="Quản trị viên hiện đang tắt Trợ lý Hướng dẫn cho vai trò này")

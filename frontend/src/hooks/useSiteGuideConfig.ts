@@ -1,8 +1,28 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
 import type { GuideRole } from "@/types/site-guide";
+
+export const SITE_GUIDE_CONFIG_QUERY_KEY = ["site-guide-public-config"] as const;
+const SITE_GUIDE_BROADCAST_CHANNEL = "moonlab-site-guide-config";
+const SITE_GUIDE_STORAGE_SYNC_KEY = "moonlab:site-guide-config:updated_at";
+
+export function notifySiteGuideConfigChanged(): void {
+  if (typeof window === "undefined") return;
+  const ts = Date.now();
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const bc = new BroadcastChannel(SITE_GUIDE_BROADCAST_CHANNEL);
+      bc.postMessage({ type: "updated", ts });
+      bc.close();
+    }
+  } catch {}
+  try {
+    window.localStorage.setItem(SITE_GUIDE_STORAGE_SYNC_KEY, String(ts));
+  } catch {}
+}
 
 export interface SiteGuidePublicConfig {
   enabled: boolean;
@@ -37,19 +57,53 @@ export const DEFAULT_SITE_GUIDE_PUBLIC_CONFIG: SiteGuidePublicConfig = {
 };
 
 export function useSiteGuideConfig() {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const triggerRefresh = () => {
+      void queryClient.invalidateQueries({ queryKey: SITE_GUIDE_CONFIG_QUERY_KEY });
+    };
+
+    let bc: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        bc = new BroadcastChannel(SITE_GUIDE_BROADCAST_CHANNEL);
+        bc.onmessage = triggerRefresh;
+      }
+    } catch {}
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === SITE_GUIDE_STORAGE_SYNC_KEY) triggerRefresh();
+    };
+    window.addEventListener("storage", onStorage);
+
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      try {
+        bc?.close();
+      } catch {}
+    };
+  }, [queryClient]);
+
   const query = useQuery<SiteGuidePublicConfig>({
-    queryKey: ["site-guide-public-config"],
+    queryKey: SITE_GUIDE_CONFIG_QUERY_KEY,
     queryFn: async () => {
       try {
-        const res = await apiClient.get<{ data: SiteGuidePublicConfig }>("/api/v1/guide/config");
+        const res = await apiClient.get<{ data: SiteGuidePublicConfig }>("/api/v1/guide/config", {
+          headers: { "Cache-Control": "no-cache" },
+        });
         return { ...DEFAULT_SITE_GUIDE_PUBLIC_CONFIG, ...(res.data?.data || {}) };
       } catch {
         return DEFAULT_SITE_GUIDE_PUBLIC_CONFIG;
       }
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     retry: 0,
-    initialData: DEFAULT_SITE_GUIDE_PUBLIC_CONFIG,
+    placeholderData: DEFAULT_SITE_GUIDE_PUBLIC_CONFIG,
   });
 
   return {

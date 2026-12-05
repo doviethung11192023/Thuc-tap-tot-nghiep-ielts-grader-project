@@ -1,4 +1,5 @@
 """Dynamic Site Guide configuration store in system_settings (zero new DB tables)."""
+import json
 from datetime import datetime, timezone
 from typing import Any, Dict, List
 
@@ -8,6 +9,7 @@ from app.services.learning_profile.common import get_from_cache, set_to_cache
 
 SITE_GUIDE_SETTING_KEY = "site_guide_config"
 SITE_GUIDE_CACHE_KEY = "site_guide_config_v1"
+SITE_GUIDE_REDIS_KEY = "site_guide:config:v1"
 
 DEFAULT_SITE_GUIDE_CONFIG: Dict[str, Any] = {
     "enabled": True,
@@ -65,10 +67,11 @@ def validate_guide_config(raw: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def get_guide_config_cached() -> Dict[str, Any]:
-    cached = get_from_cache(SITE_GUIDE_CACHE_KEY)
-    if cached is not None:
-        return dict(cached)
+def _is_redis_usable(rc: Any) -> bool:
+    return rc is not None and type(rc).__name__ != "NullRedisCache" and hasattr(rc, "get")
+
+
+def _load_guide_config_from_db() -> Dict[str, Any]:
     val = dict(DEFAULT_SITE_GUIDE_CONFIG)
     try:
         rows = db().table("system_settings").select("value").eq("key", SITE_GUIDE_SETTING_KEY).limit(1).execute().data or []
@@ -76,12 +79,54 @@ def get_guide_config_cached() -> Dict[str, Any]:
             val = validate_guide_config(rows[0]["value"])
     except Exception:
         pass
+    return dict(val)
+
+
+def get_guide_config_cached() -> Dict[str, Any]:
+    cached = get_from_cache(SITE_GUIDE_CACHE_KEY)
+    if cached is not None:
+        return dict(cached)
+    val = _load_guide_config_from_db()
     set_to_cache(SITE_GUIDE_CACHE_KEY, val, ttl_seconds=60)
     return dict(val)
 
 
 def invalidate_guide_config_cache() -> None:
     set_to_cache(SITE_GUIDE_CACHE_KEY, None, ttl_seconds=0)
+
+
+async def get_guide_config_with_redis(redis: Any) -> Dict[str, Any]:
+    """Read Site Guide config via shared Redis (cross-worker) with local RAM fallback."""
+    if _is_redis_usable(redis):
+        try:
+            raw = await redis.get(SITE_GUIDE_REDIS_KEY)
+            if raw is not None:
+                text = raw.decode("utf-8") if isinstance(raw, (bytes, bytearray)) else str(raw)
+                parsed = json.loads(text)
+                if isinstance(parsed, dict):
+                    return {**DEFAULT_SITE_GUIDE_CONFIG, **parsed}
+        except Exception:
+            return get_guide_config_cached()
+
+        val = _load_guide_config_from_db()
+        set_to_cache(SITE_GUIDE_CACHE_KEY, val, ttl_seconds=60)
+        try:
+            await redis.set(SITE_GUIDE_REDIS_KEY, json.dumps(val, ensure_ascii=False), ex=60)
+        except Exception:
+            pass
+        return dict(val)
+
+    return get_guide_config_cached()
+
+
+async def invalidate_guide_config_redis(redis: Any) -> None:
+    """Clear both local process RAM cache and shared Redis key on save."""
+    invalidate_guide_config_cache()
+    if _is_redis_usable(redis) and hasattr(redis, "delete"):
+        try:
+            await redis.delete(SITE_GUIDE_REDIS_KEY)
+        except Exception:
+            pass
 
 
 def save_guide_config(admin_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
