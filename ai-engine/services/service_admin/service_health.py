@@ -32,6 +32,10 @@ def record_load_failure(service: str, error: BaseException) -> None:
     _load_failures[service] = redact_secrets(f"{type(error).__name__}: {error}")[:300]
 
 
+def clear_load_failure(service: str) -> None:
+    _load_failures.pop(service, None)
+
+
 def _result(service: str, status: str, latency_ms: int | None = None, detail: str | None = None,
             error: str | None = None) -> dict:
     return {"service": service, "status": status, "latency_ms": latency_ms, "detail": detail, "error": error}

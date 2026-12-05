@@ -18,7 +18,11 @@ import numpy as np
 from services.speaking.audio_signal import SAMPLE_RATE
 from services.speaking.phoneme_comparison import WordPhones
 from services.speaking.speech_transcriber import clean_word
+from services.service_admin.service_health import clear_load_failure
 from settings.config import get_settings
+from settings.logging import get_logger
+
+logger = get_logger(__name__)
 
 _STRESS_MARKS = re.compile("[ˈˌ͡‿ ]")
 _FUNCTION_WORDS = frozenset(
@@ -45,18 +49,66 @@ def load_model() -> None:
     _load()
 
 
+def _load_processor(model_name: str):
+    """Load Wav2Vec2Processor with explicit phoneme tokenizer & cache-refresh fallback on OSError."""
+    from transformers import (
+        Wav2Vec2FeatureExtractor,
+        Wav2Vec2PhonemeCTCTokenizer,
+        Wav2Vec2Processor,
+    )
+
+    try:
+        return Wav2Vec2Processor.from_pretrained(model_name)
+    except OSError as err:
+        logger.warning(
+            "Wav2Vec2Processor.from_pretrained(%s) failed: %s; trying explicit components",
+            model_name,
+            err,
+        )
+
+    try:
+        feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
+        tokenizer = Wav2Vec2PhonemeCTCTokenizer.from_pretrained(model_name)
+        return Wav2Vec2Processor(feature_extractor=feature_extractor, tokenizer=tokenizer)
+    except OSError as err:
+        logger.warning(
+            "Explicit wav2vec2 processor load failed for %s: %s; retrying with force_download=True",
+            model_name,
+            err,
+        )
+
+    feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_name, force_download=True)
+    tokenizer = Wav2Vec2PhonemeCTCTokenizer.from_pretrained(model_name, force_download=True)
+    return Wav2Vec2Processor(feature_extractor=feature_extractor, tokenizer=tokenizer)
+
+
+def _load_ctc_model(model_name: str):
+    """Load Wav2Vec2ForCTC with a force_download retry if the local HF cache is corrupted."""
+    from transformers import Wav2Vec2ForCTC
+
+    try:
+        return Wav2Vec2ForCTC.from_pretrained(model_name)
+    except OSError as err:
+        logger.warning(
+            "Wav2Vec2ForCTC.from_pretrained(%s) failed: %s; retrying with force_download=True",
+            model_name,
+            err,
+        )
+        return Wav2Vec2ForCTC.from_pretrained(model_name, force_download=True)
+
+
 def _load():
     global _model, _processor
     with _lock:
         if _model is None:
             import torch
-            from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
             _configure_espeak()
             settings = get_settings()
             device = "cuda" if settings.speech_device != "cpu" and torch.cuda.is_available() else "cpu"
-            _processor = Wav2Vec2Processor.from_pretrained(settings.speech_phoneme_model)
-            _model = Wav2Vec2ForCTC.from_pretrained(settings.speech_phoneme_model).to(device).eval()
+            _processor = _load_processor(settings.speech_phoneme_model)
+            _model = _load_ctc_model(settings.speech_phoneme_model).to(device).eval()
+            clear_load_failure("phoneme")
         return _model, _processor
 
 
