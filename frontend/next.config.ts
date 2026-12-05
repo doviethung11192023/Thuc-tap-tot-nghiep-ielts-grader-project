@@ -34,6 +34,13 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      { source: "/admin/logs", destination: "/admin/audit-logs", permanent: false },
+      { source: "/dashboard", destination: "/learning-profile", permanent: false },
+      { source: "/history", destination: "/test-practice/history", permanent: false },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

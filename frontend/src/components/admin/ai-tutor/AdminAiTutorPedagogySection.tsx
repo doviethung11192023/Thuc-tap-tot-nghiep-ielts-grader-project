@@ -111,7 +111,7 @@ export function AdminAiTutorPedagogySection({
             </label>
             <label className="flex items-center gap-2 text-xs font-bold text-zinc-700 cursor-pointer">
               <input type="checkbox" checked={config.enable_band_adaptive_tone} onChange={(e) => onChange({ enable_band_adaptive_tone: e.target.checked })} className="accent-[#932120]" />
-              Tự động điều chỉnh văn phong theo Band hiện tại của học viên (BR-12)
+              Tự động điều chỉnh văn phong theo Band hiện tại của học viên
             </label>
           </div>
         </div>

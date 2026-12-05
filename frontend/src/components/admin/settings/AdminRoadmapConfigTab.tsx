@@ -22,10 +22,10 @@ const DEFAULTS = {
 };
 
 const FIELDS: Array<{ key: keyof typeof DEFAULTS; label: string; help: string; min: number; max: number }> = [
-  { key: "mock_window", label: "Số bài Mock tính band hiện tại (BR-12)", help: "Trung bình N bài thi thử Mock chính thức gần nhất.", min: 1, max: 10 },
-  { key: "practice_window", label: "Số bài Practice dự phòng (BR-12)", help: "Dùng khi học viên chưa có bài Mock đạt chuẩn.", min: 1, max: 15 },
+  { key: "mock_window", label: "Số bài Mock tính band hiện tại", help: "Trung bình N bài thi thử Mock chính thức gần nhất.", min: 1, max: 10 },
+  { key: "practice_window", label: "Số bài Practice dự phòng", help: "Dùng khi học viên chưa có bài Mock đạt chuẩn.", min: 1, max: 15 },
   { key: "min_attempts_confidence", label: "Ngưỡng tối thiểu để chẩn đoán & chốt tháng", help: "Dưới ngưỡng này hiển thị trạng thái Chẩn đoán / Tạm tính.", min: 1, max: 5 },
-  { key: "recent_exclude_days", label: "Chu kỳ không lặp lại đề đã làm (ngày - BR-17)", help: "Ưu tiên gợi ý đề chưa làm trong N ngày gần đây.", min: 1, max: 60 },
+  { key: "recent_exclude_days", label: "Chu kỳ không lặp lại đề đã làm (ngày)", help: "Ưu tiên gợi ý đề chưa làm trong N ngày gần đây.", min: 1, max: 60 },
   { key: "recommended_count", label: "Số bài đề xuất hiển thị mỗi lần", help: "Mặc định 3 bài (Smart Practice Trio).", min: 1, max: 5 },
   { key: "tests_per_half_band", label: "Định mức bài luyện để tăng 0.5 band", help: "Dùng tính chỉ tiêu tuần theo ngày thi (Weekly Pacing).", min: 2, max: 20 },
 ];
@@ -57,7 +57,7 @@ export function AdminRoadmapConfigTab({ settings, savingKey, onSave }: AdminRoad
             <Compass className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-black text-zinc-900">Cấu Hình Thuật Toán Lộ Trình & Chẩn Đoán (BR-12 / BR-17)</h2>
+            <h2 className="text-base font-black text-zinc-900">Cấu Hình Thuật Toán Lộ Trình &amp; Chẩn Đoán</h2>
             <p className="text-xs text-zinc-500 mt-0.5">Điều chỉnh tham số gợi ý đề và ngưỡng tin cậy cho toàn bộ học viên theo thời gian thực.</p>
           </div>
         </div>

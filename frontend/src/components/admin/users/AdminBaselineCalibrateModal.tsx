@@ -110,8 +110,8 @@ export function AdminBaselineCalibrateModal({ target, onClose, onSuccess }: Admi
             <label className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer ${mode === "sync_br12" ? "border-[#932120] bg-red-50/40" : "border-zinc-200"}`}>
               <input type="radio" name="calMode" checked={mode === "sync_br12"} onChange={() => setMode("sync_br12")} className="mt-0.5 accent-[#932120]" />
               <div>
-                <span className="font-bold text-zinc-900 flex items-center gap-1"><RefreshCw className="w-3.5 h-3.5 text-blue-600" /> Đồng bộ theo dữ liệu BR-12 thực tế</span>
-                <span className="text-[11px] text-zinc-500 block mt-0.5">Chốt đầu vào bằng kết quả các bài hợp lệ BR-28 ({target.scored_attempts} bài đã chấm, BR-12 = {target.predicted_band.toFixed(1)}).</span>
+                <span className="font-bold text-zinc-900 flex items-center gap-1"><RefreshCw className="w-3.5 h-3.5 text-blue-600" /> Đồng bộ theo dữ liệu thực tế</span>
+                <span className="text-[11px] text-zinc-500 block mt-0.5">Chốt đầu vào bằng kết quả các bài hợp lệ ({target.scored_attempts} bài đã chấm, Band hiện tại = {target.predicted_band.toFixed(1)}).</span>
               </div>
             </label>
 
@@ -144,7 +144,7 @@ export function AdminBaselineCalibrateModal({ target, onClose, onSuccess }: Admi
               minLength={5}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Ví dụ: Thay thế đầu vào tự khai 5.5 bằng chứng chỉ IELTS hoặc đồng bộ BR-12..."
+              placeholder="Ví dụ: Thay thế đầu vào tự khai 5.5 bằng chứng chỉ IELTS hoặc đồng bộ từ dữ liệu thực tế..."
               className="w-full px-3 py-2 rounded-xl border border-zinc-300 bg-white text-zinc-900 focus:outline-none focus:ring-1 focus:ring-[#932120]"
             />
           </div>

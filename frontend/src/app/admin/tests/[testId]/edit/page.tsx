@@ -62,7 +62,7 @@ export default function ExamBuilderPage() {
           toast.success(`Đã chuyển trạng thái bài thi sang ${status}!`);
           await loadTest();
         } else {
-          toast.error("Đề đã xuất bản không sửa trực tiếp được — hãy tạo bản nháp mới (BR-10)");
+          toast.error("Đề đã xuất bản không sửa trực tiếp được — hãy tạo bản nháp mới");
         }
         return;
       }
@@ -139,7 +139,7 @@ export default function ExamBuilderPage() {
           <div className="flex items-start gap-3">
             <Lock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
             <div className="text-xs sm:text-sm text-amber-900 space-y-0.5">
-              <p className="font-bold">Đề thi đang ở trạng thái {test.status === "published" ? "Đã xuất bản" : "Đã lưu trữ"} (chỉ đọc theo BR-10)</p>
+              <p className="font-bold">Đề thi đang ở trạng thái {test.status === "published" ? "Đã xuất bản" : "Đã lưu trữ"} (chỉ đọc)</p>
               <p className="text-amber-800">Không thể sửa nội dung đề đã xuất bản để bảo toàn lịch sử điểm. Hãy nhân bản sang bản nháp mới nếu cần chỉnh sửa.</p>
             </div>
           </div>

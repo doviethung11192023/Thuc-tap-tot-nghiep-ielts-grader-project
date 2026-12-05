@@ -6,6 +6,7 @@ import { ListeningWorkspace } from '@/components/exam/listening/ListeningWorkspa
 import { AttemptErrorBanner } from '@/components/exam/shared/AttemptErrorBanner';
 import { ExamWorkspaceSkeleton } from '@/components/exam/shared/ExamWorkspaceSkeleton';
 import { ExamPageNotice } from '@/components/exam/shared/ExamPageNotice';
+import { MockEntryRedirectNotice } from '@/components/exam/shared/MockEntryRedirectNotice';
 import { useExamWorkspaceContent } from '@/hooks/useExamWorkspaceContent';
 import { useServerAutosave } from '@/hooks/useServerAutosave';
 import { AutosaveStatusBadge } from '@/components/exam/shared/AutosaveStatusBadge';
@@ -76,6 +77,15 @@ export default function ListeningWorkspacePage() {
   };
 
   if (closedAttempt) return <ExamPageNotice message={closedAttemptMessage(closedAttempt)} />;
+  if (mode === 'exam' && attemptErrorStatus === 409) {
+    return (
+      <MockEntryRedirectNotice
+        skill="listening"
+        message={attemptError || "Đề thi thử do hệ thống chọn ngẫu nhiên. Hãy bắt đầu từ mục Thi thử."}
+        returnUrl={returnUrl}
+      />
+    );
+  }
   if (mode === 'exam' && attemptError) return <ExamPageNotice message={attemptError} />;
   if (!loading && !listeningData) {
     return <ExamPageNotice message={examLoadFailureMessage(contentErrorStatus, attemptErrorStatus)} />;

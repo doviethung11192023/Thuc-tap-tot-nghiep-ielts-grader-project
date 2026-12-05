@@ -33,7 +33,6 @@ export const ROUTE_ALLOWLIST: Record<GuideRole, string[]> = {
     "/admin/ai-services/usage",
     "/admin/ai-gap",
     "/admin/audit-logs",
-    "/admin/logs",
     "/admin/settings",
   ],
 };

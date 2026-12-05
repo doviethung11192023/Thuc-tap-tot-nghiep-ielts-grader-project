@@ -66,7 +66,7 @@ export function SectionMediaPassageEditor({
             </label>
           </div>
           {audioKey && (
-            <audio controls src={audioKey.startsWith("http") ? audioKey : undefined} className="w-full h-8 mt-2" />
+            <audio controls preload="metadata" src={audioKey.startsWith("http") ? audioKey : undefined} className="w-full h-8 mt-2" />
           )}
         </div>
       )}

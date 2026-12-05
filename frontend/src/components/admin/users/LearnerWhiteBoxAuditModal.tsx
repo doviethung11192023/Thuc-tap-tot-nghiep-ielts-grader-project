@@ -33,7 +33,7 @@ export function LearnerWhiteBoxAuditModal({ userId, onClose }: LearnerWhiteBoxAu
   if (!userId) return null;
 
   const tabs = [
-    { id: "br12", label: "1. Công thức Band BR-12", icon: Calculator },
+    { id: "br12", label: "1. Công thức tính Band", icon: Calculator },
     { id: "algo", label: "2. Chấm điểm MatchScore % & EWMA", icon: Cpu },
     { id: "monthly", label: "3. Minh chứng Tháng & Giờ học", icon: CalendarRange },
     { id: "ledger", label: "4. Sổ cái Bài thi gốc", icon: FileSpreadsheet },

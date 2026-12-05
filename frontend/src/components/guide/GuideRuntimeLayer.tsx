@@ -12,6 +12,8 @@ import { GuideXRayController } from "./GuideXRayController";
 import { useGuidePreferencesSync } from "./useGuidePreferencesSync";
 import type { GuideRole, GuideRolePack } from "@/types/site-guide";
 
+const EXAM_ROOM_PATH_RE = /^\/test-practice\/(reading|listening|writing|speaking)\/[^/]+/;
+
 interface GuideRuntimeLayerProps {
   role: GuideRole;
   pathname: string;
@@ -107,6 +109,7 @@ export function GuideRuntimeLayer({ role, pathname, showFloatingLauncher }: Guid
     showFloatingLauncher &&
     !open &&
     pathname === "/learning-profile" &&
+    !EXAM_ROOM_PATH_RE.test(pathname) &&
     !dismissedNudges.includes("welcome-v1");
 
   return (

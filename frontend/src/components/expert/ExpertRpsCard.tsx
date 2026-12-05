@@ -32,6 +32,18 @@ const TIER_META: Record<
   },
 };
 
+const PENALTY_SEVERITY_VI: Record<string, string> = {
+  warning: "Cảnh báo",
+  cooldown: "Tạm nghỉ",
+  suspension: "Tạm ngưng",
+};
+
+const PENALTY_REASON_VI: Record<string, string> = {
+  sla_expired: "Quá hạn SLA",
+  high_decline_rate: "Tỷ lệ từ chối cao",
+  admin_quality_flag: "Lưu ý chất lượng",
+};
+
 function fmtRate(v?: number | null, suffix = "%"): string {
   return v !== undefined && v !== null ? `${v.toFixed(1)}${suffix}` : "—";
 }
@@ -148,7 +160,10 @@ export function ExpertRpsCard({
               className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-900 space-y-0.5"
             >
               <div className="flex items-center justify-between font-bold">
-                <span className="uppercase">{pen.severity} · {pen.reason}</span>
+                <span>
+                  {PENALTY_SEVERITY_VI[pen.severity] || pen.severity} ·{" "}
+                  {PENALTY_REASON_VI[pen.reason] || pen.reason}
+                </span>
                 <span className="font-mono text-[10px] text-rose-700">
                   {new Date(pen.created_at).toLocaleDateString("vi-VN")}
                 </span>

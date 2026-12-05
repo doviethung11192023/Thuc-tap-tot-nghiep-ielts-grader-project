@@ -189,10 +189,10 @@ export function GlobalCommandPalette() {
         },
         {
           id: "admin-logs",
-          label: "Nhật ký Hàng đợi & Lỗi AI",
+          label: "Nhật ký Hệ thống & Audit Log",
           group: "Quản trị Hệ thống",
-          href: "/admin/logs",
-          keywords: ["logs", "errors", "retry", "arq"],
+          href: "/admin/audit-logs",
+          keywords: ["logs", "audit", "errors", "nhat ky"],
           icon: <Terminal className="w-4 h-4 text-zinc-700" />,
         },
         {

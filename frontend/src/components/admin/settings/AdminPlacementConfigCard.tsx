@@ -89,7 +89,7 @@ export function AdminPlacementConfigCard({ settings, savingKey, onSave }: Props)
 
         <label className="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/80 cursor-pointer">
           <div>
-            <span className="font-bold text-zinc-800 block">Tự động khóa Baseline ở bài BR-28 đầu tiên</span>
+            <span className="font-bold text-zinc-800 block">Tự động khóa Baseline ở bài đánh giá hợp lệ đầu tiên</span>
             <span className="text-[11px] text-zinc-500">Học viên chưa đo làm bài hợp lệ đầu tiên sẽ tự chốt auto_first_valid</span>
           </div>
           <input

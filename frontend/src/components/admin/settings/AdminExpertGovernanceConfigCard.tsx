@@ -100,10 +100,10 @@ export function AdminExpertGovernanceConfigCard({ settings, savingKey, onSave }:
           </div>
           <div>
             <h2 className="text-base font-black text-zinc-900">
-              Cấu Hình Cổng Kiểm Tra &amp; Điều Hành Chuyên Gia (PRD_01)
+              Cấu Hình Cổng Kiểm Tra &amp; Điều Hành Chuyên Gia
             </h2>
             <p className="text-xs text-zinc-500 mt-0.5">
-              Chỉnh trực tiếp ngưỡng Completeness Gate (Pillar 1), chống duyệt vội và bảo vệ pool BR-26.
+              Chỉnh trực tiếp ngưỡng kiểm tra độ đầy đủ, chống duyệt vội và bảo vệ số lượng Chuyên gia tối thiểu.
             </p>
           </div>
         </div>
@@ -156,7 +156,7 @@ export function AdminExpertGovernanceConfigCard({ settings, savingKey, onSave }:
         <label className="block p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-1.5">
           <span className="flex items-center gap-1.5 text-xs font-bold text-zinc-900">
             <Users className="w-3.5 h-3.5 text-[#932120]" />
-            Pool Expert tối thiểu (BR-26)
+            Pool Expert tối thiểu
           </span>
           <input
             type="number"

@@ -26,6 +26,11 @@ import { extractApiErrorMessage } from "@/lib/api-error";
 import type { ExpertAssignment } from "@/types";
 import { toast } from "sonner";
 
+function formatAssignmentNote(note?: string | null): string {
+  if (!note) return "Phiên chấm đã đóng";
+  return note.replace(/^SYSTEM_EXPIRED:\s*/i, "Tự động thu hồi do quá hạn: ");
+}
+
 export default function ExpertAssignmentsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -87,7 +92,7 @@ export default function ExpertAssignmentsPage() {
         <div>
           <h1 className="text-2xl font-bold text-zinc-900 tracking-tight">Hàng Đợi Bài Chấm Khảo Thí</h1>
           <p className="text-sm text-zinc-500 mt-1">
-            Quản lý các bài thi Writing & Speaking được phân công thẩm định. SLA hoàn thành trong 48 giờ làm việc (BR-11).
+            Quản lý các bài thi Writing &amp; Speaking được phân công thẩm định. SLA hoàn thành trong 48 giờ làm việc.
           </p>
         </div>
 
@@ -288,7 +293,7 @@ export default function ExpertAssignmentsPage() {
                       </Link>
                     ) : (
                       <span className="text-xs font-medium text-zinc-500 italic px-3 py-1.5 bg-zinc-50 border border-zinc-200 rounded-xl">
-                        {item.note || "Phiên chấm đã đóng"}
+                        {formatAssignmentNote(item.note)}
                       </span>
                     )}
                     </div>
@@ -311,7 +316,7 @@ export default function ExpertAssignmentsPage() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-zinc-900">Từ chối nhận bài chấm</h3>
-                <p className="text-xs text-zinc-500">Quyền từ chối trong 2 giờ đầu làm việc (FR-39)</p>
+                <p className="text-xs text-zinc-500">Quyền từ chối trong 2 giờ đầu làm việc</p>
               </div>
             </div>
 

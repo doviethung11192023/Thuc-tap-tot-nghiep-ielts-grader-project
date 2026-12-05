@@ -479,7 +479,7 @@ export default function ExpertWorkspacePage() {
             <>
               <AlertCircle className="w-4 h-4 text-amber-600" />
               <span className="font-semibold text-amber-800">
-                Còn {incompleteCount} mục cần hoàn tất (Pillar 1)
+                Còn {incompleteCount} mục cần hoàn tất
               </span>
             </>
           ) : (
@@ -513,7 +513,7 @@ export default function ExpertWorkspacePage() {
                 ? "Bài chấm đã kết thúc"
                 : reviewComplete
                   ? "Ký duyệt & Công bố kết quả"
-                  : `Còn ${incompleteCount} mục cần hoàn tất (Pillar 1)`
+                  : `Còn ${incompleteCount} mục cần hoàn tất`
             }
             className="px-6 py-2.5 bg-[#932120] hover:bg-[#7a1a19] text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >

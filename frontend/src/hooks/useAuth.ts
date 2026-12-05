@@ -11,7 +11,10 @@ import type { User } from "@/types";
 // Quản lý trạng thái đăng nhập toàn ứng dụng (kèm module cache tránh fetch 3x)
 // ============================================================
 
+const PROFILE_CACHE_TTL_MS = 60_000;
+
 let cachedAuthUser: User | null = null;
+let cachedProfileFetchedAt = 0;
 let cachedAuthProviders: string[] | null = null;
 let cachedLastSignInAt: string | null = null;
 let authResolved = false;
@@ -51,11 +54,26 @@ function notifySubscribers() {
 // Supabase) rồi làm mới ngầm. Chỉ dùng cho giao diện; quyền thật do Core API và RLS kiểm.
 const PROFILE_CACHE_KEY = "moonlab_profile_cache";
 
-function readCachedProfile(userId: string): User | null {
+interface StoredProfileCache {
+  user: User;
+  fetchedAt: number;
+}
+
+function readCachedProfile(userId: string): StoredProfileCache | null {
   try {
     const raw = localStorage.getItem(PROFILE_CACHE_KEY);
-    const parsed = raw ? (JSON.parse(raw) as User) : null;
-    return parsed && parsed.id === userId ? parsed : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredProfileCache | User;
+    if ("user" in parsed && parsed.user?.id === userId) {
+      return {
+        user: parsed.user,
+        fetchedAt: typeof parsed.fetchedAt === "number" ? parsed.fetchedAt : 0,
+      };
+    }
+    if ("id" in parsed && parsed.id === userId) {
+      return { user: parsed, fetchedAt: 0 };
+    }
+    return null;
   } catch {
     return null;
   }
@@ -63,15 +81,21 @@ function readCachedProfile(userId: string): User | null {
 
 function writeCachedProfile(user: User | null) {
   try {
-    if (user) localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(user));
-    else localStorage.removeItem(PROFILE_CACHE_KEY);
+    if (user) {
+      localStorage.setItem(
+        PROFILE_CACHE_KEY,
+        JSON.stringify({ user, fetchedAt: Date.now() })
+      );
+    } else {
+      localStorage.removeItem(PROFILE_CACHE_KEY);
+    }
   } catch {
     // localStorage đầy hoặc bị chặn: bỏ qua, lần sau lại chờ truy vấn như cũ
   }
 }
 
 async function fetchUserProfileOnce(userId: string, authUser?: SupabaseUser | null, force = false): Promise<User | null> {
-  if (!force && cachedAuthUser && cachedAuthUser.id === userId) {
+  if (!force && cachedAuthUser && cachedAuthUser.id === userId && Date.now() - cachedProfileFetchedAt < PROFILE_CACHE_TTL_MS) {
     return cachedAuthUser;
   }
   const existing = profileFetchMap.get(userId);
@@ -135,6 +159,9 @@ async function fetchUserProfileOnce(userId: string, authUser?: SupabaseUser | nu
       if (publishedUser && cachedAuthUser && sameAsBefore(publishedUser) === sameAsBefore(cachedAuthUser)) {
         cachedAuthUser = publishedUser;
       }
+      if (cachedAuthUser) {
+        cachedProfileFetchedAt = Date.now();
+      }
       writeCachedProfile(cachedAuthUser);
       authResolved = true;
       profileFetchMap.delete(userId);
@@ -158,10 +185,11 @@ function ensureAuthInitialized() {
         void fetchUserProfileOnce(
           session.user.id,
           session.user,
-          event === "USER_UPDATED" || event === "SIGNED_IN"
+          event === "USER_UPDATED" || (event === "SIGNED_IN" && cachedAuthUser?.id !== session.user.id)
         );
       } else {
         cachedAuthUser = null;
+        cachedProfileFetchedAt = 0;
         syncSessionMeta(null);
         authResolved = true;
         localStorage.removeItem("supabase_access_token");
@@ -180,11 +208,15 @@ function ensureAuthInitialized() {
           syncSessionMeta(session.user);
           const remembered = readCachedProfile(session.user.id);
           if (remembered) {
-            // Mở trang ngay bằng hồ sơ đã nhớ, rồi đọc lại profiles để cập nhật tên, vai trò, trạng thái
-            cachedAuthUser = remembered;
+            // Mở trang ngay bằng hồ sơ đã nhớ, chỉ làm mới ngầm nếu cache quá TTL
+            cachedAuthUser = remembered.user;
+            cachedProfileFetchedAt = remembered.fetchedAt;
             authResolved = true;
             notifySubscribers();
-            return fetchUserProfileOnce(session.user.id, session.user, true);
+            if (Date.now() - remembered.fetchedAt >= PROFILE_CACHE_TTL_MS) {
+              return fetchUserProfileOnce(session.user.id, session.user, true);
+            }
+            return cachedAuthUser;
           }
           return fetchUserProfileOnce(session.user.id, session.user);
         }
@@ -205,7 +237,7 @@ export async function refreshAuthSession(): Promise<void> {
   const { data, error } = await supabase.auth.getUser();
   if (!error && data?.user) {
     syncSessionMeta(data.user);
-    notifySubscribers();
+    await fetchUserProfileOnce(data.user.id, data.user, true);
   }
 }
 
@@ -234,6 +266,7 @@ export function useAuth() {
   async function signOut() {
     await supabase.auth.signOut();
     cachedAuthUser = null;
+    cachedProfileFetchedAt = 0;
     syncSessionMeta(null);
     authResolved = true;
     localStorage.removeItem("supabase_access_token");

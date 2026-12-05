@@ -113,7 +113,7 @@ export const SpeakingResultsView: React.FC<SpeakingResultsViewProps> = ({ attemp
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
         {failed && (
           <div className="max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3 mt-8">
             <p className="text-sm font-bold text-slate-700">Không tải được chi tiết bài làm.</p>
@@ -246,7 +246,7 @@ export const SpeakingResultsView: React.FC<SpeakingResultsViewProps> = ({ attemp
             </div>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 };

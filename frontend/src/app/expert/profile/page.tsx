@@ -98,7 +98,7 @@ export default function ExpertProfilePage() {
       <div>
         <h1 className="text-2xl font-bold text-zinc-900">Hồ sơ Chuyên gia &amp; Trạng thái Nhận bài</h1>
         <p className="text-sm text-zinc-500 mt-1">
-          Quản lý trạng thái sẵn sàng chấm bài, chỉ tiêu bài chấm theo hạng và hiệu suất 30 ngày (UC-14).
+          Quản lý trạng thái sẵn sàng chấm bài, chỉ tiêu bài chấm theo hạng và hiệu suất 30 ngày.
         </p>
       </div>
 

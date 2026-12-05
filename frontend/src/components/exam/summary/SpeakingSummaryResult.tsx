@@ -131,7 +131,7 @@ export const SpeakingSummaryResult: React.FC<SpeakingSummaryResultProps> = ({
         </div>
       </header>
 
-      <main className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         {!attemptId && (
           <StatusCard
             title="Không tìm thấy bài làm"
@@ -338,7 +338,7 @@ export const SpeakingSummaryResult: React.FC<SpeakingSummaryResultProps> = ({
         {!scored && data?.test_sections && data.test_sections.length > 0 && (
           <SpeakingTestPromptsPanel sections={data.test_sections} />
         )}
-      </main>
+      </div>
     </div>
   );
 };

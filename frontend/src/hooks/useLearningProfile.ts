@@ -13,13 +13,57 @@ import type {
   GoalUpdatePayload,
 } from "@/types/learning-profile";
 
+const PROFILE_CACHE_TTL_MS = 60_000;
+
 let cachedOverview: LearningProfileOverviewData | null = null;
 let cachedPractice: LearningProfileTestPracticeData | null = null;
+let cachedAt = 0;
+let inFlightPromise: Promise<{
+  overview: LearningProfileOverviewData;
+  practice: LearningProfileTestPracticeData;
+}> | null = null;
+
+function isFreshCache(): boolean {
+  return Boolean(cachedOverview && cachedPractice && Date.now() - cachedAt < PROFILE_CACHE_TTL_MS);
+}
 
 export function invalidateLearningProfileCache(): void {
   cachedOverview = null;
   cachedPractice = null;
+  cachedAt = 0;
+  inFlightPromise = null;
   invalidateLearnerNextStepCache();
+}
+
+function fetchSharedProfileData(forceRefresh = false) {
+  if (!forceRefresh && isFreshCache()) {
+    return Promise.resolve({
+      overview: cachedOverview!,
+      practice: cachedPractice!,
+    });
+  }
+  if (!forceRefresh && inFlightPromise) {
+    return inFlightPromise;
+  }
+
+  const req = Promise.all([
+    getLearningProfileOverview(),
+    getLearningProfileTestPractice(),
+  ])
+    .then(([ovData, prData]) => {
+      cachedOverview = ovData;
+      cachedPractice = prData;
+      cachedAt = Date.now();
+      return { overview: ovData, practice: prData };
+    })
+    .finally(() => {
+      if (inFlightPromise === req) {
+        inFlightPromise = null;
+      }
+    });
+
+  inFlightPromise = req;
+  return req;
 }
 
 export function useLearningProfile() {
@@ -31,27 +75,20 @@ export function useLearningProfile() {
 
   const fetchProfileData = useCallback(async (forceRefresh = false) => {
     if (forceRefresh) {
-      cachedOverview = null;
-      cachedPractice = null;
-      invalidateLearnerNextStepCache();
+      invalidateLearningProfileCache();
+      setLoading(true);
+    } else if (isFreshCache()) {
+      setOverview(cachedOverview);
+      setPractice(cachedPractice);
+      setLoading(false);
+      return;
     }
     if (!cachedOverview) setLoading(true);
     setError(null);
     try {
-      const ovPromise = getLearningProfileOverview().then((ovData) => {
-        cachedOverview = ovData;
-        setOverview(ovData);
-        setLoading(false);
-        return ovData;
-      });
-
-      const prPromise = getLearningProfileTestPractice().then((prData) => {
-        cachedPractice = prData;
-        setPractice(prData);
-        return prData;
-      });
-
-      await Promise.all([ovPromise, prPromise]);
+      const { overview: ovData, practice: prData } = await fetchSharedProfileData(forceRefresh);
+      setOverview(ovData);
+      setPractice(prData);
     } catch (err: any) {
       console.warn("Lỗi tải Learning Profile:", err);
       const fallbackMsg =
@@ -63,8 +100,14 @@ export function useLearningProfile() {
   }, []);
 
   useEffect(() => {
+    if (isFreshCache()) {
+      setOverview(cachedOverview);
+      setPractice(cachedPractice);
+      setLoading(false);
+      return;
+    }
     prefetchLearnerNextStep();
-    fetchProfileData();
+    void fetchProfileData(false);
   }, [fetchProfileData]);
 
   const saveGoals = async (payload: GoalUpdatePayload) => {

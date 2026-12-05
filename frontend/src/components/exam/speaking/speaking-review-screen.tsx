@@ -80,7 +80,7 @@ export const SpeakingReviewScreen: React.FC<SpeakingReviewScreenProps> = ({
       </header>
 
       {/* Main 2-Column Content */}
-      <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Part Filter + Question Cards */}
         <div className="lg:col-span-8 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 rounded-2xl border border-slate-800 px-4 py-3 shadow-2xs">
@@ -240,7 +240,7 @@ export const SpeakingReviewScreen: React.FC<SpeakingReviewScreenProps> = ({
             </span>
           </button>
         </aside>
-      </main>
+      </div>
     </div>
   );
 };

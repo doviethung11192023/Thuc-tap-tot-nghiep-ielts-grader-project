@@ -84,7 +84,7 @@ export function SpeakingQuestionFields({
           </label>
         </div>
         {promptAudioKey && (
-          <audio controls src={promptAudioKey.startsWith("http") ? promptAudioKey : undefined} className="w-full h-8 mt-2" />
+          <audio controls preload="metadata" src={promptAudioKey.startsWith("http") ? promptAudioKey : undefined} className="w-full h-8 mt-2" />
         )}
       </div>
     </div>

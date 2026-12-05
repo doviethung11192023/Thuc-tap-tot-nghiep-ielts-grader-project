@@ -63,11 +63,11 @@ export function LearnerAnalyticsMatrix({
       <div className="px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
         <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-700">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-          Số liệu đồng bộ 1:1 với thuật toán BR-12 / BR-17 bên màn hình Học viên
+          Số liệu đồng bộ 1:1 với thuật toán hồ sơ &amp; lộ trình bên màn hình Học viên
         </span>
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px]">
           <Zap className="w-3.5 h-3.5" />
-          {queryCount ?? 5}-Query Bulk Vectorized (BR-28) {elapsedMs !== undefined ? `• ${elapsedMs}ms ${cacheHit ? "(RAM Cache)" : "(DB)"}` : ""}
+          {queryCount ?? 5}-Query Bulk Vectorized {elapsedMs !== undefined ? `• ${elapsedMs}ms ${cacheHit ? "(RAM Cache)" : "(DB)"}` : ""}
         </span>
       </div>
 
@@ -76,8 +76,8 @@ export function LearnerAnalyticsMatrix({
           <thead>
             <tr className="bg-zinc-50 border-y border-zinc-200 text-xs uppercase tracking-wider text-zinc-500 font-bold">
               <th className="px-5 py-3.5">Học viên</th>
-              <th className="px-5 py-3.5">Trình độ (Đầu vào → BR-12 → Mục tiêu)</th>
-              <th className="px-5 py-3.5">Ưu tiên BR-17</th>
+              <th className="px-5 py-3.5">Trình độ (Đầu vào → Hiện tại → Mục tiêu)</th>
+              <th className="px-5 py-3.5">Kỹ năng ưu tiên</th>
               <th className="px-5 py-3.5">Tháng hiện tại</th>
               <th className="px-5 py-3.5">Tổng bài & Chờ Expert</th>
               <th className="px-5 py-3.5 text-center">Minh chứng Số liệu</th>

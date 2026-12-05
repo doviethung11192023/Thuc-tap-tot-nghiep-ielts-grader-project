@@ -62,9 +62,10 @@ export function useNotificationsQuery(enabled = true) {
     queryKey: ["my-notifications"],
     queryFn: () => fetchMyNotifications(30),
     enabled,
-    staleTime: 15_000,
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
     retry: 1,
   });
 }

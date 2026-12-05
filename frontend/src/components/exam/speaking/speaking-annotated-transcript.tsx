@@ -92,7 +92,7 @@ export function SpeakingAnnotatedTranscript({ transcript, edits, hints, audioUrl
   return (
     <div className="text-sm text-slate-700 leading-loose bg-slate-50 rounded-xl p-3">
       {rendered}
-      {audioUrl && hints.length > 0 && <audio ref={audioRef} src={audioUrl} preload="auto" className="hidden" />}
+      {audioUrl && hints.length > 0 && <audio ref={audioRef} src={audioUrl} preload="metadata" className="hidden" />}
     </div>
   );
 }

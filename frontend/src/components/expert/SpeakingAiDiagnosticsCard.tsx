@@ -31,9 +31,9 @@ export function SpeakingAiDiagnosticsCard({ context }: Props) {
 
   const { coverage, intelligibility, length, pronunciation, speech_metrics: sm } = context;
   const ceilingNotes = [
-    coverage?.note ? { code: "BR-23 Phủ câu", note: coverage.note } : null,
-    intelligibility?.note ? { code: "BR-24 Độ rõ", note: intelligibility.note } : null,
-    length?.note ? { code: "BR-25 Độ dài", note: length.note } : null,
+    coverage?.note ? { code: "Phủ câu hỏi", note: coverage.note } : null,
+    intelligibility?.note ? { code: "Độ rõ âm thanh", note: intelligibility.note } : null,
+    length?.note ? { code: "Độ dài bài nói", note: length.note } : null,
   ].filter(Boolean) as Array<{ code: string; note: string }>;
 
   const metricRows = sm ? METRIC_LABELS.filter((m) => sm[m.key] !== undefined) : [];
@@ -52,7 +52,7 @@ export function SpeakingAiDiagnosticsCard({ context }: Props) {
       >
         <span className="text-xs font-bold text-zinc-900 flex items-center gap-1.5">
           <Activity className="w-4 h-4 text-[#932120]" />
-          Dữ liệu AI &amp; Bẫy trần điểm (BR-23..25)
+          Dữ liệu AI &amp; Lưu ý trần điểm
           {ceilingNotes.length > 0 && (
             <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">
               {ceilingNotes.length} cảnh báo

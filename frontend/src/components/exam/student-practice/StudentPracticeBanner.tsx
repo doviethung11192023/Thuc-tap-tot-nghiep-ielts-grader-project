@@ -16,11 +16,11 @@ export function StudentPracticeBanner() {
 
   return (
     <BlurFadeCard inView={false}>
-      <div className="bg-gradient-to-r from-[#932120] via-[#821d1c] to-[#6a1514] rounded-2xl p-5 md:py-4.5 md:px-7 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden">
+      <div className="bg-gradient-to-r from-[#932120] via-[#821d1c] to-[#6a1514] rounded-2xl p-5 md:py-5 md:px-7 text-white shadow-md flex flex-col xl:flex-row xl:items-center justify-between gap-4 relative overflow-hidden">
         <BorderBeam tone="gold" duration={11} />
 
-        <div className="relative z-10 space-y-1">
-          <div className="flex items-center gap-2">
+        <div className="relative z-10 min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-white/20 text-white backdrop-blur-xs tracking-wider uppercase">
               IELTS Academic
             </span>
@@ -35,7 +35,7 @@ export function StudentPracticeBanner() {
           </p>
         </div>
 
-        <div className="relative z-10 flex flex-wrap md:flex-col lg:flex-row items-start md:items-end lg:items-center gap-2.5 shrink-0">
+        <div className="relative z-10 flex flex-wrap items-center xl:justify-end gap-2 xl:max-w-[46%] shrink-0">
           {PILL_BADGES.map(({ label, Icon, iconCls }, idx) => (
             <m.div
               key={label}

@@ -115,7 +115,7 @@ export default function AdminUsersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight">Quản lý Học viên & Minh chứng Số liệu</h1>
-          <p className="text-sm sm:text-base text-zinc-500 mt-1">Phân quyền tài khoản và kiểm toán 1:1 mọi chỉ số BR-12 / BR-17 của từng học viên</p>
+          <p className="text-sm sm:text-base text-zinc-500 mt-1">Phân quyền tài khoản và kiểm toán 1:1 mọi chỉ số năng lực &amp; lộ trình của từng học viên</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <button onClick={() => { setModalRole("admin"); setIsModalOpen(true); }} className="inline-flex items-center gap-2 bg-zinc-900 hover:bg-black text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-xs cursor-pointer">

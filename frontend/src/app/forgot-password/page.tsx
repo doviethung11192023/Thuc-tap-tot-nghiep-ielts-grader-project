@@ -41,9 +41,9 @@ export default function ForgotPasswordPage() {
 
   if (isSuccess) {
     return (
-      <div className="min-h-screen bg-zinc-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans text-zinc-900">
-        <div className="sm:mx-auto sm:w-full sm:max-w-md">
-          <div className="bg-white py-8 px-4 shadow sm:rounded-2xl sm:px-10 border border-zinc-100 text-center">
+      <div className="min-h-screen bg-[var(--ux-page)] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans text-[var(--ux-ink)]">
+        <div className="mx-auto w-full max-w-md">
+          <div className="bg-[var(--ux-surface)] py-8 px-5 sm:px-10 rounded-2xl shadow-lg border border-[var(--ux-line)] text-center">
             <MailCheck className="w-16 h-16 text-[#932120] mx-auto mb-4" />
             <h2 className="text-2xl font-bold text-zinc-900 mb-2">Đã gửi email khôi phục!</h2>
             <p className="text-zinc-600 mb-6">
@@ -59,8 +59,8 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans text-zinc-900">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
+    <div className="min-h-screen bg-[var(--ux-page)] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 font-sans text-[var(--ux-ink)]">
+      <div className="mx-auto w-full max-w-md">
         <div className="flex justify-center">
           <div className="inline-flex rounded-2xl ring-4 ring-rose-100/80 shadow-lg">
             <MoonLabLogo variant="mark-only" size="lg" />
@@ -71,12 +71,12 @@ export default function ForgotPasswordPage() {
         </h2>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow sm:rounded-2xl sm:px-10 border border-zinc-100">
+      <div className="mt-8 mx-auto w-full max-w-md">
+        <div className="bg-[var(--ux-surface)] py-8 px-5 sm:px-10 rounded-2xl shadow-lg border border-[var(--ux-line)]">
           <form className="space-y-6" action="#" method="POST" onSubmit={handleReset}>
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-zinc-700">
-                Email address
+                Địa chỉ email
               </label>
               <div className="mt-1">
                 <input
@@ -84,6 +84,7 @@ export default function ForgotPasswordPage() {
                   name="email"
                   type="email"
                   autoComplete="email"
+                  placeholder="ban@example.com"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}

@@ -106,8 +106,11 @@ export function useExamWorkspaceContent(
           })
           .catch((e) => {
             if (startedKeyRef.current !== startKey) return null;
-            console.warn("Could not start attempt session in background:", e);
-            setAttemptErrorStatus(e?.response?.status ?? null);
+            const status = e?.response?.status ?? null;
+            if (!(mode === "exam" && status === 409)) {
+              console.warn("Could not start attempt session in background:", e);
+            }
+            setAttemptErrorStatus(status);
             setAttemptError(e?.response?.data?.detail || "Không bắt đầu được bài thi");
             return null;
           });

@@ -231,7 +231,7 @@ export function ExpertCompletenessChecklist({
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-zinc-900 flex items-center gap-1.5">
             <ClipboardCheck className="w-4 h-4 text-[#932120]" />
-            Cổng Kiểm Tra Độ Đầy Đủ (Pillar 1)
+            Cổng Kiểm Tra Độ Đầy Đủ
           </span>
           <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${allReady ? "bg-emerald-600 text-white" : "bg-amber-600 text-white"}`}>
             {allReady ? "Đủ điều kiện nộp" : "Chưa đủ điều kiện"}

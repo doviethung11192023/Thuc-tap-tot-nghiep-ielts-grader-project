@@ -8,6 +8,7 @@ import { useExamWorkspaceContent } from '@/hooks/useExamWorkspaceContent';
 import { discardAttempt, submitSpeakingAttempt } from '@/services/student-test-practice';
 import { invalidatePracticeHistoryCache } from '@/services/practice-history-cache';
 import { ExamPageNotice } from '@/components/exam/shared/ExamPageNotice';
+import { MockEntryRedirectNotice } from '@/components/exam/shared/MockEntryRedirectNotice';
 import { closedAttemptMessage, examLoadFailureMessage } from '@/lib/attempt-submission';
 import { notifyAttemptSubmitted } from '@/stores/notification-store';
 import { safeInternalPath } from '@/lib/safe-redirect';
@@ -76,6 +77,16 @@ export default function SpeakingWorkspacePage() {
       <ExamPageNotice
         message={examLoadFailureMessage(contentErrorStatus, attemptErrorStatus)}
         href={returnUrl || '/test-practice'}
+      />
+    );
+  }
+
+  if (requestedMode === 'exam' && attemptErrorStatus === 409) {
+    return (
+      <MockEntryRedirectNotice
+        skill="speaking"
+        message={attemptError || "Đề thi thử do hệ thống chọn ngẫu nhiên. Hãy bắt đầu từ mục Thi thử."}
+        returnUrl={returnUrl}
       />
     );
   }

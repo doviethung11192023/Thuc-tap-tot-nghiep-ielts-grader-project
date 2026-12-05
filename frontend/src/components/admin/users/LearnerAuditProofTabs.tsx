@@ -29,7 +29,7 @@ export function Br12ProofTab({
         </div>
       )}
       <div className="rounded-2xl bg-blue-50 border border-blue-200 p-4 text-xs sm:text-sm text-blue-950 font-semibold">
-        Công thức Tổng (BR-02): <span className="font-mono font-black">{br12.overall_formula}</span>
+        Công thức Tổng: <span className="font-mono font-black">{br12.overall_formula}</span>
       </div>
       {placementSessions && placementSessions.length > 0 && (
         <div className="border border-zinc-200 rounded-2xl overflow-hidden text-xs">

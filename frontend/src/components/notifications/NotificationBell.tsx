@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Bell, Check, Trash2 } from 'lucide-react';
 import { useNotificationStore, AppNotification } from '@/stores/notification-store';
+import { useAuth } from '@/hooks/useAuth';
 import {
   mapServerNotification,
   useNotificationMutations,
@@ -14,6 +15,7 @@ import { NotificationItem } from './NotificationItem';
 
 export function NotificationBell() {
   const router = useRouter();
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -24,7 +26,7 @@ export function NotificationBell() {
     clearAll: clearLocalAll,
   } = useNotificationStore();
 
-  const { data: serverData } = useNotificationsQuery(true);
+  const { data: serverData } = useNotificationsQuery(Boolean(user?.id));
   const { markReadMutation, markAllReadMutation } = useNotificationMutations();
 
   // Merge server notifications with active local pending notifications (avoid stale stuck pending when server completed)

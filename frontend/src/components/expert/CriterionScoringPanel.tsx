@@ -171,7 +171,7 @@ export default function CriterionScoringPanel({
           <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl space-y-2 animate-in fade-in">
             <div className="flex items-center gap-2 text-amber-800 text-xs font-bold">
               <AlertTriangle className="w-4 h-4 text-amber-600" />
-              Điểm lệch {deviation.toFixed(1)} band so với AI gợi ý (FR-42).
+              Điểm lệch {deviation.toFixed(1)} band so với AI gợi ý.
             </div>
             <p className="text-[11px] text-amber-700 leading-relaxed">
               Quy định khảo thí yêu cầu Expert giải trình lý do điều chỉnh khi lệch từ 1.0 band trở lên:

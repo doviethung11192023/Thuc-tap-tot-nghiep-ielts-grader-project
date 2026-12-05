@@ -71,7 +71,7 @@ export function AdminExpertKpiTable({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <h3 className="text-base sm:text-lg font-bold text-zinc-900 flex items-center gap-2.5">
-            <Award className="w-5 h-5 text-[#932120]" /> Hiệu Suất 4-Tier &amp; Kỷ Luật Chuyên Gia (FR-50, FR-51)
+            <Award className="w-5 h-5 text-[#932120]" /> Hiệu Suất 4-Tier &amp; Kỷ Luật Chuyên Gia
           </h3>
           <p className="text-xs text-zinc-500 mt-0.5">
             {items.length} chuyên gia · {items.filter((e) => (e.rubber_stamp_count ?? 0) > 0).length} nghi vấn chấm vội ·{" "}

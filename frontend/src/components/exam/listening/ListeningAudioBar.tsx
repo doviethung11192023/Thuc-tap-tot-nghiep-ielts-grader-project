@@ -103,7 +103,7 @@ export function ListeningAudioBar({
       <audio
         ref={audioRef}
         src={audioUrl}
-        preload="auto"
+        preload="metadata"
         onTimeUpdate={audioEventHandlers?.onTimeUpdate}
         onLoadedMetadata={audioEventHandlers?.onLoadedMetadata}
         onCanPlay={audioEventHandlers?.onCanPlay}

@@ -45,6 +45,8 @@ export function isGuideSuppressed(reasons: Record<string, number>): boolean {
 
 interface SiteGuideState {
   activeUserId: string | null;
+  prefsFetchedUserId: string | null;
+  lastSyncedPrefsJson: string;
   open: boolean;
   activeTab: GuideTab;
   xrayEnabled: boolean;
@@ -59,6 +61,7 @@ interface SiteGuideState {
   suppressReasons: Record<string, number>;
   hydrateForUser: (userId: string) => void;
   applyServerPrefs: (userId: string, prefs: Partial<GuidePreferences>) => void;
+  markPrefsSynced: (userId: string, json: string) => void;
   getPreferencesSnapshot: () => GuidePreferences;
   clearOnSignOut: () => void;
   setOpen: (open: boolean) => void;
@@ -84,6 +87,8 @@ interface SiteGuideState {
 
 export const useSiteGuideStore = create<SiteGuideState>((set, get) => ({
   activeUserId: null,
+  prefsFetchedUserId: null,
+  lastSyncedPrefsJson: "",
   open: false,
   activeTab: "quests",
   xrayEnabled: false,
@@ -142,6 +147,9 @@ export const useSiteGuideStore = create<SiteGuideState>((set, get) => ({
     });
   },
 
+  markPrefsSynced: (userId, json) =>
+    set({ prefsFetchedUserId: userId, lastSyncedPrefsJson: json }),
+
   getPreferencesSnapshot: () => {
     const s = get();
     return {
@@ -152,9 +160,19 @@ export const useSiteGuideStore = create<SiteGuideState>((set, get) => ({
     };
   },
 
-  clearOnSignOut: () =>
+  clearOnSignOut: () => {
+    const prevUserId = get().activeUserId;
+    if (typeof window !== "undefined" && prevUserId) {
+      try {
+        window.sessionStorage.removeItem(`moonlab_guide_prefs_synced:${prevUserId}`);
+      } catch {
+        // Ignore storage errors
+      }
+    }
     set({
       activeUserId: null,
+      prefsFetchedUserId: null,
+      lastSyncedPrefsJson: "",
       open: false,
       activeTab: "quests",
       xrayEnabled: false,
@@ -166,7 +184,8 @@ export const useSiteGuideStore = create<SiteGuideState>((set, get) => ({
       completedTours: [],
       dismissedNudges: [],
       xrayDefault: false,
-    }),
+    });
+  },
 
   setOpen: (open) => set({ open }),
   toggleOpen: () => set((s) => ({ open: !s.open })),

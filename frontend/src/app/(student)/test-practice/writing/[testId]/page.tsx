@@ -5,6 +5,7 @@ import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { WritingWorkspace } from '@/components/exam/writing/WritingWorkspace';
 import { ExamWorkspaceSkeleton } from '@/components/exam/shared/ExamWorkspaceSkeleton';
 import { ExamPageNotice, SubmitErrorBanner } from '@/components/exam/shared/ExamPageNotice';
+import { MockEntryRedirectNotice } from '@/components/exam/shared/MockEntryRedirectNotice';
 import { useExamWorkspaceContent } from '@/hooks/useExamWorkspaceContent';
 import { autosaveLabel, useServerAutosave } from '@/hooks/useServerAutosave';
 import { discardAttempt, startTestAttempt, submitWritingAttempt } from '@/services/student-test-practice';
@@ -75,6 +76,15 @@ export default function WritingWorkspacePage() {
   };
 
   if (closedAttempt) return <ExamPageNotice message={closedAttemptMessage(closedAttempt)} />;
+  if (mode === 'exam' && attemptErrorStatus === 409) {
+    return (
+      <MockEntryRedirectNotice
+        skill="writing"
+        message={attemptError || "Đề thi thử do hệ thống chọn ngẫu nhiên. Hãy bắt đầu từ mục Thi thử."}
+        returnUrl={returnUrl}
+      />
+    );
+  }
   if (mode === 'exam' && attemptError) return <ExamPageNotice message={attemptError} />;
   if (!loading && !writingData) {
     return <ExamPageNotice message={examLoadFailureMessage(contentErrorStatus, attemptErrorStatus)} />;
