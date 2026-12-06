@@ -10,7 +10,9 @@ trained on, so the two sides of the comparison share one symbol set.
 """
 from __future__ import annotations
 
+import os
 import re
+import tempfile
 import threading
 
 import numpy as np
@@ -32,6 +34,23 @@ _FUNCTION_WORDS = frozenset(
 _model = None
 _processor = None
 _lock = threading.Lock()
+_FALLBACK_CACHE_DIR = os.path.join(tempfile.gettempdir(), "hf_cache_phoneme")
+
+
+def _log_cache_diagnostics(model_name: str, err: OSError) -> None:
+    """Log HF_HOME existence and writeability to speed up VPS volume permission debugging."""
+    hf_home = os.environ.get("HF_HOME") or os.path.expanduser("~/.cache/huggingface")
+    exists = os.path.exists(hf_home)
+    writable = os.access(hf_home, os.W_OK) if exists else False
+    logger.warning(
+        "HuggingFace load fallback triggered for %s (HF_HOME=%s, exists=%s, writable=%s): %s; retrying with cache_dir=%s",
+        model_name,
+        hf_home,
+        exists,
+        writable,
+        err,
+        _FALLBACK_CACHE_DIR,
+    )
 
 
 def _configure_espeak() -> None:
@@ -76,13 +95,24 @@ def _load_processor(model_name: str):
             err,
         )
 
-    feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_name, force_download=True)
-    tokenizer = Wav2Vec2PhonemeCTCTokenizer.from_pretrained(model_name, force_download=True)
-    return Wav2Vec2Processor(feature_extractor=feature_extractor, tokenizer=tokenizer)
+    try:
+        feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_name, force_download=True)
+        tokenizer = Wav2Vec2PhonemeCTCTokenizer.from_pretrained(model_name, force_download=True)
+        return Wav2Vec2Processor(feature_extractor=feature_extractor, tokenizer=tokenizer)
+    except OSError as err:
+        _log_cache_diagnostics(model_name, err)
+        os.makedirs(_FALLBACK_CACHE_DIR, exist_ok=True)
+        feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(
+            model_name, cache_dir=_FALLBACK_CACHE_DIR, force_download=True
+        )
+        tokenizer = Wav2Vec2PhonemeCTCTokenizer.from_pretrained(
+            model_name, cache_dir=_FALLBACK_CACHE_DIR, force_download=True
+        )
+        return Wav2Vec2Processor(feature_extractor=feature_extractor, tokenizer=tokenizer)
 
 
 def _load_ctc_model(model_name: str):
-    """Load Wav2Vec2ForCTC with a force_download retry if the local HF cache is corrupted."""
+    """Load Wav2Vec2ForCTC with a force_download retry and writable temp cache fallback on OSError."""
     from transformers import Wav2Vec2ForCTC
 
     try:
@@ -93,7 +123,14 @@ def _load_ctc_model(model_name: str):
             model_name,
             err,
         )
+    try:
         return Wav2Vec2ForCTC.from_pretrained(model_name, force_download=True)
+    except OSError as err:
+        _log_cache_diagnostics(model_name, err)
+        os.makedirs(_FALLBACK_CACHE_DIR, exist_ok=True)
+        return Wav2Vec2ForCTC.from_pretrained(
+            model_name, cache_dir=_FALLBACK_CACHE_DIR, force_download=True
+        )
 
 
 def _load():

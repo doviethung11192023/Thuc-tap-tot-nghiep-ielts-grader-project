@@ -1,4 +1,5 @@
 """Dịch vụ Admin theo dõi và điều phối (gán / chuyển giao) bài chấm Chuyên gia."""
+import logging
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -7,6 +8,8 @@ from app.db.supabase import db
 from app.services.admin.staff_accounts import write_audit
 from app.services.expert.sla_service import TZ_VN, calculate_review_due_at, get_sla_hours
 from app.services.notifications.notification_service import notify_expert_assigned
+
+logger = logging.getLogger(__name__)
 
 
 def _build_experts_workload() -> List[Dict[str, Any]]:
@@ -201,6 +204,141 @@ def list_admin_reviews(
     }
 
 
+def _try_assign_via_rpc(
+    *,
+    request_id: str,
+    target_expert_id: str,
+    admin_user_id: str,
+    due_at_iso: str,
+    note: Optional[str],
+) -> Optional[Dict[str, Any]]:
+    """Thực thi gán/chuyển giao nguyên tử qua PostgreSQL RPC; trả None nếu môi trường chưa cài RPC."""
+    client = db()
+    if not hasattr(client, "rpc"):
+        return None
+    try:
+        res = client.rpc(
+            "admin_assign_review_atomic",
+            {
+                "p_request_id": request_id,
+                "p_target_expert_id": target_expert_id,
+                "p_admin_user_id": admin_user_id,
+                "p_due_at": due_at_iso,
+                "p_note": note,
+            },
+        ).execute()
+    except DomainError:
+        raise
+    except (AttributeError, NotImplementedError) as exc:
+        logger.warning("admin_assign_review_atomic unavailable on client (%s); using safe fallback", exc)
+        return None
+    except Exception as exc:
+        msg = str(exc)
+        if "ALREADY_ASSIGNED_TO_EXPERT" in msg:
+            raise DomainError("Bài chấm này hiện đang được giao cho chuyên gia này rồi", 400) from exc
+        if "REVIEW_REQUEST_CLOSED" in msg:
+            raise DomainError("Không thể chuyển giao yêu cầu đã hoàn thành hoặc đã hủy", 400) from exc
+        if "REVIEW_REQUEST_NOT_FOUND" in msg:
+            raise DomainError("Yêu cầu chấm bài không tồn tại", 404) from exc
+        if "EXPERT_NOT_FOUND" in msg:
+            raise DomainError("Chuyên gia đích không tồn tại", 404) from exc
+        if "EXPERT_INACTIVE" in msg:
+            raise DomainError("Tài khoản chuyên gia đích đang bị khóa", 400) from exc
+        if any(tok in msg for tok in ("PGRST202", "Could not find the function", "42883", "does not exist")):
+            logger.warning("admin_assign_review_atomic RPC missing (%s); using safe 409 fallback", msg)
+            return None
+        raise
+
+    data = res.data
+    if isinstance(data, list):
+        data = data[0] if data else None
+    if isinstance(data, dict) and data.get("assignment_id"):
+        return data
+    return None
+
+
+def _assign_with_safe_fallback(
+    *,
+    request_id: str,
+    attempt_id: str,
+    target_expert_id: str,
+    admin_user_id: str,
+    max_active_reviews: Any,
+    now_iso: str,
+    due_at_iso: str,
+    note: Optional[str],
+) -> Dict[str, Any]:
+    """Đường dự phòng khi chưa có RPC: kiểm tra trần tải TRƯỚC khi đóng assignment cũ để tránh mồ côi bài."""
+    open_res = (
+        db().table("review_assignments")
+        .select("id, expert_id")
+        .eq("request_id", request_id)
+        .is_("ended_at", "null")
+        .execute()
+    )
+    open_asgns = open_res.data or []
+    previous_expert_id: Optional[str] = None
+
+    if open_asgns:
+        if any(a.get("expert_id") == target_expert_id for a in open_asgns):
+            raise DomainError("Bài chấm này hiện đang được giao cho chuyên gia này rồi", 400)
+        previous_expert_id = open_asgns[0].get("expert_id")
+
+    if max_active_reviews is not None:
+        target_open = (
+            db().table("review_assignments")
+            .select("id")
+            .eq("expert_id", target_expert_id)
+            .is_("ended_at", "null")
+            .execute()
+            .data
+            or []
+        )
+        if len(target_open) >= int(max_active_reviews):
+            raise DomainError(
+                f"Chuyên gia đã đạt giới hạn tải ({len(target_open)}/{max_active_reviews}). Vui lòng áp dụng SQL migration Admin Override hoặc chọn chuyên gia khác.",
+                409,
+            )
+
+    if open_asgns:
+        close_note = (note or "").strip() or f"Admin điều phối lại ({admin_user_id[:8]})"
+        for a in open_asgns:
+            db().table("review_assignments").update({
+                "ended_at": now_iso,
+                "end_reason": "reassigned",
+                "reassigned_by": admin_user_id,
+                "admin_role": "admin",
+                "note": close_note,
+            }).eq("id", a["id"]).execute()
+
+    try:
+        new_asgn = db().table("review_assignments").insert({
+            "request_id": request_id,
+            "attempt_id": attempt_id,
+            "expert_id": target_expert_id,
+            "assigned_at": now_iso,
+            "due_at": due_at_iso,
+        }).execute()
+    except Exception as exc:
+        msg = str(exc)
+        if "maximum load" in msg or "check_violation" in msg or "23514" in msg:
+            raise DomainError(
+                "Chuyên gia đã đạt giới hạn tải. Vui lòng thử lại hoặc chọn chuyên gia khác.",
+                409,
+            ) from exc
+        raise
+
+    db().table("review_requests").update({"status": "assigned"}).eq("id", request_id).execute()
+
+    assignment_id = (new_asgn.data or [{}])[0].get("id")
+    return {
+        "assignment_id": assignment_id,
+        "previous_expert_id": previous_expert_id,
+        "reassigned": bool(open_asgns),
+        "capacity_override": False,
+    }
+
+
 def admin_assign_review_request(
     request_id: str,
     target_expert_id: str,
@@ -226,57 +364,51 @@ def admin_assign_review_request(
 
     target_prof = prof_res.data[0]
     now_vn = datetime.now(TZ_VN)
-
-    open_res = (
-        db().table("review_assignments")
-        .select("id, expert_id")
-        .eq("request_id", request_id)
-        .is_("ended_at", "null")
-        .execute()
-    )
-    open_asgns = open_res.data or []
-    previous_expert_id: Optional[str] = None
-
-    if open_asgns:
-        if any(a.get("expert_id") == target_expert_id for a in open_asgns):
-            raise DomainError("Bài chấm này hiện đang được giao cho chuyên gia này rồi", 400)
-        previous_expert_id = open_asgns[0].get("expert_id")
-        close_note = (note or "").strip() or f"Admin điều phối lại ({admin_user_id[:8]})"
-        for a in open_asgns:
-            db().table("review_assignments").update({
-                "ended_at": now_vn.isoformat(),
-                "end_reason": "reassigned",
-                "reassigned_by": admin_user_id,
-                "admin_role": "admin",
-                "note": close_note,
-            }).eq("id", a["id"]).execute()
-
     due_hours, _ = get_sla_hours()
     due_at = calculate_review_due_at(now_vn, due_hours)
-    new_asgn = db().table("review_assignments").insert({
-        "request_id": request_id,
-        "attempt_id": req["attempt_id"],
-        "expert_id": target_expert_id,
-        "assigned_at": now_vn.isoformat(),
-        "due_at": due_at.isoformat(),
-    }).execute()
 
-    db().table("review_requests").update({"status": "assigned"}).eq("id", request_id).execute()
+    result = _try_assign_via_rpc(
+        request_id=request_id,
+        target_expert_id=target_expert_id,
+        admin_user_id=admin_user_id,
+        due_at_iso=due_at.isoformat(),
+        note=note,
+    )
+    if result is None:
+        result = _assign_with_safe_fallback(
+            request_id=request_id,
+            attempt_id=req["attempt_id"],
+            target_expert_id=target_expert_id,
+            admin_user_id=admin_user_id,
+            max_active_reviews=exp_res.data[0].get("max_active_reviews"),
+            now_iso=now_vn.isoformat(),
+            due_at_iso=due_at.isoformat(),
+            note=note,
+        )
 
-    assignment_id = (new_asgn.data or [{}])[0].get("id")
+    assignment_id = result.get("assignment_id")
+    previous_expert_id = result.get("previous_expert_id")
+    reassigned = bool(result.get("reassigned"))
+    capacity_override = bool(result.get("capacity_override", False))
+
     write_audit(
         admin_user_id,
-        "reassign_review" if open_asgns else "assign_review",
+        "reassign_review" if reassigned else "assign_review",
         "review_requests",
         request_id,
         before={"expert_id": previous_expert_id} if previous_expert_id else None,
-        after={"expert_id": target_expert_id, "assignment_id": assignment_id, "note": note},
+        after={
+            "expert_id": target_expert_id,
+            "assignment_id": assignment_id,
+            "note": note,
+            "capacity_override": capacity_override,
+        },
     )
     notify_expert_assigned(
         assignment_id=assignment_id,
         attempt_id=req["attempt_id"],
         expert_id=target_expert_id,
-        reassigned=bool(open_asgns),
+        reassigned=reassigned,
     )
 
     return {
@@ -287,5 +419,6 @@ def admin_assign_review_request(
         "expert_id": target_expert_id,
         "expert_email": target_prof.get("email"),
         "expert_name": target_prof.get("full_name"),
-        "reassigned": bool(open_asgns),
+        "reassigned": reassigned,
+        "capacity_override": capacity_override,
     }

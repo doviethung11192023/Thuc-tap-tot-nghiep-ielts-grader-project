@@ -61,6 +61,15 @@ export default function ExpertWorkspacePage() {
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [isDirty, setIsDirty] = useState(false);
   const hydratedRef = useRef(false);
+  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isFinalizingRef = useRef(false);
+
+  const cancelPendingAutoSave = () => {
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+  };
 
   // Active tabs
   const [activeTaskTab, setActiveTaskTab] = useState(0);
@@ -162,8 +171,13 @@ export default function ExpertWorkspacePage() {
 
   // Real debounced auto-save
   useEffect(() => {
-    if (!data || !isDirty || data.assignment.ended_at) return;
-    const timer = setTimeout(async () => {
+    if (!data || !isDirty || data.assignment.ended_at || isSubmitting || isFinalizingRef.current) {
+      return;
+    }
+    cancelPendingAutoSave();
+    autoSaveTimerRef.current = setTimeout(async () => {
+      autoSaveTimerRef.current = null;
+      if (isFinalizingRef.current) return;
       try {
         setIsSavingDraft(true);
         await saveExpertDraft(assignmentId, buildPayload());
@@ -183,11 +197,12 @@ export default function ExpertWorkspacePage() {
       }
     }, 2200);
 
-    return () => clearTimeout(timer);
+    return () => cancelPendingAutoSave();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDirty, overallBand, criteriaScores, annotations, generalFeedback, changeReason, detailJson]);
+  }, [isDirty, isSubmitting, overallBand, criteriaScores, annotations, generalFeedback, changeReason, detailJson]);
 
   const handleSaveAndExit = async () => {
+    cancelPendingAutoSave();
     if (!data) {
       router.push("/expert/assignments");
       return;
@@ -234,6 +249,9 @@ export default function ExpertWorkspacePage() {
     }
 
     try {
+      cancelPendingAutoSave();
+      isFinalizingRef.current = true;
+      setIsDirty(false);
       setIsSubmitting(true);
       await submitExpertReview(assignmentId, {
         ...buildPayload(),
@@ -251,6 +269,7 @@ export default function ExpertWorkspacePage() {
       setShowAiAgreementModal(false);
       router.push("/expert/assignments");
     } catch (err: unknown) {
+      isFinalizingRef.current = false;
       toast.error(extractApiErrorMessage(err, "Lỗi khi nộp kết quả chấm bài"));
     } finally {
       setIsSubmitting(false);
