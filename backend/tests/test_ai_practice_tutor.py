@@ -163,3 +163,33 @@ def test_matching_option_anti_spoiler_and_vi_language_guard():
     assert "TIẾNG VIỆT" in msgs[0]["content"]
     assert "TIẾNG VIỆT" in msgs[-2]["content"]
     assert msgs[-2]["role"] == "system"
+
+
+def test_reading_passage_indexer_unlabelled_and_lettered():
+    from app.services.tutor.reading_paragraph_indexer import format_reading_passage_for_tutor
+
+    unlabelled = (
+        "“For the strength of the pack is the wolf.” – Rudyard Kipling\n\n"
+        "Wolves kill to survive. Obviously, they need to eat.\n\n"
+        "When a higher-ranking wolf approaches, a lesser-ranking wolf must slow down."
+    )
+    out_unlabelled = format_reading_passage_for_tutor(unlabelled)
+    assert out_unlabelled.startswith("[Đoạn 1] “For the strength")
+    assert "\n\n[Đoạn 2] Wolves kill to survive." in out_unlabelled
+    assert "\n\n[Đoạn 3] When a higher-ranking wolf approaches" in out_unlabelled
+
+    lettered = "A First paragraph text.\n\nB Second paragraph text.\n\nC Third paragraph text."
+    out_lettered = format_reading_passage_for_tutor(lettered)
+    assert out_lettered == "[Đoạn A] First paragraph text.\n\n[Đoạn B] Second paragraph text.\n\n[Đoạn C] Third paragraph text."
+
+    article_a_start = "A wolf pack hunts together in winter.\n\nAnother paragraph follows here."
+    out_article = format_reading_passage_for_tutor(article_a_start)
+    assert out_article.startswith("[Đoạn 1] A wolf pack hunts together")
+    assert "\n\n[Đoạn 2] Another paragraph follows here." in out_article
+
+    inline_lettered = "Title Intro A Alpha paragraph here. B Beta paragraph here. C Gamma paragraph here."
+    out_inline = format_reading_passage_for_tutor(inline_lettered)
+    assert "[Đoạn A] Alpha paragraph here." in out_inline
+    assert "[Đoạn B] Beta paragraph here." in out_inline
+    assert "[Đoạn C] Gamma paragraph here." in out_inline
+

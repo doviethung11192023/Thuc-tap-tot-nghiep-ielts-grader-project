@@ -6,6 +6,7 @@ from app.services.learning_profile.common import get_from_cache, set_to_cache
 from app.services.learning_profile.overview_aggregator import compute_learning_profile_overview
 from app.services.listening_reading.lr_test_content import load_lr_question_keys, load_lr_test, lr_part
 from app.services.practice.practice_attempt_lifecycle import get_owned_attempt
+from app.services.tutor.reading_paragraph_indexer import format_reading_passage_for_tutor
 from app.services.tutor.tutor_scope_resolver import resolve_tutor_scope
 
 
@@ -153,10 +154,11 @@ def build_server_context_payload(
         section_groups = []
         qs_payload = primary_grp["questions"]
 
+    raw_passage = lr.get("passage") or ""
     context_text = (
-        (lr.get("passage") or "")
+        format_reading_passage_for_tutor(raw_passage)
         if attempt["skill"] == "reading"
-        else (lr.get("transcript") or lr.get("passage") or "")
+        else (lr.get("transcript") or raw_passage)
     )
     if not context_text.strip():
         context_text = "[Nội dung văn bản/transcript của phần này chưa có trong hệ thống; hãy hướng dẫn dựa trên câu hỏi và chiến thuật IELTS.]"

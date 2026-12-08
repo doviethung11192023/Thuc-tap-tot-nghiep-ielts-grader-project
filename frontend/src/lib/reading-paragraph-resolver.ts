@@ -32,6 +32,61 @@ function findMatchedSubstring(text: string, quoteHint?: string): string {
   return "";
 }
 
+export interface ParagraphTextSegment {
+  type: "text" | "para";
+  value: string;
+  label?: string;
+}
+
+const BRACKETED_PARA_RE = /\*{0,2}\[(Đoạn|Paragraph)\s+([A-Z]|[1-9]\d?)\]\*{0,2}/gi;
+const ANY_PARA_RE =
+  /\*{0,2}\[(Đoạn|Paragraph)\s+([A-Z]|[1-9]\d?)\]\*{0,2}|(?<![A-Za-zÀ-ỹ0-9_])\*{0,2}(Đoạn|Paragraph)\s+([A-H]|[1-9]\d?)\*{0,2}(?![A-Za-zÀ-ỹ0-9_])/gi;
+
+/**
+ * Split a MoonBot line into plain text and clickable paragraph tag segments.
+ * Supports both bracketed `[Đoạn 5]` / `[Paragraph B]` and unbracketed `đoạn 5` / `Đoạn A` when enabled.
+ */
+export function tokenizeParagraphTags(
+  line: string,
+  allowUnbracketed = true
+): ParagraphTextSegment[] {
+  if (!line) return [];
+  const re = new RegExp(
+    allowUnbracketed ? ANY_PARA_RE.source : BRACKETED_PARA_RE.source,
+    "gi"
+  );
+  const segments: ParagraphTextSegment[] = [];
+  let lastIdx = 0;
+  let m: RegExpExecArray | null;
+
+  while ((m = re.exec(line)) !== null) {
+    if (m.index > lastIdx) {
+      segments.push({ type: "text", value: line.slice(lastIdx, m.index) });
+    }
+    const isBracketed = Boolean(m[1] && m[2]);
+    const kwRaw = (isBracketed ? m[1] : m[3]) || "Đoạn";
+    const rawLabel = (isBracketed ? m[2] : m[4]) || "A";
+    // Reject lowercase single-letter unbracketed matches (e.g. "đoạn a") to avoid false positives.
+    if (!isBracketed && /^[a-z]$/.test(rawLabel)) {
+      segments.push({ type: "text", value: m[0] });
+    } else {
+      const prefix = /^paragraph$/i.test(kwRaw) ? "Paragraph" : "Đoạn";
+      const label = rawLabel.toUpperCase();
+      segments.push({
+        type: "para",
+        value: `${prefix} ${label}`,
+        label,
+      });
+    }
+    lastIdx = m.index + m[0].length;
+  }
+
+  if (lastIdx < line.length) {
+    segments.push({ type: "text", value: line.slice(lastIdx) });
+  }
+  return segments;
+}
+
 /** Extract the first quoted text snippet (>= 10 chars) from a MoonBot line containing [Đoạn X]. */
 export function extractQuoteHint(line: string): string {
   if (!line) return "";

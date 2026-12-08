@@ -2,27 +2,22 @@
 
 import React from "react";
 import { MapPin } from "lucide-react";
-import { extractQuoteHint } from "@/lib/reading-paragraph-resolver";
-
-const PARA_TAG_REGEX = /(\*{0,2}\[(?:Đoạn|Paragraph)\s+([A-Z]|[1-9]\d?)\]\*{0,2})/gi;
+import { extractQuoteHint, tokenizeParagraphTags } from "@/lib/reading-paragraph-resolver";
 
 function renderFormattedLine(
   line: string,
   enableHighlight: boolean,
   onHighlight?: (p: string, quoteHint?: string) => void
 ) {
+  const canHighlight = Boolean(enableHighlight && onHighlight);
   const quoteHint = enableHighlight ? extractQuoteHint(line) : "";
-  const parts = line.split(PARA_TAG_REGEX);
+  const segments = tokenizeParagraphTags(line, canHighlight);
   const nodes: React.ReactNode[] = [];
-  for (let i = 0; i < parts.length; i++) {
-    const seg = parts[i];
-    if (!seg) continue;
-    const cleanTag = seg.replace(/^\*+|\*+$/g, "");
-    if (/^\[(?:Đoạn|Paragraph)\s+(?:[A-Z]|[1-9]\d?)\]$/i.test(cleanTag)) {
-      const label = parts[i + 1]?.toUpperCase() || "A";
-      i += 1;
+  segments.forEach((seg, i) => {
+    if (seg.type === "para" && seg.label) {
+      const label = seg.label;
       nodes.push(
-        enableHighlight && onHighlight ? (
+        canHighlight && onHighlight ? (
           <button
             key={`p-${i}`}
             type="button"
@@ -31,25 +26,25 @@ function renderFormattedLine(
             title={`Highlight đoạn ${label}`}
           >
             <MapPin className="w-3 h-3" />
-            {cleanTag.slice(1, -1)}
+            {seg.value}
           </button>
         ) : (
-          <span key={`p-${i}`} className="font-bold text-sky-700">{cleanTag}</span>
+          <span key={`p-${i}`} className="font-bold text-sky-700">[{seg.value}]</span>
         )
       );
     } else {
-      const boldSplit = seg.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+      const boldSplit = seg.value.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
       boldSplit.forEach((b, idx) => {
         if (b.startsWith("**") && b.endsWith("**")) {
           nodes.push(<strong key={`b-${i}-${idx}`} className="font-bold text-zinc-900">{b.slice(2, -2)}</strong>);
         } else if (b.startsWith("*") && b.endsWith("*") && b.length > 2) {
           nodes.push(<em key={`e-${i}-${idx}`} className="italic text-zinc-800">{b.slice(1, -1)}</em>);
-        } else {
+        } else if (b) {
           nodes.push(<React.Fragment key={`t-${i}-${idx}`}>{b}</React.Fragment>);
         }
       });
     }
-  }
+  });
   return nodes;
 }
 
