@@ -10,7 +10,10 @@ from services.writing.reference_corpus import ReferenceCorpusError
 from services.langfuse.prompt_manager import CompiledPrompt, resolve_agent_prompt_name
 from services.llm.prompt_builder import CriterionPrompts
 
-ESSAY = "The bar chart compares aid from six countries between 2008 and 2010. Overall, the USA gave the most."
+ESSAY = ("The bar chart compares aid from six countries between 2008 and 2010. Overall, the USA gave the most. "
+         "Britain came second, while Japan and Germany gave similar amounts throughout the period. "
+         "France gave slightly less than Germany, and Sweden gave the least of all six donors. "
+         "Every country except Japan increased its aid over the three years shown.")   # 58 words: above 20% of both minimums, so graded by the LLM
 
 
 @pytest.mark.parametrize("raw, expected", [
@@ -85,7 +88,7 @@ async def test_task1_routing(stubbed):
 
 @pytest.mark.asyncio
 async def test_task2_always_runs_the_reference_flow(stubbed, monkeypatch):
-    async def fake_reference(title, essay):
+    async def fake_reference(title, essay, guard=None):
         return {"pipeline": "reference"}
 
     monkeypatch.setattr(gp, "run_task2_reference_pipeline", fake_reference)
@@ -95,7 +98,7 @@ async def test_task2_always_runs_the_reference_flow(stubbed, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_missing_reference_corpus_propagates_without_fallback(stubbed, monkeypatch):
-    async def no_corpus(title, essay):
+    async def no_corpus(title, essay, guard=None):
         raise ReferenceCorpusError("corpus missing")
 
     monkeypatch.setattr(gp, "run_task2_reference_pipeline", no_corpus)

@@ -77,6 +77,8 @@ def stubs(monkeypatch):
     monkeypatch.setattr(pipeline, "preprocess", lambda essay: essay)
     # the stub answers are short; length ceilings have their own tests
     monkeypatch.setattr(ceilings, "measure_length", lambda spoken, words: LengthLimits(90.0, words, None, None))
+    # ...and too short for the LLM at all; the length-rule shortcut has its own tests
+    monkeypatch.setattr(pipeline, "measure_short_test", lambda words, questions: None)
     return calls
 
 
