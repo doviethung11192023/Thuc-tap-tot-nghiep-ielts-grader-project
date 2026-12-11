@@ -67,6 +67,7 @@ Ký hiệu: ⛔ bỏ qua là có lỗ hổng hoặc hỏng chức năng · ⚠�
 | ✅ **Không publish Redis**: `compose.prod.yml` không có `ports` nào, Redis có `requirepass` (`REDIS_PASSWORD` trong `compose.env`) | Ai vào được Redis là đọc/ghi hàng đợi chấm |
 | ✅ **Không chạy Phoenix** ở production | Trace chứa nội dung bài làm |
 | ⛔ AI engine không có `ports` | Giữ nguyên như compose hiện tại; chỉ Core và worker gọi tới |
+| ⛔ AI engine giữ `tmpfs: /tmp:exec` (không dùng `/tmp` trơn) | tmpfs của Docker mặc định `noexec`; phonemizer chép `libespeak-ng.so` vào `/tmp` rồi `dlopen` nên lỗi "failed to map segment", transformers báo nhầm thành "Unable to load vocabulary" và mọi bài Speaking chấm hỏng (sự cố 2026-12-09) |
 | ✅ Core API chỉ vào được qua Cloudflare Tunnel; VPS chỉ mở cổng 22 (khoá SSH, `deploy/bootstrap-vps.sh`) | TLS, WAF, rate limit ở Cloudflare; không lộ IP gốc |
 | ⚠️ Bật HSTS ở Cloudflare (SSL/TLS → Edge Certificates) cho `api.<domain>` | Core không tự đặt header bảo mật nào; JSON API chỉ cần HSTS + `nosniff`, đặt ở Cloudflare (Transform Rules) |
 

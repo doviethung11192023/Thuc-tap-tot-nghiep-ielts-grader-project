@@ -2,7 +2,8 @@
 Speaking grading: speech layers first, LLM last.
 
 FC, LR and GRA are judged by the LLM from evidence. P is decided in code from speech measures,
-and the LLM only explains it. All-silent tests stop before any LLM call (UC-10).
+and the LLM only explains it. All-silent tests stop before any LLM call (UC-10), and so do tests
+too short to grade, which get a band fixed in code (speaking_length_shortcut).
 Only speech content reaches the LLM, never names or account ids.
 """
 from __future__ import annotations
@@ -30,6 +31,7 @@ from services.speaking.speaking_coverage_cap import UnansweredQuestion
 from services.speaking.speaking_criterion_evidence import evaluate_criterion_with_evidence
 from services.speaking.speaking_response_feedback import build_response_feedback, labelled_transcript
 from services.speaking.speaking_feedback import PartAnswer, generate_overall, generate_part_feedback
+from services.speaking.speaking_length_shortcut import measure_short_test, short_test_result
 from settings.config import get_settings
 from utils.preprocessor import preprocess
 
@@ -138,8 +140,16 @@ async def run_speaking_pipeline(title: str, inputs: list[SpeakingAnswerInput],
         return {"no_speech": True, "responses": _response_rows(answers), "speech_seconds": round(speech_seconds, 1)}
 
     spoken = [a for a in answers if not a.silent]
-    transcript = labelled_transcript(spoken)
     metrics = combine_metrics(spoken)
+    plain_text = _text_without_fillers(spoken)
+    short = measure_short_test(len(plain_text.split()), len(answers) + len(unanswered))
+    if short is not None:
+        logger.info("Speaking graded by length rule: %d words / %d questions → band %.1f",
+                    short.word_count, short.question_count, short.band)
+        return short_test_result(short, _response_rows(answers), metrics, speech_seconds,
+                                 time.perf_counter() - started)
+
+    transcript = labelled_transcript(spoken)
     word_count = int(metrics.get("word_count", 0))
     comparison = combine_comparison(spoken)
     word_confidence = mean_word_confidence([a.transcript for a in spoken])
@@ -148,7 +158,6 @@ async def run_speaking_pipeline(title: str, inputs: list[SpeakingAnswerInput],
     weak_words = likely_mispronounced([word for a in spoken for word in a.word_results]) \
         if assessment.phoneme_usable else []
 
-    plain_text = _text_without_fillers(spoken)
     processed = await asyncio.to_thread(preprocess, EssayInput(title=title, essay=plain_text))
     lexical = await asyncio.to_thread(compute_lexical, processed)
     pronunciation_evidence = {**assessment.as_dict(), "words_possibly_mispronounced": weak_words}

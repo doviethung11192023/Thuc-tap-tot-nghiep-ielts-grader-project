@@ -134,8 +134,10 @@ services:
     cap_drop:
       - ALL
     # read_only chưa bật: spaCy có thể ghi vào ~/.cache. Bật sau khi thử trên image thật.
+    # /tmp cần exec: phonemizer chép libespeak-ng.so vào thư mục tạm rồi dlopen bản chép;
+    # tmpfs mặc định noexec làm dlopen lỗi "failed to map segment" -> nạp model âm vị hỏng -> chấm Speaking 500.
     tmpfs:
-      - /tmp
+      - /tmp:exec
     restart: unless-stopped
     logging: *default-logging
 
