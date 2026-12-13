@@ -116,7 +116,7 @@ def update_equipped_badge_id(user_id: str, badge_id: Optional[str]) -> Dict[str,
 
 
 def persist_streak_repair(user_id: str, gap_dates: List[str], now_utc: datetime) -> Dict[str, Any]:
-    """Lưu các ngày khoảng trống đã khôi phục & chốt mốc last_repaired_at (cooldown 30 ngày, BR-29)."""
+    """Lưu các ngày khoảng trống đã khôi phục & chốt mốc last_repaired_at (cooldown 30 ngày, BR-34)."""
     cur = get_gamification_state(user_id)
     merged = sorted(set(cur.get("repaired_dates") or []) | {str(d)[:10] for d in gap_dates})[-60:]
     return _upsert_state_fields(

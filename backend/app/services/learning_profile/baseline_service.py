@@ -1,4 +1,4 @@
-"""Verified Baseline Provenance, Auto-Lock on First BR-28 Valid Attempt & Placement Config."""
+"""Verified Baseline Provenance (BR-36), Auto-Lock on First BR-31 Valid Attempt & Placement Config."""
 from datetime import datetime, timezone
 import logging
 from typing import Any, Dict, List, Optional
@@ -120,7 +120,7 @@ def resolve_effective_baseline(
     current_bands: Dict[str, Any],
     quality_map: Optional[Dict[str, Dict[str, int]]] = None,
 ) -> Dict[str, Any]:
-    """Auto-lock first BR-28 valid attempt baseline for unmeasured users and enrich provenance flags."""
+    """Auto-lock first BR-31 valid attempt baseline for unmeasured users and enrich provenance flags (BR-36)."""
     cfg = get_placement_config_cached()
     out = dict(goal)
     source = str(out.get("baseline_source") or ("legacy_self_reported" if out.get("input_band") is not None else "unmeasured"))

@@ -1,10 +1,10 @@
-"""Shared Empirical Rasch 1PL Item Calibration from live answers telemetry (BR-28 guarded)."""
+"""Shared Empirical Rasch 1PL Item Calibration from live answers telemetry (BR-31 guarded)."""
 import math
 from typing import Any, Dict, List, Tuple
 
 from app.db.supabase import db
 
-MIN_BR28_ANSWERED = 5
+MIN_VALID_ANSWERED = 5
 
 
 def _fetch_chunked_answers(col: str, ids: List[str], select_cols: str, chunk_size: int = 80) -> List[Dict[str, Any]]:
@@ -28,7 +28,7 @@ def _fetch_chunked_answers(col: str, ids: List[str], select_cols: str, chunk_siz
 
 
 def _valid_attempt_ids_for_answers(all_rows: List[Dict[str, Any]]) -> set[str] | None:
-    """Return attempt_ids meeting BR-28 (>= 5 non-empty answers), or None for minimal mock fixtures without attempt_id."""
+    """Return attempt_ids meeting BR-31 (>= 5 non-empty answers), or None for minimal mock fixtures without attempt_id."""
     attempt_ids = list(dict.fromkeys(str(r["attempt_id"]) for r in all_rows if r.get("attempt_id")))
     if not attempt_ids:
         return None
@@ -42,14 +42,14 @@ def _valid_attempt_ids_for_answers(all_rows: List[Dict[str, Any]]) -> set[str] |
         ans = row.get("answer")
         if aid and ans is not None and str(ans).strip():
             filled_by_attempt[aid] = filled_by_attempt.get(aid, 0) + 1
-    return {aid for aid, cnt in filled_by_attempt.items() if cnt >= MIN_BR28_ANSWERED}
+    return {aid for aid, cnt in filled_by_attempt.items() if cnt >= MIN_VALID_ANSWERED}
 
 
 def compute_question_rasch_b(
     question_ids: List[str],
     min_responses: int = 3,
 ) -> Dict[str, Dict[str, Any]]:
-    """Estimate item difficulty b_q = ln((1 - p_tilde) / p_tilde) excluding blank BR-28-invalid attempts."""
+    """Estimate item difficulty b_q = ln((1 - p_tilde) / p_tilde) excluding blank BR-31-invalid attempts."""
     unique_ids = list(dict.fromkeys(str(qid) for qid in question_ids if qid))
     if not unique_ids:
         return {}

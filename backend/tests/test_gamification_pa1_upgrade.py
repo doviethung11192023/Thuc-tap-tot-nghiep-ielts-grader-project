@@ -1,4 +1,4 @@
-"""Unit & Pentest suite for PA1 Lean Hybrid Gamification Upgrade (BR-27..BR-32, FR-53..FR-60)."""
+"""Unit & Pentest suite for PA1 Lean Hybrid Gamification Upgrade (BR-31..BR-35, FR-53..FR-60)."""
 from datetime import date, datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
@@ -24,8 +24,8 @@ _CFG = {
 }
 
 
-def test_pa1_01_br28_blocks_blank_lr_short_writing_and_no_speech():
-    """PA1-01: BR-28 Anti-Streak-Creep blocks blank L/R (<5 answers), Writing <100 words, and Speaking no_speech."""
+def test_pa1_01_valid_study_blocks_blank_lr_short_writing_and_no_speech():
+    """PA1-01: BR-31 Anti-Streak-Creep blocks blank L/R (<5 answers), Writing <100 words, and Speaking no_speech."""
     blank_r = {"id": "a1", "skill": "reading", "status": "scored", "raw_score": 0, "band": 0.0, "submitted_at": "2026-11-23T08:00:00+07:00"}
     short_w = {"id": "a2", "skill": "writing", "status": "scored", "band": 4.0, "submitted_at": "2026-11-23T08:10:00+07:00"}
     silent_s = {"id": "a3", "skill": "speaking", "status": "no_speech", "submitted_at": "2026-11-23T08:20:00+07:00"}
@@ -47,8 +47,8 @@ def test_pa1_01_br28_blocks_blank_lr_short_writing_and_no_speech():
     assert st["current_streak"] == 0
 
 
-def test_pa1_02_br28_accepts_valid_lr_writing_and_speaking():
-    """PA1-02: BR-28 accepts L/R >= 5 answers, Writing >= 100 words, Speaking scored."""
+def test_pa1_02_valid_study_accepts_valid_lr_writing_and_speaking():
+    """PA1-02: BR-31 accepts L/R >= 5 answers, Writing >= 100 words, Speaking scored."""
     ok_r = {"id": "r1", "skill": "reading", "status": "scored", "submitted_at": "2026-11-23T08:00:00+07:00"}
     ok_w = {"id": "w1", "skill": "writing", "status": "waiting_expert", "submitted_at": "2026-11-22T09:00:00+07:00"}
     ok_s = {"id": "s1", "skill": "speaking", "status": "scored", "submitted_at": "2026-11-21T10:00:00+07:00"}
@@ -82,7 +82,7 @@ def test_pa1_03_heatmap_frozen_dates_exposed_without_inflation():
 
 
 def test_pa1_04_persistent_streak_repair_survives_next_day_and_enforces_30d_cooldown():
-    """PA1-04: BR-29 Streak Repair restores streak >= 5 permanently across future days and enforces 30d cooldown."""
+    """PA1-04: BR-34 Streak Repair restores streak >= 5 permanently across future days and enforces 30d cooldown."""
     # Studied 5 days Nov 16..20 (streak=5, <7 so 0 freezes earned), missed Nov 21, studied 2 valid units Nov 22
     studied = [date(2026, 11, d) for d in (16, 17, 18, 19, 20)]
     attempts = [
@@ -111,8 +111,8 @@ def test_pa1_04_persistent_streak_repair_survives_next_day_and_enforces_30d_cool
     assert after["can_repair"] is False
 
 
-def test_pa1_05_br30_mastery_anti_farming_blocks_same_test_within_24h():
-    """PA1-05: BR-30 rejects repeating the same test_id within 24h to farm Mastery >= 20 questions."""
+def test_pa1_05_mastery_anti_farming_blocks_same_test_within_24h():
+    """PA1-05: BR-35 rejects repeating the same test_id within 24h to farm Mastery >= 20 questions."""
     # 3 repeats of the SAME test_id within 2 hours (10 questions each = 30 raw, but only 10 valid!)
     same_day_attempts = [
         {"id": f"att-{i}", "test_id": "test-short-1", "skill": "reading", "status": "scored", "submitted_at": f"2026-11-23T0{i + 1}:00:00+00:00"}

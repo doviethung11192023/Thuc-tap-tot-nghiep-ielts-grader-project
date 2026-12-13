@@ -93,7 +93,7 @@ export function LearningProfileBanner({ userName, goals, weeklyPacing, equippedB
                 <div className="inline-flex flex-wrap items-center gap-2.5 bg-white/85 border border-sky-100 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-zinc-700 shadow-2xs">
                   <span className="text-[#932120] font-bold">Còn {weeklyPacing.days_remaining} ngày tới kỳ thi</span>
                   <span className="text-zinc-300">|</span>
-                  <span title="Số bài đạt chuẩn BR-28 đã hoàn thành từ Thứ Hai (GMT+7) so với chỉ tiêu tuần tính theo ngày thi.">
+                  <span title="Số bài hợp lệ đã hoàn thành từ Thứ Hai (GMT+7) so với chỉ tiêu tuần tính theo ngày thi.">
                     Nhịp tuần này: <strong>{weekDone}/{weekTarget} bài</strong>
                   </span>
                   <div className="w-16 h-1.5 bg-zinc-200 rounded-full overflow-hidden">
@@ -154,7 +154,7 @@ export function LearningProfileBanner({ userName, goals, weeklyPacing, equippedB
 
             <div className="bg-white rounded-2xl border border-zinc-200/90 p-3 sm:px-5 sm:py-3.5 shadow-2xs space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Trình độ IELTS (Chuẩn BR-12)</p>
+                <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Trình độ IELTS hiện tại</p>
                 {goals.confidence_label && (
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100">
                     <ShieldCheck className="w-3 h-3" /> {goals.confidence_label}

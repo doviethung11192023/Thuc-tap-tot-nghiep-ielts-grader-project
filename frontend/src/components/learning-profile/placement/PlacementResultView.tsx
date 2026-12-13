@@ -91,10 +91,10 @@ export function PlacementResultView({ result }: PlacementResultViewProps) {
             <div>
               <h3 className="text-sm font-black text-sky-950 flex items-center gap-1.5">
                 <Award className="w-4 h-4 text-sky-700" />
-                <span>Tùy chọn: Đo thêm Writing &amp; Speaking (Chấm AI chuẩn BR-28)</span>
+                <span>Tùy chọn: Đo thêm Writing &amp; Speaking (AI chấm)</span>
               </h3>
               <p className="text-xs text-sky-900/80 mt-0.5">
-                Hoàn thành thêm 1 bài Writing hoặc Speaking để hoàn thiện đủ 4 kỹ năng cho công thức Overall BR-02.
+                Hoàn thành thêm 1 bài Writing hoặc Speaking để hoàn thiện đủ 4 kỹ năng cho điểm Overall.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

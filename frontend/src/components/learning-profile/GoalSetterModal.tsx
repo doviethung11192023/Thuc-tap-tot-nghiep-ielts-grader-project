@@ -150,7 +150,7 @@ export function GoalSetterModal({ isOpen, onClose, currentGoals, onSave, saving 
 
           <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-bold text-zinc-700">Mục tiêu chi tiết 4 kỹ năng (BR-17):</p>
+              <p className="font-bold text-zinc-700">Mục tiêu chi tiết 4 kỹ năng:</p>
               <button
                 type="button"
                 onClick={() => setTargetOverall(computedOverall)}

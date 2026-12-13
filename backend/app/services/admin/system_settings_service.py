@@ -50,7 +50,7 @@ _DEFAULT_SETTINGS_INJECT: tuple[tuple[str, dict, str], ...] = (
     ("expert_completeness_rules", DEFAULT_EXPERT_COMPLETENESS_RULES, "Ngưỡng kiểm tra độ đầy đủ bài chấm Chuyên gia (Pillar 1)"),
     ("expert_rps_config", DEFAULT_EXPERT_RPS_CONFIG, "Trọng số & ngưỡng hạng Review Performance Score 30 ngày (Pillar 2)"),
     ("expert_penalty_config", DEFAULT_EXPERT_PENALTY_CONFIG, "Cấu hình phạt lũy tiến quá hạn SLA 48h (Pillar 3)"),
-    ("expert_cooldown_min_active_pool", {"value": 3}, "Ngưỡng tối thiểu số Chuyên gia active trước khi tự động Cooldown (BR-26)"),
+    ("expert_cooldown_min_active_pool", {"value": 3}, "Ngưỡng tối thiểu số Chuyên gia active trước khi tự động Cooldown (BR-37)"),
     ("learner_gamification_config", DEFAULT_LEARNER_GAMIFICATION_CONFIG, "Cấu hình Adaptive Streak, Streak Freeze & Huy hiệu 3 tầng Học viên"),
 )
 HIDDEN_SECRET_SETTINGS = {"ai_tutor_secrets"}

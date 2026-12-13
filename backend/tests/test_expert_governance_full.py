@@ -266,7 +266,7 @@ def test_b1_b5_progressive_penalties_pool_guard_reminders_and_waive(monkeypatch)
     assert fake.tables["expert_profiles"][0]["is_available"] is True
     assert any(a["action"] == "expert_penalty_waived" for a in fake.tables["audit_logs"])
 
-    # Small-team BR-26 guard blocks cooldown when active pool < 3
+    # Small-team BR-37 guard blocks cooldown when active pool < 3
     fake.tables["expert_profiles"].pop()  # pool now e2 + e3 = 2 < 3
     p3_guarded = penalty_circuit_breaker.record_expert_penalty("e_bad", "sla_expired", "asg4", now_vn=now)
     assert p3_guarded["severity"] == "throttle"
