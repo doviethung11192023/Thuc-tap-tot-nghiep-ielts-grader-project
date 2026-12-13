@@ -27,7 +27,7 @@ def _newest_first(attempts: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _is_quality_band_attempt(attempt: dict[str, Any]) -> bool:
-    """Chặn bài nộp trắng 0.0 / không đạt BR-31 đè lên năng lực thật (SPEC-005 + Anti-Blank)."""
+    """Chặn bài nộp trắng 0.0 / không đạt BR-38 đè lên năng lực thật (SPEC-005 + Anti-Blank)."""
     if attempt.get("status") != SCORED or attempt.get("band") is None:
         return False
     if float(attempt["band"]) <= 0:

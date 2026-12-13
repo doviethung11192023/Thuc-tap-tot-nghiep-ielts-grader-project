@@ -26,8 +26,11 @@ from services.llm.prompt_builder import MIN_WORDS
 CRITERIA = ("ta", "cc", "lr", "gra")
 _NAMES = {"ta": "TA", "cc": "CC", "lr": "LR", "gra": "GRA"}
 
-# ≤ this many words: nothing to grade, every criterion gets band 1.0.
+# ≤ this many words: nothing to grade, every criterion gets band 1.0 (IELTS rates ≤ 20 words at Band 1).
 _TOO_SHORT_WORDS = 20
+# Below this many tenths of the minimum (Task 1 < 30, Task 2 < 50 words): every criterion gets 2.0.
+# Both flat tiers are decided without the LLM (writing_length_shortcut); set 2026-12-09.
+_VERY_SHORT_TENTHS = 2
 # (word count below this many tenths of the minimum, TA ceiling, ceiling of CC/LR/GRA or None).
 # Integer tenths so 75/250 is exactly 0.3 and falls into the next tier, never rounding noise.
 _WORD_TIERS = ((3, 3.0, 3.5), (6, 4.0, 5.0), (8, 5.0, 5.5), (10, 5.5, None))
@@ -48,7 +51,7 @@ _SENTENCE_END = ".!?"
 class WritingCeiling:
     criterion: str          # ta | cc | lr | gra
     max_band: float
-    rule: str               # too_short | word_count | unfinished_sentence | single_paragraph | off_topic_* | ...
+    rule: str               # too_short | very_short | word_count | unfinished_sentence | single_paragraph | off_topic_* | ...
     note: str               # Vietnamese reason shown to the learner
     lowered: bool = False   # set by apply: the LLM band was above this ceiling
 
@@ -78,11 +81,25 @@ def _every(criteria: tuple[str, ...], band: float, rule: str, note: str) -> list
     return [WritingCeiling(c, band, rule, note) for c in criteria]
 
 
-def _length_ceilings(task: str, word_count: int) -> list[WritingCeiling]:
+def flat_length_ceilings(task: str, word_count: int) -> list[WritingCeiling]:
+    """The same band on every criterion when the essay is too short to grade; [] otherwise.
+    Non-empty means the result is known before any LLM call."""
     minimum = MIN_WORDS[task]
     if word_count <= _TOO_SHORT_WORDS:
         return _every(CRITERIA, 1.0, "too_short",
                       f"Bài chỉ có {word_count} từ, chưa đủ để chấm nên mọi tiêu chí là 1.0.")
+    if word_count * 10 < minimum * _VERY_SHORT_TENTHS:
+        return _every(CRITERIA, 2.0, "very_short",
+                      f"Bài chỉ có {word_count}/{minimum} từ, quá ngắn để thể hiện năng lực "
+                      f"nên mọi tiêu chí là 2.0.")
+    return []
+
+
+def _length_ceilings(task: str, word_count: int) -> list[WritingCeiling]:
+    minimum = MIN_WORDS[task]
+    flat = flat_length_ceilings(task, word_count)
+    if flat:
+        return flat
     for tenths, ta_max, others_max in _WORD_TIERS:
         if word_count * 10 < minimum * tenths:
             stem = f"Bài có {word_count}/{minimum} từ nên"

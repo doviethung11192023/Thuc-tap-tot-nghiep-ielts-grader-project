@@ -106,7 +106,7 @@ export async function getSystemStatistics() {
   return res.data.data;
 }
 
-// API: Bảng hội tụ thống kê học viên (Bulk Vectorized + BR-31) — Admin only
+// API: Bảng hội tụ thống kê học viên (Bulk Vectorized + BR-38) — Admin only
 export async function getAdminLearnersAnalytics(params?: {
   page?: number;
   limit?: number;

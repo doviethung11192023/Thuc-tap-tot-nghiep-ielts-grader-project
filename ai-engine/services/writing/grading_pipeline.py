@@ -1,7 +1,8 @@
 """
 Grading pipeline orchestration for IELTS Writing Task 1 and Task 2.
 
-Task 2 always runs the reference flow (task2_reference_pipeline): one grading call with
+An essay too short to grade (writing_length_shortcut) returns a code-fixed band before any
+LLM call. Task 2 always runs the reference flow (task2_reference_pipeline): one grading call with
 band-ladder references. A missing reference corpus raises ReferenceCorpusError (the route
 answers 503); there is no fallback flow.
 
@@ -34,6 +35,7 @@ from services.writing.task2_reference_pipeline import run_task2_reference_pipeli
 from services.writing.task1_type_knowledge import get_task1_type
 from services.writing.writing_band_ceilings import cap_graded_essay
 from services.writing.writing_input_guards import analyze_writing_input, apply_writing_caps
+from services.writing.writing_length_shortcut import short_essay_result
 from handlers.lexical_stats import compute as compute_lexical
 from utils.preprocessor import count_words, preprocess
 
@@ -65,10 +67,15 @@ async def run_grading_pipeline(
     """`answer_key` (Task 1, Admin-approved) replaces the vision pass and enables the key-point check.
     Task 2 raises ReferenceCorpusError when the reference corpus is unavailable."""
     task = normalize_task(task_type)
-    if task == "task2":
-        return await run_task2_reference_pipeline(title, essay)
-
     guard = analyze_writing_input(title, essay, count_words)
+    # Too short to grade: the band is fixed in code, no LLM call (≤ 20 words → 1.0, < 20% → 2.0).
+    shortcut = short_essay_result(task, essay, guard)
+    if shortcut is not None:
+        logger.info("Writing %s graded by length rule: %d words → band %.1f",
+                    task, guard.effective_word_count, shortcut["scores"]["overall_band"])
+        return shortcut
+    if task == "task2":
+        return await run_task2_reference_pipeline(title, essay, guard=guard)
 
     started = time.perf_counter()
     logger.info("Grading pipeline started — %s | essay: %d chars", task, len(essay))

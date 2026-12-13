@@ -27,6 +27,7 @@ def outputs(ta=8.0, cc=8.0, lr=8.0, gra=8.0, flags=None):
 
 
 ALL_ONE = {"ta": 1.0, "cc": 1.0, "lr": 1.0, "gra": 1.0}
+ALL_TWO = {"ta": 2.0, "cc": 2.0, "lr": 2.0, "gra": 2.0}
 TIER1 = {"ta": 3.0, "cc": 3.5, "lr": 3.5, "gra": 3.5}
 TIER2 = {"ta": 4.0, "cc": 5.0, "lr": 5.0, "gra": 5.0}
 TIER3 = {"ta": 5.0, "cc": 5.5, "lr": 5.5, "gra": 5.5}
@@ -34,15 +35,17 @@ TIER4 = {"ta": 5.5}
 
 
 @pytest.mark.parametrize("task, words, expected", [
-    ("task2", 0, ALL_ONE), ("task2", 20, ALL_ONE), ("task2", 21, TIER1), ("task2", 74, TIER1),
+    ("task2", 0, ALL_ONE), ("task2", 20, ALL_ONE), ("task2", 21, ALL_TWO), ("task2", 49, ALL_TWO),
+    ("task2", 50, TIER1), ("task2", 74, TIER1),
     ("task2", 75, TIER2), ("task2", 149, TIER2), ("task2", 150, TIER3), ("task2", 199, TIER3),
     ("task2", 200, TIER4), ("task2", 249, TIER4), ("task2", 250, {}), ("task2", 400, {}),
-    ("task1", 20, ALL_ONE), ("task1", 21, TIER1), ("task1", 44, TIER1), ("task1", 45, TIER2),
+    ("task1", 20, ALL_ONE), ("task1", 21, ALL_TWO), ("task1", 29, ALL_TWO),
+    ("task1", 30, TIER1), ("task1", 44, TIER1), ("task1", 45, TIER2),
     ("task1", 89, TIER2), ("task1", 90, TIER3), ("task1", 119, TIER3), ("task1", 120, TIER4),
     ("task1", 149, TIER4), ("task1", 150, {}),
 ])
 def test_word_count_tiers_at_every_boundary(task, words, expected):
-    """Exactly 0.3 / 0.6 / 0.8 / 1.0 of the minimum falls into the next, looser tier."""
+    """Exactly 0.2 / 0.3 / 0.6 / 0.8 / 1.0 of the minimum falls into the next, looser tier."""
     assert length_only(task, words) == expected
 
 

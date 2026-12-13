@@ -1,4 +1,4 @@
-"""Adaptive Streak, Freeze, Persistent Streak Repair 48h & Weekly Plan theo GMT+7 (BR-31, BR-33, BR-34)."""
+"""Adaptive Streak, Freeze, Persistent Streak Repair 48h & Weekly Plan theo GMT+7 (BR-33, BR-34, BR-38)."""
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -76,7 +76,7 @@ def compute_adaptive_streak(
     quality_map: dict[str, dict[str, int]] | None = None,
     now_vn_dt: datetime | None = None,
 ) -> dict[str, Any]:
-    """Tính chuỗi học chuẩn BR-31, BR-33, BR-34: Valid Study Day, Freeze (xuất frozen_dates), Repair 48h bền vững & Kế hoạch tuần."""
+    """Tính chuỗi học chuẩn BR-33, BR-34, BR-38: Valid Study Day, Freeze (xuất frozen_dates), Repair 48h bền vững & Kế hoạch tuần."""
     conf = cfg or get_gamification_config()
     st = state or {}
     now_vn = now_vn_dt or datetime.now(TZ_VN)
@@ -121,7 +121,7 @@ def compute_adaptive_streak(
         if _attempt_meets_grace_rule(att):
             grace_dates.add(ds)
 
-    # BR-31: Ngày có bài nộp bắt buộc đạt >= 1 bài hợp lệ (chặn nộp trắng dù có phút); ngày chỉ có daily_minutes phải >= target_min
+    # BR-38: Ngày có bài nộp bắt buộc đạt >= 1 bài hợp lệ (chặn nộp trắng dù có phút); ngày chỉ có daily_minutes phải >= target_min
     active_dates = {
         ds for ds in (set(daily_minutes.keys()) | set(daily_valid_units.keys()))
         if daily_valid_units.get(ds, 0) >= 1 or (ds not in attempt_dates_seen and daily_minutes.get(ds, 0) >= target_min)

@@ -1,4 +1,4 @@
-"""Bảng Hội Tụ Thống Kê Học Viên cho Admin (Bulk Vectorization + BR-31 + RAM Cache)."""
+"""Bảng Hội Tụ Thống Kê Học Viên cho Admin (Bulk Vectorization + BR-38 + RAM Cache)."""
 import threading
 from datetime import datetime, timedelta, timezone
 from time import perf_counter
@@ -136,7 +136,7 @@ def _summarize_one_learner(
 
 
 def list_learners_analytics(page: int = 1, limit: int = 10, search: Optional[str] = None) -> Dict[str, Any]:
-    """Lấy danh sách + thống kê tổng hợp mọi học viên đồng bộ BR-31 với White-Box & Student."""
+    """Lấy danh sách + thống kê tổng hợp mọi học viên đồng bộ BR-38 với White-Box & Student."""
     t0 = perf_counter()
     cache_key = f"admin_learners_analytics_v4:{page}:{limit}:{(search or '').strip().lower()}"
     cached = get_from_cache(cache_key)

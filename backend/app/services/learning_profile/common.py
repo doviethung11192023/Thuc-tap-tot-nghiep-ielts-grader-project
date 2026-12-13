@@ -172,7 +172,7 @@ def compute_daily_active_minutes(
     attempts: List[Dict[str, Any]],
     quality_map: Optional[Dict[str, Dict[str, int]]] = None,
 ) -> Dict[str, int]:
-    """Tính thời lượng luyện đề thực tế theo ngày GMT+7; nếu truyền quality_map sẽ loại bài trượt BR-31."""
+    """Tính thời lượng luyện đề thực tế theo ngày GMT+7; nếu truyền quality_map sẽ loại bài trượt BR-38."""
     valid_fn = None
     if quality_map is not None:
         from .valid_study_day import is_valid_study_attempt

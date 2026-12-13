@@ -11,7 +11,7 @@ def compute_question_type_accuracy(
 ) -> Dict[str, Any]:
     """
     Tính độ chính xác theo dạng bài (Question Types) và 4 highlight sư phạm.
-    Cải tiến: lọc bài đạt chuẩn BR-31 khi có quality_map & đo 'most_improved' theo delta nửa mới/cũ.
+    Cải tiến: lọc bài đạt chuẩn BR-38 khi có quality_map & đo 'most_improved' theo delta nửa mới/cũ.
     """
     if quality_map is not None:
         scored_attempts = [

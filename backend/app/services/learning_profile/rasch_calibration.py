@@ -1,4 +1,4 @@
-"""Shared Empirical Rasch 1PL Item Calibration from live answers telemetry (BR-31 guarded)."""
+"""Shared Empirical Rasch 1PL Item Calibration from live answers telemetry (BR-38 guarded)."""
 import math
 from typing import Any, Dict, List, Tuple
 
@@ -28,7 +28,7 @@ def _fetch_chunked_answers(col: str, ids: List[str], select_cols: str, chunk_siz
 
 
 def _valid_attempt_ids_for_answers(all_rows: List[Dict[str, Any]]) -> set[str] | None:
-    """Return attempt_ids meeting BR-31 (>= 5 non-empty answers), or None for minimal mock fixtures without attempt_id."""
+    """Return attempt_ids meeting BR-38 (>= 5 non-empty answers), or None for minimal mock fixtures without attempt_id."""
     attempt_ids = list(dict.fromkeys(str(r["attempt_id"]) for r in all_rows if r.get("attempt_id")))
     if not attempt_ids:
         return None
@@ -49,7 +49,7 @@ def compute_question_rasch_b(
     question_ids: List[str],
     min_responses: int = 3,
 ) -> Dict[str, Dict[str, Any]]:
-    """Estimate item difficulty b_q = ln((1 - p_tilde) / p_tilde) excluding blank BR-31-invalid attempts."""
+    """Estimate item difficulty b_q = ln((1 - p_tilde) / p_tilde) excluding blank BR-38-invalid attempts."""
     unique_ids = list(dict.fromkeys(str(qid) for qid in question_ids if qid))
     if not unique_ids:
         return {}

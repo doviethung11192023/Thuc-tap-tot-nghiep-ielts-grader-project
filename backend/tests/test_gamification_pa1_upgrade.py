@@ -1,4 +1,4 @@
-"""Unit & Pentest suite for PA1 Lean Hybrid Gamification Upgrade (BR-31..BR-35, FR-53..FR-60)."""
+"""Unit & Pentest suite for PA1 Lean Hybrid Gamification Upgrade (BR-32..BR-35, BR-38, FR-53..FR-60)."""
 from datetime import date, datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
@@ -25,7 +25,7 @@ _CFG = {
 
 
 def test_pa1_01_valid_study_blocks_blank_lr_short_writing_and_no_speech():
-    """PA1-01: BR-31 Anti-Streak-Creep blocks blank L/R (<5 answers), Writing <100 words, and Speaking no_speech."""
+    """PA1-01: BR-38 Anti-Streak-Creep blocks blank L/R (<5 answers), Writing <100 words, and Speaking no_speech."""
     blank_r = {"id": "a1", "skill": "reading", "status": "scored", "raw_score": 0, "band": 0.0, "submitted_at": "2026-11-23T08:00:00+07:00"}
     short_w = {"id": "a2", "skill": "writing", "status": "scored", "band": 4.0, "submitted_at": "2026-11-23T08:10:00+07:00"}
     silent_s = {"id": "a3", "skill": "speaking", "status": "no_speech", "submitted_at": "2026-11-23T08:20:00+07:00"}
@@ -48,7 +48,7 @@ def test_pa1_01_valid_study_blocks_blank_lr_short_writing_and_no_speech():
 
 
 def test_pa1_02_valid_study_accepts_valid_lr_writing_and_speaking():
-    """PA1-02: BR-31 accepts L/R >= 5 answers, Writing >= 100 words, Speaking scored."""
+    """PA1-02: BR-38 accepts L/R >= 5 answers, Writing >= 100 words, Speaking scored."""
     ok_r = {"id": "r1", "skill": "reading", "status": "scored", "submitted_at": "2026-11-23T08:00:00+07:00"}
     ok_w = {"id": "w1", "skill": "writing", "status": "waiting_expert", "submitted_at": "2026-11-22T09:00:00+07:00"}
     ok_s = {"id": "s1", "skill": "speaking", "status": "scored", "submitted_at": "2026-11-21T10:00:00+07:00"}
