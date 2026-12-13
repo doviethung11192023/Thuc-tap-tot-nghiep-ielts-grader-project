@@ -14,12 +14,14 @@ như test thường và báo đúng file vi phạm.
    comment chứa chữ "print(" không bị tính nhầm.
 """
 import ast
+import re
 from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parents[1] / "app"
 API_DIR = APP_DIR / "api"
 ENDPOINTS_DIR = API_DIR / "endpoints"
 SERVICES_DIR = APP_DIR / "services"
+SOURCE_OF_TRUTH = APP_DIR.parents[1] / "docs" / "source-of-truth.md"
 
 
 def _py_files(directory: Path):
@@ -67,3 +69,15 @@ def test_no_print_calls_in_app():
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print":
                 violations.append(f"{_rel(path)}:{node.lineno}")
     assert not violations, "Dùng logger thay cho print: " + ", ".join(violations)
+
+
+def test_business_rule_codes_exist_in_source_of_truth():
+    text = SOURCE_OF_TRUTH.read_text(encoding="utf-8")
+    defined = set(re.findall(r"^\| (BR-\d{2}) \|", text, re.M))
+    unknown = {
+        f"{_rel(p)}: {code}"
+        for p in _py_files(APP_DIR)
+        for code in re.findall(r"BR-\d{2}", p.read_text(encoding="utf-8"))
+        if code not in defined
+    }
+    assert not unknown, "Mã luật chưa có trong docs/source-of-truth.md:\n" + "\n".join(sorted(unknown))

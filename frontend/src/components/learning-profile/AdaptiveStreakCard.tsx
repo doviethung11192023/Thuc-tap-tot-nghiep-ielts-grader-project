@@ -113,6 +113,11 @@ export function AdaptiveStreakCard({
                   </>
                 )}
               </p>
+              {(streak.grace_recovery?.bonus_days ?? 0) > 0 && !streak.grace_recovery?.recovered_today && (
+                <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">
+                  Gồm {streak.grace_recovery?.bonus_days} ngày thưởng phục hồi
+                </p>
+              )}
             </div>
           </div>
 

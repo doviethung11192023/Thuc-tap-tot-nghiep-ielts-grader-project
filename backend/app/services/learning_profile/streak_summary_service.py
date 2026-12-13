@@ -1,4 +1,4 @@
-"""Dịch vụ siêu nhẹ cho Header Streak Pill (< 30ms cached) và luồng xác nhận Streak Repair 48h (BR-29)."""
+"""Dịch vụ siêu nhẹ cho Header Streak Pill (< 30ms cached) và luồng xác nhận Streak Repair 48h (BR-34)."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -80,7 +80,7 @@ def get_streak_summary(user_id: str) -> Dict[str, Any]:
 
 
 def claim_streak_repair(user_id: str) -> Dict[str, Any]:
-    """Xác thực cửa sổ 48h, chu kỳ 30 ngày & nhiệm vụ 2x rồi lưu vết khôi phục chuỗi bền vững (UC-47, BR-29)."""
+    """Xác thực cửa sổ 48h, chu kỳ 30 ngày & nhiệm vụ 2x rồi lưu vết khôi phục chuỗi bền vững (UC-47, BR-34)."""
     attempts = get_user_attempts(user_id)
     goal = get_learner_goal(user_id)
     state = get_gamification_state(user_id)

@@ -54,13 +54,13 @@ def _build_br12_proof(
             formula = f"({' + '.join(f'{v:.1f}' for v in vals)}) / {len(vals)} = {sum(vals)/len(vals):.2f} → {d['current_band']:.1f}"
         elif scored:
             used = scored[: cfg["practice_window"]]
-            rule = f"Nhánh 2 (Luyện tập): Trung bình {len(used)}/{cfg['practice_window']} bài Practice hợp lệ BR-28"
+            rule = f"Nhánh 2 (Luyện tập): Trung bình {len(used)}/{cfg['practice_window']} bài Practice hợp lệ"
             vals = [float(a["band"]) for a in used]
             formula = f"({' + '.join(f'{v:.1f}' for v in vals)}) / {len(vals)} = {sum(vals)/len(vals):.2f} → {d['current_band']:.1f}"
         else:
             used = []
             raw_inp = goal.get("input_band")
-            rule = "Nhánh 3 (Chẩn đoán): Chưa có bài hợp lệ BR-28 → Neo theo Baseline cho Roadmap"
+            rule = "Nhánh 3 (Chẩn đoán): Chưa có bài hợp lệ → Neo theo Baseline cho Roadmap"
             formula = f"Neo Baseline = {float(raw_inp):.1f}" if raw_inp is not None else "Chưa đo (mặc định 4.0)"
 
         used_ids = {a["id"] for a in used}
@@ -76,7 +76,7 @@ def _build_br12_proof(
                     else (
                         "Nộp trắng / Band 0.0"
                         if (a.get("band") == 0 or a.get("status") != "scored")
-                        else ("Không đạt BR-28 (< 5 câu / < 100 từ)" if not is_valid_study_attempt(a, quality_map) else "Ngoài cửa sổ gần nhất")
+                        else ("Không đạt chuẩn bài hợp lệ (< 5 câu / < 100 từ)" if not is_valid_study_attempt(a, quality_map) else "Ngoài cửa sổ gần nhất")
                     )
                 ),
             }

@@ -1,4 +1,4 @@
-"""Progressive Penalty Circuit Breaker + BR-26 Pool Guard + Admin Waive (Pillar 3)."""
+"""Progressive Penalty Circuit Breaker + BR-37 Pool Guard + Admin Waive (Pillar 3)."""
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -92,7 +92,7 @@ def record_expert_penalty(
         if _active_pool_excluding(expert_id, now_dt) < min_pool:
             severity = "throttle"
             cd_until = None
-            note = f"{note or ''} [BR-26: Giữ nguyên pool < {min_pool} chuyên gia hoạt động]".strip()
+            note = f"{note or ''} [BR-37: Giữ nguyên pool < {min_pool} chuyên gia hoạt động]".strip()
         else:
             days = int(cfg.get("strike2_cooldown_days", 7)) if strike_num == 3 else int(cfg.get("strike3_cooldown_days", 14))
             severity = "cooldown" if strike_num == 3 else "suspended"
@@ -129,7 +129,7 @@ def record_expert_penalty(
             metadata={"penalty_id": pen_id, "strike": strike_num},
         )
         if strike_num >= 3:
-            _notify_admins("Cảnh báo pool Chuyên gia chạm ngưỡng BR-26", f"Chuyên gia ({expert_id[:8]}) đạt {strike_num} lỗi SLA nhưng được giữ mở vì pool còn < {get_cooldown_min_active_pool()} người.", expert_id, {"strike": strike_num, "pool_guard": True})
+            _notify_admins("Cảnh báo pool Chuyên gia chạm ngưỡng BR-37", f"Chuyên gia ({expert_id[:8]}) đạt {strike_num} lỗi SLA nhưng được giữ mở vì pool còn < {get_cooldown_min_active_pool()} người.", expert_id, {"strike": strike_num, "pool_guard": True})
     else:
         db().table("expert_profiles").update({
             "is_available": False, "tier": "probation", "max_active_reviews": 2,

@@ -83,7 +83,7 @@ def get_penalty_config() -> dict[str, Any]:
 
 
 def get_cooldown_min_active_pool() -> int:
-    """Ngưỡng pool active tối thiểu trước khi tự động tạm ngưng Expert (BR-26)."""
+    """Ngưỡng pool active tối thiểu trước khi tự động tạm ngưng Expert (BR-37)."""
     try:
         rows = (
             db()

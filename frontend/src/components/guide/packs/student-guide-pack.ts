@@ -24,7 +24,7 @@ export const STUDENT_MILESTONES: GuideMilestoneDef[] = [
     id: "ms-first-practice",
     stepNumber: 3,
     title: "Hoàn thành bài luyện hoặc Micro-Skill đầu tiên",
-    description: "Bắt đầu chuỗi Streak, tích XP và thử MoonBot Gia sư Anti-Spoiler.",
+    description: "Bắt đầu chuỗi Streak ngày học, mở khóa huy hiệu và thử MoonBot Gia sư Anti-Spoiler.",
     targetId: "tp-direct-tests",
     tourId: "tour-test-practice",
     route: "/test-practice?tab=explore",
@@ -59,8 +59,8 @@ export const STUDENT_TOURS: GuideTourDef[] = [
       {
         id: "tlp-2",
         targetId: "lp-streak",
-        title: "Chuỗi Streak & XP mỗi ngày",
-        body: "Hoàn thành ít nhất 1 bài luyện tập để giữ lửa Streak và tích XP mở khóa huy hiệu.",
+        title: "Chuỗi Streak & Huy hiệu mỗi ngày",
+        body: "Hoàn thành ít nhất 1 bài luyện tập đạt chuẩn để giữ lửa Streak và mở khóa huy hiệu.",
       },
       {
         id: "tlp-3",

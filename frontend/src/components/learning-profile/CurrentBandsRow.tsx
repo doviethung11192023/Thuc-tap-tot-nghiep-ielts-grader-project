@@ -29,15 +29,15 @@ export function CurrentBandsRow({ bands, exam, onOpenGoalModal }: CurrentBandsRo
           <div className="flex items-center gap-1.5">
             <h3 className="text-sm font-black text-zinc-900">Band hiện tại theo kỹ năng</h3>
             <span
-              title="Tính theo chuẩn BR-12: ưu tiên 3 bài Thi thử (Mock) gần nhất, hoặc 5 bài Luyện tập đạt chuẩn gần nhất (khác với điểm trung bình toàn bộ lịch sử)."
-              aria-label="Giải thích công thức Band hiện tại BR-12"
+              title="Ưu tiên 3 bài Thi thử (Mock) gần nhất, hoặc 5 bài Luyện tập đạt chuẩn gần nhất (khác với điểm trung bình toàn bộ lịch sử)."
+              aria-label="Giải thích công thức Band hiện tại"
               className="text-zinc-400 hover:text-zinc-700 cursor-help inline-flex items-center"
             >
               <Info className="w-3.5 h-3.5" />
             </span>
           </div>
           <p className="text-[11px] text-zinc-500 mt-0.5">
-            Ước lượng theo BR-12 (3 bài Thi thử hoặc 5 bài Luyện tập gần nhất, khác trung bình toàn bộ lịch sử)
+            Ước lượng từ 3 bài Thi thử hoặc 5 bài Luyện tập gần nhất (khác trung bình toàn bộ lịch sử)
           </p>
         </div>
         <div className="flex items-center gap-3 text-xs font-semibold">

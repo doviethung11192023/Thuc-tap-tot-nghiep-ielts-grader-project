@@ -210,7 +210,7 @@ def select_smart_practice_trio(
         elif item["is_redemption"]:
             reason = f"Phục thù lỗi sai cũ (> {exclude_days} ngày trước) để kiểm chứng tiến bộ"
         elif is_diagnostic:
-            reason = f"Bài {priority_skill.capitalize()} phù hợp để chốt thêm dữ liệu trình độ chuẩn BR-12"
+            reason = f"Bài {priority_skill.capitalize()} phù hợp để chốt thêm dữ liệu trình độ"
         else:
             reason = f"Phù hợp giai đoạn ôn tập ({str(t.get('difficulty') or 'medium').upper()})"
         out.append(

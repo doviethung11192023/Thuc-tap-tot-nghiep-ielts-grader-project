@@ -4,7 +4,7 @@ export const STUDENT_CONCEPT_CARDS: GuideConceptCard[] = [
   {
     id: "card-band-formula",
     title: "Công thức tính Band Overall & Làm tròn 0.25",
-    badge: "BR-01",
+    badge: "HD-01",
     category: "Đánh giá năng lực",
     summary:
       "Overall IELTS được tính từ trung bình cộng 4 kỹ năng đã có điểm, rồi làm tròn đến nấc 0.5 gần nhất theo quy chuẩn IELTS quốc tế.",
@@ -19,7 +19,7 @@ export const STUDENT_CONCEPT_CARDS: GuideConceptCard[] = [
   {
     id: "card-placement-test",
     title: "Bài test đầu vào (Placement) xác định trình độ",
-    badge: "BR-02",
+    badge: "HD-02",
     category: "Khởi đầu",
     summary:
       "Bài kiểm tra nhanh Listening & Reading giúp hệ thống đo Band hiện tại trước khi đề xuất lộ trình cá nhân hóa.",
@@ -33,7 +33,7 @@ export const STUDENT_CONCEPT_CARDS: GuideConceptCard[] = [
   {
     id: "card-goal-engine",
     title: "Mục tiêu Band (Goal) & Thuật toán Next-Step",
-    badge: "BR-03",
+    badge: "HD-03",
     category: "Lộ trình",
     summary:
       "Khi bạn đặt Band mục tiêu và ngày thi dự kiến, hệ thống tính khoảng cách (Band Gap) để ưu tiên đúng kỹ năng yếu nhất.",
@@ -46,21 +46,21 @@ export const STUDENT_CONCEPT_CARDS: GuideConceptCard[] = [
   },
   {
     id: "card-streak-xp",
-    title: "Chuỗi ngày học (Streak) & Điểm kinh nghiệm XP",
-    badge: "BR-04",
+    title: "Chuỗi ngày học (Streak) & Thẻ đóng băng",
+    badge: "HD-04",
     category: "Động lực",
     summary:
-      "Mỗi ngày hoàn thành tối thiểu 1 bài luyện hoặc micro-drill sẽ cộng XP và giữ vững chuỗi Streak liên tục.",
+      "Mỗi ngày hoàn thành tối thiểu 1 bài hợp lệ sẽ duy trì chuỗi Streak liên tục và tích lũy cột mốc mở khóa huy hiệu.",
     sopSteps: [
-      "Hoàn thành 1 bài luyện tập hoặc bài tập theo dạng mỗi ngày để không bị mất Streak.",
-      "XP tích lũy giúp nâng cấp danh hiệu và mở khóa các cột mốc huy hiệu mới.",
+      "Hoàn thành 1 bài luyện tập đạt chuẩn (Reading/Listening ≥ 5 câu, Writing ≥ 100 từ hoặc Speaking hoàn tất) mỗi ngày để giữ Streak.",
+      "Duy trì chuỗi 7 hoặc 14 ngày để nhận thẻ đóng băng (Freeze) tự động bảo vệ khi lỡ nghỉ một ngày.",
     ],
     targetId: "lp-streak",
   },
   {
     id: "card-badges",
     title: "Huy hiệu thành tích & Cách gắn lên hồ sơ",
-    badge: "BR-05",
+    badge: "HD-05",
     category: "Động lực",
     summary:
       "Huy hiệu được trao tự động khi bạn đạt cột mốc về Streak, Band score hoặc số lượng bài hoàn thành.",
@@ -73,7 +73,7 @@ export const STUDENT_CONCEPT_CARDS: GuideConceptCard[] = [
   {
     id: "card-practice-vs-mock",
     title: "Luyện tập (Practice) vs Thi thử (Mock Exam)",
-    badge: "BR-06",
+    badge: "HD-06",
     category: "Làm bài",
     summary:
       "Practice cho phép mở MoonBot Gia sư gợi ý từng bước; Mock Exam mô phỏng phòng thi thật với đồng hồ nghiêm ngặt và khóa AI.",
@@ -87,7 +87,7 @@ export const STUDENT_CONCEPT_CARDS: GuideConceptCard[] = [
   {
     id: "card-micro-drill",
     title: "Luyện chuyên sâu theo Dạng câu hỏi (Micro-Skill)",
-    badge: "BR-07",
+    badge: "HD-07",
     category: "Làm bài",
     summary:
       "Kho bài tập chia nhỏ theo từng dạng như True/False/Not Given, Matching Headings, Map Labelling để sửa dứt điểm điểm yếu.",
@@ -101,7 +101,7 @@ export const STUDENT_CONCEPT_CARDS: GuideConceptCard[] = [
   {
     id: "card-ai-tutor-room",
     title: "MoonBot Gia sư AI (Anti-Spoiler 3 tầng)",
-    badge: "BR-08",
+    badge: "HD-08",
     category: "Trợ lý phòng luyện",
     summary:
       "Trong phòng Reading/Listening chế độ Practice, MoonBot chuyển sang chế độ Gia sư AI: chỉ gợi ý manh mối trước, không lộ đáp án thô.",
@@ -114,7 +114,7 @@ export const STUDENT_CONCEPT_CARDS: GuideConceptCard[] = [
   {
     id: "card-writing-ai",
     title: "Phòng luyện Writing AI & Xin Chuyên gia chấm lại",
-    badge: "BR-09",
+    badge: "HD-09",
     category: "Writing & Speaking",
     summary:
       "Bài viết được chấm chi tiết theo 4 tiêu chí IELTS (TR, CC, LR, GRA) kèm gợi ý nâng cấp câu và tùy chọn gửi Chuyên gia duyệt lại.",
@@ -128,7 +128,7 @@ export const STUDENT_CONCEPT_CARDS: GuideConceptCard[] = [
   {
     id: "card-review-sop",
     title: "Quy trình 4 bước xem lại bài chấm (Active Review)",
-    badge: "BR-10",
+    badge: "HD-10",
     category: "Xem lại bài",
     summary:
       "Xem lại bài sai có hệ thống giúp tăng Band nhanh hơn làm thật nhiều đề mới mà không rút kinh nghiệm.",

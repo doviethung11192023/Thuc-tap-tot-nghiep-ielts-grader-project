@@ -120,6 +120,9 @@ Expert **nhận sẵn** đề, bài làm, điểm và nhận xét của AI, rồ
 | FR-42 | Expert | (Should) Sửa band lệch AI từ 1 band trở lên thì Expert ghi lý do ngắn; lý do chỉ Expert và Admin thấy |
 | FR-43 | Admin | Đặt, sửa, xoá kỳ nghỉ lễ của Expert: trong kỳ nghỉ hệ thống ngừng nhận yêu cầu Expert, ngừng giao bài và lùi hạn của bài đang giao (BR-22) |
 | FR-44 | Admin | Theo dõi token và chi phí AI theo ngày, tháng, model, kỹ năng; ngân sách tháng do Admin đặt, đạt 80% và 100% thì hiện badge cảnh báo. Chỉ cảnh báo, không chặn chấm (chốt 2026-11-11) |
+| FR-57 | Dashboard | Đặt mục tiêu số buổi học mỗi tuần (3/5/7 buổi) và bật/tắt nhắc giữ chuỗi |
+| FR-58 | Dashboard | Huy hiệu 3 tầng (Đồng, Bạc, Vàng) theo 3 trụ cột (Chuỗi ngày, Thành thạo, Bứt phá) và ghim huy hiệu cạnh tên |
+| FR-60 | Dashboard | Nhắc giữ chuỗi thông minh lúc 20:00 giờ Việt Nam và thông báo khi dùng thẻ đóng băng |
 
 ## 3. Yêu cầu phi chức năng (NFR)
 
@@ -172,10 +175,17 @@ Expert **nhận sẵn** đề, bài làm, điểm và nhận xét của AI, rồ
 | BR-29 | **Speaking FC có trần theo âm thanh, không theo transcript.** Whisper bỏ filler và làm trơn lời vấp, nên áp khi nói ≥1 phút và ≥50 từ: tỉ lệ ngắt nghỉ ≥0,40 hoặc cụm nói liền <5 âm tiết → FC ≤4.0; ≥0,25 hoặc <8 → ≤5.0; ≥0,18 hoặc <10 → ≤6.0. Mật độ ngập ngừng trên transcript ((filler + lặp + tự sửa)/100 từ) >15/8/5 → 4.0/5.0/6.0, chỉ được làm trần chặt hơn. Lưu `output.fluency`. Ngưỡng tạm, chốt 2026-11-30 từ số đo bài thật (bài trôi chảy: ngắt 0,08–0,12, cụm 11–22) |
 | BR-30 | **Speaking LR/GRA có trần khi transcript không đáng tin.** Whisper đoán và sửa từ khi phát âm không rõ hoặc sai ngữ pháp; độ tin cậy từ trung bình <0,80 → LR, GRA ≤5.0; <0,85 → ≤6.0 (áp khi ≥30 từ). Lưu `output.transcript_trust`. Ngưỡng tạm, chốt 2026-11-30 |
 | BR-31 | **Bài quá ngắn thì code gán band cố định, không gọi LLM.** Mục đích: không tốn token và thời gian chấm cho bài mà kết quả đã biết trước. Writing (số từ không tính phần chép từ đề): ≤20 từ → mọi tiêu chí 1.0; dưới 20% số từ tối thiểu (Task 1 <30, Task 2 <50 từ) → 2.0. Speaking: số từ đã nói (bỏ filler) chia cho số câu hỏi của đề, tính cả câu bỏ qua và câu im lặng; <3 từ/câu → mọi tiêu chí 1.0, <8 từ/câu → 2.0. Speaking vẫn chạy nhận dạng giọng nói để đếm từ, chỉ bỏ các lần gọi LLM. Kết quả giữ nguyên các khoá như bài chấm bằng LLM, có `pipeline = length_rule`, `model` rỗng, lời nhận xét tiếng Việt do code viết; Speaking lưu thêm `output.short_test`. Code: `writing_length_shortcut.py`, `speaking_length_shortcut.py`. Ngưỡng tạm, chốt 2026-12-09 |
+| BR-32 | **Nhắc giữ chuỗi** lúc 20:00 giờ Việt Nam, tối đa 1 lần mỗi ngày, khi chuỗi ≥2, hôm nay chưa học, nghỉ ≤5 ngày và chưa tắt nhắc |
+| BR-33 | **Chuỗi ngày học** tính theo ngày Việt Nam, mỗi ngày cần ≥1 bài hợp lệ. Chuỗi dài nhất đạt 7 ngày có 1 thẻ đóng băng, 14 ngày có 2. Mỗi thẻ che 1 ngày nghỉ lẻ, không cộng thêm ngày |
+| BR-34 | **Phục hồi nhẹ:** nghỉ 1–2 ngày, chuỗi cũ ≥2, ngày quay lại có bài L/R đúng ≥60% hoặc bài W/S thì được cộng nửa chuỗi cũ, giữ đến khi chuỗi đứt. **Sửa chuỗi:** chuỗi cũ ≥5, nghỉ 1–2 ngày, làm nhiệm vụ gấp đôi thì lấy lại toàn bộ, 30 ngày một lần |
+| BR-35 | **Huy hiệu** tính lại từ bài làm. Làm lại cùng đề trong 24 giờ chỉ tính 1 lần cho thành thạo dạng câu. Huy hiệu Streak không tính ngày thưởng phục hồi. "Cán đích Mục tiêu" cần band đủ 4 kỹ năng, overall ≥ mục tiêu và mục tiêu ≥ band đầu vào đã xác thực + 0.5 |
+| BR-36 | **Band đầu vào** chỉ dùng để đo tiến bộ khi nguồn là `placement_test`, `auto_first_valid` hoặc `admin_verified`. Band tự khai không được tính |
+| BR-37 | **Giữ tối thiểu Expert:** khi Expert trễ hạn lần thứ 3 trở lên, nếu số Expert **khác** đang hoạt động thấp hơn ngưỡng cấu hình (mặc định 3) thì chỉ giảm tải, không tạm ngưng |
+| BR-38 | **Bài học hợp lệ.** Trạng thái `scored`, `waiting_expert` hoặc `grading`, và: L/R trả lời ≥5 câu; Writing ≥100 từ; Speaking không rơi vào `no_speech` hoặc lỗi. Chỉ bài hợp lệ mới tính vào streak, band hiện tại, huy hiệu và band đầu vào |
 
 ---
 
-## 5. Use case (38 UC)
+## 5. Use case (39 UC)
 
 | Mã | Use case | Actor | Ưu tiên | FR |
 |---|---|---|---|---|
@@ -217,6 +227,7 @@ Expert **nhận sẵn** đề, bài làm, điểm và nhận xét của AI, rồ
 | UC-38 | Xem audit log | Admin | Must | FR-37 |
 | UC-39 | Upload audio và ảnh («extend» Compose test) | Admin | Must | FR-26 |
 | UC-40 | Đặt kỳ nghỉ lễ của Expert | Admin | Must | FR-43 |
+| UC-47 | Khôi phục chuỗi ≥ 5 ngày bị đứt trong 48 giờ bằng nhiệm vụ gấp đôi | Learner | Should | FR-57, BR-34 |
 
 ### Đặc tả các UC lõi (rút gọn)
 
@@ -812,6 +823,8 @@ AI engine (nội bộ, chỉ worker được gọi): `POST /grade` (Writing), `P
 **Quản lý Service AI (spec 008, code xong 2026-11-22):** migration đã chạy lên Supabase, test SQL 30/30 PASS; AI engine 314 test, Core 390 test, frontend `tsc` sạch, `next build` thành công (10 trang mới dưới `/admin/ai-services`, `/admin/ai-gap`, `/admin/audit-logs`). Đã kiểm với dịch vụ thật: chấm một bài Task 2 có trace riêng (session = attempt id, mỗi lần gọi LLM mang tên prompt và nối phiên bản prompt), tổng token trong trace khớp số engine trả cho Core; gửi score, xoá trace, danh sách 23 prompt, gọi thử (model sai, key sai bị từ chối), sức khoẻ 7 service; 38 lời gọi API Admin với Supabase thật (bộ lọc PostgREST, so sánh ca lệch: 63/63 vị trí lỗi khớp văn bản). Đã bỏ `GET /admin/evaluations/logs`. Nghiệm thu giao diện với tài khoản Admin 2026-11-22/23: đạt kịch bản 1–4, 6–9, 11–16d, 19, 20 của `quickstart.md` (chạy lại thật một bài Speaking: attempt về `scored`, chi phí $0.0101 khớp tính tay theo 2 model; trace 8 lần gọi, mỗi lần mang tên và phiên bản prompt); còn 5, 17, 18 (cần key DashScope thật) và 16e (cần Expert nộp điểm). Giá model đã tự đồng bộ từ trang giá Alibaba (qwen-flash 0.05/0.4, qwen3.7-plus 0.4/1.6, qwen3.8-flash 0.15/0.47 USD/1M token). Langfuse Cloud đã gỡ API đọc trace v1 (`GET /api/public/traces`, 410 từ 2026-11-16); app không đọc trace qua API nên không bị ảnh hưởng, muốn đọc dữ liệu trace bằng script thì dùng `GET /api/public/v2/observations`.
 
 **Bảo mật đã sửa:** access token kiểm bằng JWKS (ES256) + `aud=authenticated` + `role=authenticated`, không nhận HS256 (ADR-32); không còn mượn user đầu tiên khi chưa đăng nhập; xoá lịch sử kiểm tra chủ sở hữu.
+
+**Nhóm Học tập, Huy hiệu & Expert Pool Guard (2026-12-13):** Thống nhất mã BR-32..BR-38 trong §4 và test kiến trúc `test_business_rule_codes_exist_in_source_of_truth`; bỏ mã BR khỏi giao diện Học tập và đổi thẻ Hướng dẫn thành `HD-01..HD-10` (bỏ XP). Siết huy hiệu Vàng "Cán đích Mục tiêu" (`breakthrough_gold`): bắt buộc đủ 4 kỹ năng có band, `overall >= mục tiêu` và `mục tiêu >= band đầu vào đã xác thực + 0.5`; kèm migration `20261213163000_revoke_unverified_goal_reached_badges.sql` dọn huy hiệu cấp sai sau deploy. Giữ thưởng phục hồi nhẹ (grace recovery) qua các ngày sau đến khi chuỗi đứt bằng hàm thuần `streak_run_calculator.py` (không tính ngày thưởng vào huy hiệu Streak); 575 test backend và frontend build đều pass.
 
 **Khi viết code mới:**
 1. Bám **tên khái niệm và quy tắc** trong file này (BR, trạng thái, quyền).

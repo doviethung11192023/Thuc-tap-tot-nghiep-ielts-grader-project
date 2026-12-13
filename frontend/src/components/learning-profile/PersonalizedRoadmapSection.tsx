@@ -56,7 +56,7 @@ export function PersonalizedRoadmapSection({ roadmap, milestones = [] }: Persona
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base sm:text-lg font-black text-zinc-900 tracking-tight">
-                  Lộ Trình Luyện Đề Cá Nhân Hóa (Adaptive BR-17)
+                  Lộ Trình Luyện Đề Cá Nhân Hóa
                 </h2>
                 <span className="px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 border border-zinc-200 text-[10px] font-bold uppercase tracking-wider">
                   Chiến lược theo chặng

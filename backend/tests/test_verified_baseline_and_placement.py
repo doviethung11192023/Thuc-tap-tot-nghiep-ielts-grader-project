@@ -309,7 +309,7 @@ def test_bl12_admin_calibrate_learner_baseline_audit(monkeypatch):
     assert len(audits) == 2
 
 
-def test_bl13_rasch_calibration_excludes_br28_blank_attempts(monkeypatch):
+def test_bl13_rasch_calibration_excludes_blank_attempts(monkeypatch):
     # 5 valid attempts get q1..q5 correct; 10 blank 0/40 attempts leave q1..q5 blank -> must NOT pull b_q positive!
     valid_rows = [
         {"attempt_id": f"v{a}", "question_id": f"q{q}", "answer": "ans", "is_correct": True}

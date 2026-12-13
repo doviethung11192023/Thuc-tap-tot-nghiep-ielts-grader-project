@@ -138,7 +138,7 @@ async def update_student_study_plan(req: StudyPlanUpdateRequest, request: Reques
 
 @router.post("/learning-profile/streak/repair")
 async def repair_student_streak(request: Request, current_user: User = Depends(get_current_user)):
-    """Khôi phục chuỗi >= 5 ngày bị đứt trong cửa sổ 48h sau khi hoàn thành nhiệm vụ 2x (UC-47, BR-29)."""
+    """Khôi phục chuỗi >= 5 ngày bị đứt trong cửa sổ 48h sau khi hoàn thành nhiệm vụ 2x (UC-47, BR-34)."""
     res = await run_in_threadpool(claim_streak_repair, current_user.id)
     _drop_profile_cache(current_user.id)
     await invalidate_user_profile_redis(getattr(request.app.state, "redis", None), current_user.id)

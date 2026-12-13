@@ -121,7 +121,7 @@ def get_strategy_for_weakness(skill: str, key: str, is_diagnostic: bool = False)
         "title": f"Khởi động & Chẩn đoán năng lực {sk_label}",
         "focus_label": f"Chẩn đoán {sk_label}",
         "steps": [
-            f"Hoàn thành tối thiểu 2 bài {sk_label} để hệ thống chốt band hiện tại chuẩn BR-12.",
+            f"Hoàn thành tối thiểu 2 bài {sk_label} để hệ thống chốt band hiện tại.",
             "Ưu tiên làm trọn vẹn không bỏ trống câu hỏi để AI/hệ thống phát hiện đúng dạng bài yếu.",
             "Xem lại phần giải thích chi tiết & dẫn chứng ngay sau khi nộp bài.",
         ],

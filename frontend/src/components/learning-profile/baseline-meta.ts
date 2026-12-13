@@ -15,8 +15,8 @@ const META_MAP: Record<BaselineSource, BaselineBadgeMeta> = {
     isVerified: true,
   },
   auto_first_valid: {
-    label: "Tự động khóa từ bài đạt chuẩn BR-28",
-    shortLabel: "Auto BR-28",
+    label: "Tự động chốt từ bài hợp lệ đầu tiên",
+    shortLabel: "Tự động",
     badgeClass: "bg-sky-50 text-sky-800 border-sky-200",
     isVerified: true,
   },

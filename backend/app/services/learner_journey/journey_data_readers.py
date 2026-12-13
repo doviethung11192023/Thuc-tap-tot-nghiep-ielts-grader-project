@@ -64,7 +64,7 @@ def goal_row(user_id: str) -> Optional[dict[str, Any]]:
 
 
 def learner_attempts(user_id: str) -> list[dict[str, Any]]:
-    """Bài làm của Learner, band = kết quả chính thức (view attempt_results), gắn chất lượng BR-28."""
+    """Bài làm của Learner, band = kết quả chính thức (view attempt_results), gắn chất lượng BR-38."""
     rows = _paged(lambda: db().table("attempt_results").select(
         "attempt_id, test_id, skill, mode, status, submitted_at, raw_score, question_count, band").eq("learner_id", user_id).order("started_at"))
     raw = [{"id": r["attempt_id"], "test_id": r["test_id"], "skill": r["skill"], "mode": r["mode"],
@@ -104,7 +104,7 @@ def published_catalog() -> list[dict[str, Any]]:
 
 
 def lr_answers(attempts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Câu trả lời trong các bài L/R đã chấm đạt chuẩn BR-28 (>= 5 câu điền), theo thời gian nộp rồi số câu."""
+    """Câu trả lời trong các bài L/R đã chấm đạt chuẩn BR-38 (>= 5 câu điền), theo thời gian nộp rồi số câu."""
     scored = {
         a["id"]: a
         for a in attempts

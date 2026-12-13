@@ -1,9 +1,10 @@
-"""Adaptive Streak, Freeze, Persistent Streak Repair 48h & Weekly Plan theo GMT+7 (BR-27..BR-29)."""
+"""Adaptive Streak, Freeze, Persistent Streak Repair 48h & Weekly Plan theo GMT+7 (BR-33, BR-34, BR-38)."""
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from .common import TZ_VN
 from .gamification_config import get_gamification_config
+from .streak_run_calculator import analyze_study_runs
 from .valid_study_day import is_valid_study_attempt
 
 REPAIR_MIN_BROKEN_STREAK = 5
@@ -75,7 +76,7 @@ def compute_adaptive_streak(
     quality_map: dict[str, dict[str, int]] | None = None,
     now_vn_dt: datetime | None = None,
 ) -> dict[str, Any]:
-    """Tính chuỗi học chuẩn BR-27..BR-29: Valid Study Day, Freeze (xuất frozen_dates), Repair 48h bền vững & Kế hoạch tuần."""
+    """Tính chuỗi học chuẩn BR-33, BR-34, BR-38: Valid Study Day, Freeze (xuất frozen_dates), Repair 48h bền vững & Kế hoạch tuần."""
     conf = cfg or get_gamification_config()
     st = state or {}
     now_vn = now_vn_dt or datetime.now(TZ_VN)
@@ -97,7 +98,7 @@ def compute_adaptive_streak(
     daily_lr_answers: dict[str, int] = {}
     attempt_dates_seen: set[str] = set()
     today_invalid_attempts = 0
-    today_grace_qualified = False
+    grace_dates: set[str] = set()
     for att in attempts:
         raw_ds = _to_vn_date(att.get("submitted_at") or att.get("started_at"))
         if raw_ds:
@@ -117,24 +118,18 @@ def compute_adaptive_streak(
             qinfo = (quality_map or {}).get(str(att.get("id") or ""))
             ans_cnt = int(att.get("answered_non_empty") if att.get("answered_non_empty") is not None else (qinfo or {}).get("answered_non_empty", 5))
             daily_lr_answers[ds] = daily_lr_answers.get(ds, 0) + ans_cnt
-        if ds == today_iso and _attempt_meets_grace_rule(att):
-            today_grace_qualified = True
+        if _attempt_meets_grace_rule(att):
+            grace_dates.add(ds)
 
-    # BR-28: Ngày có bài nộp bắt buộc đạt >= 1 bài hợp lệ (chặn nộp trắng dù có phút); ngày chỉ có daily_minutes phải >= target_min
+    # BR-38: Ngày có bài nộp bắt buộc đạt >= 1 bài hợp lệ (chặn nộp trắng dù có phút); ngày chỉ có daily_minutes phải >= target_min
     active_dates = {
         ds for ds in (set(daily_minutes.keys()) | set(daily_valid_units.keys()))
         if daily_valid_units.get(ds, 0) >= 1 or (ds not in attempt_dates_seen and daily_minutes.get(ds, 0) >= target_min)
     }
 
-    longest_streak = 0
-    if active_dates:
-        ordered = sorted(date.fromisoformat(d) for d in active_dates)
-        run, longest_streak = 1, 1
-        for prev_d, cur_d in zip(ordered, ordered[1:]):
-            gap = (cur_d - prev_d).days
-            bridged = gap > 1 and all((prev_d + timedelta(days=k)).isoformat() in repaired_set for k in range(1, gap))
-            run = run + 1 if (gap == 1 or bridged) else 1
-            longest_streak = max(longest_streak, run)
+    longest_streak, longest_display, grace_bonus_by_start = analyze_study_runs(
+        active_dates, repaired_set, grace_dates, grace_gap
+    )
 
     freezes_earned = min(max_freezes, longest_streak // freeze_step)
     today_mins = daily_minutes.get(today_iso, 0)
@@ -146,10 +141,12 @@ def compute_adaptive_streak(
     current_streak, freezes_used = 0, 0
     freezes_by_month: dict[str, int] = {}
     frozen_dates: list[str] = []
+    run_start_iso: str | None = None
     for _ in range(365):
         iso = cursor.isoformat()
         if iso in active_dates:
             current_streak += 1
+            run_start_iso = iso
             cursor -= timedelta(days=1)
         elif iso in repaired_set:
             cursor -= timedelta(days=1)
@@ -164,12 +161,16 @@ def compute_adaptive_streak(
             else:
                 break
 
+    badge_streak = max(longest_streak, current_streak)
+    grace_bonus = grace_bonus_by_start.get(run_start_iso or "", 0)
+    current_streak += grace_bonus
+
     # Weekly progress (từ thứ Hai 00:00 GMT+7)
     week_monday = today - timedelta(days=today.weekday())
     weekly_completed_days = sum(1 for d_off in range(7) if (week_monday + timedelta(days=d_off)).isoformat() in active_dates)
     weekly_goal_days = int(st.get("weekly_goal_days") or 5)
 
-    # Grace Recovery + Persistent Streak Repair 48h (BR-29)
+    # Grace Recovery + Persistent Streak Repair 48h (BR-34)
     grace_eligible, grace_recovered_today, recoverable_streak = False, False, 0
     can_repair, broken_backup, repair_deadline_iso = False, 0, None
     repair_gap_dates: list[str] = []
@@ -189,8 +190,7 @@ def compute_adaptive_streak(
                 rec = max(1, prior_run // 2)
                 if current_streak == 0 and not today_met:
                     grace_eligible, recoverable_streak = True, rec
-                elif today_met and current_streak == 1 and today_grace_qualified:
-                    current_streak = 1 + rec
+                elif run_start_iso == today_iso and grace_bonus:
                     grace_recovered_today, recoverable_streak = True, rec
             if prior_run >= REPAIR_MIN_BROKEN_STREAK and cooldown_ok and (current_streak == 0 or (today_met and current_streak <= 1 + max(1, prior_run // 2))):
                 gap_list = [(latest_prev + timedelta(days=k)).isoformat() for k in range(1, gap_days + 1)]
@@ -211,7 +211,7 @@ def compute_adaptive_streak(
     hours_left = round(max(0.0, (midnight_vn - now_vn).total_seconds() / 3600.0), 1)
 
     today_blocked_reason = (
-        f"Hôm nay có {today_invalid_attempts} bài nộp chưa đạt chuẩn hợp lệ BR-28 "
+        f"Hôm nay có {today_invalid_attempts} bài nộp chưa đủ điều kiện "
         "(cần điền >= 5 câu Reading/Listening hoặc >= 100 từ Writing) nên chưa được tính vào chuỗi."
         if (not today_met and today_invalid_attempts > 0)
         else None
@@ -219,7 +219,8 @@ def compute_adaptive_streak(
 
     return {
         "current_streak": current_streak,
-        "longest_streak": max(longest_streak, current_streak),
+        "longest_streak": max(longest_display, current_streak),
+        "badge_streak": badge_streak,
         "mode": "sprint" if is_sprint else "standard",
         "daily_target_minutes": target_min,
         "days_until_exam": days_until_exam,
@@ -248,6 +249,7 @@ def compute_adaptive_streak(
             "eligible": grace_eligible,
             "recovered_today": grace_recovered_today,
             "recoverable_streak": recoverable_streak,
+            "bonus_days": grace_bonus,
             "requirement": (
                 f"Hoàn thành 1 bài đạt >= 60% (>= 5 câu) hoặc 1 bài Writing/Speaking trong hôm nay để khôi phục {recoverable_streak} ngày chuỗi."
                 if grace_eligible

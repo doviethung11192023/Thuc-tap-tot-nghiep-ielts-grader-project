@@ -1,4 +1,4 @@
-"""Kiểm chuẩn Ngày học hợp lệ (BR-28) & Chống cày Huy hiệu Mastery trong 24h (BR-30)."""
+"""Kiểm chuẩn Ngày học hợp lệ (BR-38) & Chống cày Huy hiệu Mastery trong 24h (BR-35)."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -48,7 +48,7 @@ def _is_non_empty_answer(val: Any) -> bool:
 
 
 def load_bulk_attempt_quality_map(attempts: List[Dict[str, Any]]) -> Tuple[Dict[str, Dict[str, int]], int]:
-    """Batch-load BR-28 (R/L answered_non_empty, Writing word_count) cho nhiều học viên trong 1 page."""
+    """Batch-load BR-38 (R/L answered_non_empty, Writing word_count) cho nhiều học viên trong 1 page."""
     eligible = [a for a in attempts if str(a.get("status") or "").lower() in ("scored", "waiting_expert", "grading")]
     if not eligible:
         return {}, 0
@@ -120,7 +120,7 @@ def is_valid_study_attempt(
     quality_map: Optional[Dict[str, Dict[str, int]]] = None,
 ) -> bool:
     """
-    BR-28 Anti-Streak-Creep:
+    BR-38 Anti-Streak-Creep:
     - R/L: >= 5 câu trả lời không rỗng (chặn nộp trắng 0 câu)
     - Writing: tổng word_count >= 100
     - Speaking: không rơi vào no_speech / grading_failed / abandoned / in_progress
@@ -162,7 +162,7 @@ def is_valid_scored_band_attempt(
     att: Dict[str, Any],
     quality_map: Optional[Dict[str, Dict[str, int]]] = None,
 ) -> bool:
-    """Chuẩn chung cho bài đã chấm hợp lệ (BR-28 + loại bài nộp trắng band <= 0)."""
+    """Chuẩn chung cho bài đã chấm hợp lệ (BR-38 + loại bài nộp trắng band <= 0)."""
     if str(att.get("status") or "").lower() != "scored":
         return False
     if att.get("is_valid_study") is False:
@@ -179,7 +179,7 @@ def enrich_attempts_with_quality(
     attempts: List[Dict[str, Any]],
     quality_map: Optional[Dict[str, Dict[str, int]]],
 ) -> List[Dict[str, Any]]:
-    """Gắn sẵn `is_valid_study` & số liệu chất lượng (BR-28) để hàm thuần phía sau không cần gọi DB."""
+    """Gắn sẵn `is_valid_study` & số liệu chất lượng (BR-38) để hàm thuần phía sau không cần gọi DB."""
     qmap = quality_map or {}
     out: List[Dict[str, Any]] = []
     for a in attempts:
@@ -197,7 +197,7 @@ def enrich_attempts_with_quality(
 
 def filter_mastery_attempts_anti_farm(scored_attempts: List[Dict[str, Any]]) -> set[str]:
     """
-    BR-30 Anti-Farming: Các lượt làm cùng test_id trong vòng 24h chỉ tính đúng 1 lần vào huy hiệu Mastery.
+    BR-35 Anti-Farming: Các lượt làm cùng test_id trong vòng 24h chỉ tính đúng 1 lần vào huy hiệu Mastery.
     Các đề khác nhau luôn được tính đầy đủ.
     """
     ordered = sorted(
@@ -228,7 +228,7 @@ def count_mastered_lr_types(
     min_accuracy_pct: float = 80.0,
     min_questions: int = MASTERY_MIN_QUESTIONS,
 ) -> Tuple[int, List[Dict[str, Any]]]:
-    """Đếm các dạng bài L/R đạt >= min_accuracy_pct trên >= min_questions câu hợp lệ (đã lọc BR-30)."""
+    """Đếm các dạng bài L/R đạt >= min_accuracy_pct trên >= min_questions câu hợp lệ (đã lọc BR-35)."""
     allowed_ids = filter_mastery_attempts_anti_farm(scored_attempts)
     att_skill = {str(a["id"]): str(a.get("skill") or "").lower() for a in scored_attempts if a.get("id")}
     buckets: Dict[Tuple[str, str], Dict[str, int]] = {}

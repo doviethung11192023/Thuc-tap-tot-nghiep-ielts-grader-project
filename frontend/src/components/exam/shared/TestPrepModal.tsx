@@ -151,7 +151,7 @@ export function TestPrepModal({ testId, testTitle, skill, allowedMode = 'both', 
             </div>
             {!canPractice && isLR && (
               <p className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                Đề này được Admin dành riêng cho Thi thử chuẩn BR-12. Nếu muốn luyện kèm <strong>MoonBot AI</strong>, hãy chọn đề có nhãn <strong>Luyện tập + AI</strong>.
+                Đề này được Admin dành riêng cho Thi thử. Nếu muốn luyện kèm <strong>MoonBot AI</strong>, hãy chọn đề có nhãn <strong>Luyện tập + AI</strong>.
               </p>
             )}
           </div>

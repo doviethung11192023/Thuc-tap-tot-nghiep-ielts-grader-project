@@ -74,7 +74,7 @@ def calibrate_learner_baseline(
         cb = compute_current_bands(user_id, enriched).get("current_bands") or {}
         measured_skills = {sk: round_to_ielts_band(float(cb[sk]["band"])) for sk in SKILLS if (cb.get(sk) or {}).get("band") is not None and float(cb[sk]["band"]) > 0}
         if not measured_skills:
-            raise InvalidRequestError("Học viên chưa có bài thi hợp lệ BR-28 nào để đồng bộ Baseline")
+            raise InvalidRequestError("Học viên chưa có bài hợp lệ nào để đồng bộ Baseline")
         overall = (
             round_to_ielts_band(float(cb["overall"]))
             if cb.get("overall") is not None and float(cb["overall"]) > 0

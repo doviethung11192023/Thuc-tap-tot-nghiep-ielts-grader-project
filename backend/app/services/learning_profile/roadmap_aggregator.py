@@ -237,7 +237,7 @@ def compute_personalized_roadmap(
     first_link_id = next((t["id"] for t in rec_tests if t.get("action_type") != "random_mock"), rec_tests[0]["id"] if rec_tests else None)
     milestones = _build_milestones(input_band, milestone_cur_band, float(goal["target_overall"]), first_link_id)
     reason_line = (
-        f"Ưu tiên {priority_skill.capitalize()} vì mới có {p_diag['attempts_count']} bài hợp lệ — cần làm thêm để chốt band chuẩn BR-12."
+        f"Ưu tiên {priority_skill.capitalize()} vì mới có {p_diag['attempts_count']} bài hợp lệ — cần làm thêm để chốt band hiện tại."
         if is_diagnostic
         else f"{priority_skill.capitalize()} đang thấp hơn mục tiêu {p_diag['gap']:.1f} band (hiện tại {p_diag['current_band']:.1f} vs mục tiêu {p_diag['target_band']:.1f})."
     )
