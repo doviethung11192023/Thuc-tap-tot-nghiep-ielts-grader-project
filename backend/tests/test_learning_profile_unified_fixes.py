@@ -76,7 +76,7 @@ def test_fix_01_anti_blank_current_band_ignores_zero_and_invalid_attempts():
     assert current_band_calculator._is_quality_band_attempt(attempts[1]) is False
 
 
-def test_fix_02_br28_daily_minutes_and_streak_blocked_reason():
+def test_fix_02_daily_minutes_and_streak_blocked_reason():
     today = date(2026, 11, 29)
     ts = "2026-11-29T08:00:00+07:00"
     end = "2026-11-29T08:25:00+07:00"
@@ -213,7 +213,7 @@ def test_fix_06_to_08_mock_isolation_density_anti_saturation_and_random_mock_slo
     assert trio[2]["link"] == ""
 
 
-def test_fix_09_question_type_and_badges_enforce_br28_guard(monkeypatch):
+def test_fix_09_question_type_and_badges_enforce_valid_study_guard(monkeypatch):
     monkeypatch.setattr(question_type_aggregator, "get_user_answers_cached", lambda uid, ids: [
         {"attempt_id": "bad", "question_id": "q-bad", "question_type": "completion", "question_subtype": None, "is_correct": False, "answered_non_empty": 0},
         {"attempt_id": "good", "question_id": "q-good", "question_type": "completion", "question_subtype": None, "is_correct": True},
@@ -494,3 +494,54 @@ def test_fix_14_difficulties_singleflight_deduplicates_concurrent_calls(monkeypa
     assert len(results) == 4
     assert rpc_count == 1
     assert all(r["q-sync"] == question_ability_elo_model.question_difficulty(3, 4) for r in results)
+
+
+def test_goal_reached_badge_cases_c1_to_c6():
+    cfg = {
+        "streak_tiers": {"bronze": 3, "silver": 14, "gold": 30},
+        "mastery_gold_accuracy_pct": 80, "mastery_gold_min_types": 3, "mastery_gold_min_scored": 20,
+        "breakthrough_bronze_delta": 0.5, "breakthrough_silver_band": 6.5,
+    }
+    streak = {"current_streak": 1, "longest_streak": 1}
+
+    def _run(skills_bands: list[tuple[str, float]], inp: float, src: str, target: float, pred: float):
+        atts = [
+            {"id": f"a-{i}", "skill": sk, "status": "scored", "band": b, "answered_non_empty": 20, "word_count": 200}
+            for i, (sk, b) in enumerate(skills_bands)
+        ]
+        goal = {"input_band": inp, "baseline_source": src, "target_overall": target}
+        res = learner_badges_service.compute_learner_badges(atts, streak, goal, predicted_band=pred, cfg=cfg)
+        return next(b for b in res["badges"] if b["id"] == "breakthrough_gold")
+
+    # C1: 1 bài Reading 4.5, mục tiêu 4.0 -> Khoá
+    c1 = _run([("reading", 4.5)], 4.5, "auto_first_valid", 4.0, 4.5)
+    assert c1["unlocked"] is False
+    assert "4 kỹ năng" in c1["description"]
+    assert c1["current_value"] == 1 and c1["target_value"] == 4
+
+    # C2: 4 kỹ năng 6.0, đầu vào 6.0, hạ mục tiêu xuống 4.0 -> Khoá
+    four_60 = [("listening", 6.0), ("reading", 6.0), ("writing", 6.0), ("speaking", 6.0)]
+    c2 = _run(four_60, 6.0, "placement_test", 4.0, 6.0)
+    assert c2["unlocked"] is False
+    assert "0.5" in c2["description"]
+
+    # C3: 4 kỹ năng 6.5, đầu vào 5.0, mục tiêu 6.5 -> Mở
+    four_65 = [("listening", 6.5), ("reading", 6.5), ("writing", 6.5), ("speaking", 6.5)]
+    c3 = _run(four_65, 5.0, "placement_test", 6.5, 6.5)
+    assert c3["unlocked"] is True
+
+    # C4: 4 kỹ năng 6.5, đầu vào tự khai 5.0, mục tiêu 6.5 -> Khoá
+    c4 = _run(four_65, 5.0, "legacy_self_reported", 6.5, 6.5)
+    assert c4["unlocked"] is False
+    assert "đầu vào" in c4["description"]
+
+    # C5: 3 kỹ năng có band, dự báo chạm mục tiêu 6.0 -> Khoá
+    three_60 = [("listening", 6.0), ("reading", 6.0), ("writing", 6.0)]
+    c5 = _run(three_60, 5.0, "placement_test", 6.0, 6.0)
+    assert c5["unlocked"] is False
+    assert c5["current_value"] == 3 and c5["target_value"] == 4
+
+    # C6: 4 kỹ năng 6.0, mục tiêu 6.5 -> Khoá
+    c6 = _run(four_60, 5.0, "placement_test", 6.5, 6.0)
+    assert c6["unlocked"] is False
+    assert c6["current_value"] == 6.0 and c6["target_value"] == 6.5

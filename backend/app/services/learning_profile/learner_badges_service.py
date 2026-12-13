@@ -1,9 +1,11 @@
-"""Hệ thống Huy hiệu 3 Tầng x 3 Trụ cột (Streak, Mastery, Breakthrough) chuẩn BR-30 & FR-58."""
+"""Hệ thống Huy hiệu 3 Tầng x 3 Trụ cột (Streak, Mastery, Breakthrough) chuẩn BR-35 & FR-58."""
 from typing import Any
 
 from .baseline_service import is_verified_baseline
 from .gamification_config import get_gamification_config
 from .valid_study_day import MASTERY_MIN_QUESTIONS, count_mastered_lr_types, is_valid_study_attempt
+
+GOAL_BADGE_MIN_GAP = 0.5
 
 
 def _badge(
@@ -46,6 +48,35 @@ def _max_skill_pb_delta(scored: list[dict[str, Any]]) -> float:
     return round(max(0.0, best_delta), 1)
 
 
+def _goal_reached_badge(
+    skill_avgs: dict[str, list[float]],
+    goal: dict[str, Any],
+    predicted_band: float | None,
+) -> dict[str, Any]:
+    """Huy hiệu Vàng Cán đích Mục tiêu: đủ 4 kỹ năng, mục tiêu >= đầu vào xác thực + 0.5, và chạm mục tiêu."""
+    raw_input = goal.get("input_band")
+    target_overall = float(goal.get("target_overall") or 6.5)
+    measured_count = len(set(skill_avgs) & {"listening", "reading", "writing", "speaking"})
+    verified = raw_input is not None and is_verified_baseline(goal.get("baseline_source"))
+    target_ok = verified and target_overall >= float(raw_input) + GOAL_BADGE_MIN_GAP
+    unlocked = (
+        measured_count == 4
+        and target_ok
+        and predicted_band is not None
+        and float(predicted_band) >= target_overall
+    )
+    band_cur = round(float(predicted_band or 0), 1)
+    if measured_count < 4:
+        desc, cur, tgt = f"Cần có band đủ 4 kỹ năng để xét mục tiêu Band {target_overall:.1f}", measured_count, 4
+    elif not verified:
+        desc, cur, tgt = "Cần làm bài kiểm tra đầu vào để xác thực band xuất phát", band_cur, target_overall
+    elif not target_ok:
+        desc, cur, tgt = f"Mục tiêu phải cao hơn band đầu vào ít nhất {GOAL_BADGE_MIN_GAP:.1f}", band_cur, target_overall
+    else:
+        desc, cur, tgt = f"Band hiện tại chạm hoặc vượt mục tiêu Band {target_overall:.1f}", band_cur, target_overall
+    return _badge("breakthrough_gold", "breakthrough", "gold", "Cán đích Mục tiêu", desc, cur, tgt, unlocked)
+
+
 def compute_learner_badges(
     attempts: list[dict[str, Any]],
     streak_data: dict[str, Any],
@@ -56,14 +87,17 @@ def compute_learner_badges(
     answers: list[dict[str, Any]] | None = None,
     quality_map: dict[str, dict[str, int]] | None = None,
 ) -> dict[str, Any]:
-    """Đánh giá 9 huy hiệu Đồng/Bạc/Vàng đọc ngưỡng từ learner_gamification_config + chống cày Mastery (BR-30)."""
+    """Đánh giá 9 huy hiệu Đồng/Bạc/Vàng đọc ngưỡng từ learner_gamification_config + chống cày Mastery (BR-35)."""
     conf = cfg or get_gamification_config()
     st_tiers = conf.get("streak_tiers") or {"bronze": 3, "silver": 14, "gold": 30}
     b_days = int(st_tiers.get("bronze", 3))
     s_days = int(st_tiers.get("silver", 14))
     g_days = int(st_tiers.get("gold", 30))
 
-    best_streak = max(int(streak_data.get("current_streak") or 0), int(streak_data.get("longest_streak") or 0))
+    if streak_data.get("badge_streak") is not None:
+        best_streak = int(streak_data["badge_streak"])
+    else:
+        best_streak = max(int(streak_data.get("current_streak") or 0), int(streak_data.get("longest_streak") or 0))
     scored = [
         a for a in attempts
         if a.get("status") == "scored"
@@ -102,7 +136,6 @@ def compute_learner_badges(
     mg_cur, mg_tgt = (lr_high_cnt, min_types) if ratio_types >= ratio_scored else (len(scored), min_scored)
 
     raw_input = goal.get("input_band")
-    target_overall = float(goal.get("target_overall") or 6.5)
     overall_delta = (
         round(max(0.0, float(predicted_band) - float(raw_input)), 1)
         if (scored and predicted_band is not None and raw_input is not None and float(raw_input) > 0 and is_verified_baseline(goal.get("baseline_source")))
@@ -129,7 +162,7 @@ def compute_learner_badges(
         _badge("mastery_gold", "mastery", "gold", "Thạo dạng Chuyên sâu", f"Đạt >= {int(min_acc)}% (>= 20 câu/dạng, cách 24h) ở >= {min_types} dạng L/R hoặc >= {min_scored} bài", mg_cur, mg_tgt, mastery_gold_ok),
         _badge("breakthrough_bronze", "breakthrough", "bronze", "Bước nhảy Đầu tiên", f"Tăng >= +{req_delta} Band so với đầu vào hoặc trung bình 5 bài trước", delta_band, req_delta, len(scored) > 0 and delta_band >= req_delta),
         _badge("breakthrough_silver", "breakthrough", "silver", "Chạm ngưỡng Bứt phá", f"Đạt từ Band {req_silver_band} trở lên ở ít nhất 1 kỹ năng", best_skill_band, req_silver_band, best_skill_band >= req_silver_band),
-        _badge("breakthrough_gold", "breakthrough", "gold", "Cán đích Mục tiêu", f"Điểm dự báo chạm/vượt mục tiêu Band {target_overall:.1f}", round(float(predicted_band), 1) if (scored and predicted_band is not None) else 0.0, target_overall, len(scored) > 0 and predicted_band is not None and float(predicted_band) >= target_overall),
+        _goal_reached_badge(skill_avgs, goal, predicted_band),
     ]
 
     return {
