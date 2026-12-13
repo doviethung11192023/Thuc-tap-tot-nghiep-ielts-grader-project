@@ -191,6 +191,7 @@ export interface AdaptiveStreakData {
     eligible: boolean;
     recovered_today?: boolean;
     recoverable_streak: number;
+    bonus_days?: number;
     requirement?: string | null;
   };
 }
