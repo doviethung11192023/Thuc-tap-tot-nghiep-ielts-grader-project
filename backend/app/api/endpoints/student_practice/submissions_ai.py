@@ -10,7 +10,7 @@ from app.core.learning_profile_redis_cache import invalidate_user_profile_redis
 from app.core.security import User, get_optional_user
 from app.services.practice.practice_attempt_lifecycle import get_owned_attempt, require_owned_attempt
 from app.services.expert.mock_expert_review_request import request_mock_expert_review
-from app.services.grading.attempt_retry_service import create_retry_job
+from app.services.grading.attempt_retry_service import create_retry_job, ensure_learner_can_retry
 from app.services.grading.grading_queue import enqueue_grading_run
 from app.services.speaking.speaking_submission_service import submit_speaking
 from app.services.writing.writing_attempt_service import submit_writing
@@ -60,6 +60,8 @@ async def retry_ai_grading(attempt_id: str, request: Request,
     if not attempt or attempt["skill"] not in ("writing", "speaking"):
         raise HTTPException(status_code=404, detail="Phiên làm bài không tồn tại")
 
+    if not is_admin:
+        await run_in_threadpool(ensure_learner_can_retry, attempt)
     skill = attempt["skill"]
     job = await run_in_threadpool(create_retry_job, attempt_id, skill)
 

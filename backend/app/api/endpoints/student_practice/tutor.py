@@ -7,7 +7,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.api.responses import ok
-from app.core.security import User, get_current_user
+from app.core.security import User, get_current_active_user
 from app.services.tutor.tutor_config_store import extract_public_ui_config, get_tutor_config_cached
 from app.services.tutor.tutor_context_builder import (
     build_server_context_payload,
@@ -55,7 +55,7 @@ class TutorFeedbackBody(BaseModel):
 
 
 @router.get("/tutor/session/{attempt_id}")
-async def get_tutor_session(attempt_id: str, request: Request, current_user: User = Depends(get_current_user)):
+async def get_tutor_session(attempt_id: str, request: Request, current_user: User = Depends(get_current_active_user)):
     cfg = get_tutor_config_cached()
     attempt = verify_practice_attempt(attempt_id, str(current_user.id), cfg)
     redis = getattr(request.app.state, "redis", None)
@@ -74,7 +74,7 @@ async def get_tutor_session(attempt_id: str, request: Request, current_user: Use
 
 
 @router.post("/tutor/stream")
-async def stream_tutor_chat(body: TutorStreamBody, request: Request, current_user: User = Depends(get_current_user)):
+async def stream_tutor_chat(body: TutorStreamBody, request: Request, current_user: User = Depends(get_current_active_user)):
     cfg = get_tutor_config_cached()
     uid = str(current_user.id)
     attempt = verify_practice_attempt(body.attempt_id, uid, cfg)
@@ -154,14 +154,14 @@ async def stream_tutor_chat(body: TutorStreamBody, request: Request, current_use
 
 
 @router.delete("/tutor/session/{attempt_id}")
-async def reset_tutor_session(attempt_id: str, request: Request, current_user: User = Depends(get_current_user)):
+async def reset_tutor_session(attempt_id: str, request: Request, current_user: User = Depends(get_current_active_user)):
     verify_practice_attempt(attempt_id, str(current_user.id), get_tutor_config_cached())
     await clear_session(getattr(request.app.state, "redis", None), str(current_user.id), attempt_id)
     return ok({"cleared": True}, message="Đã tạo phiên hội thoại mới")
 
 
 @router.post("/tutor/feedback")
-async def submit_tutor_feedback(body: TutorFeedbackBody, request: Request, current_user: User = Depends(get_current_user)):
+async def submit_tutor_feedback(body: TutorFeedbackBody, request: Request, current_user: User = Depends(get_current_active_user)):
     verify_practice_attempt(body.attempt_id, str(current_user.id), get_tutor_config_cached())
     redis = getattr(request.app.state, "redis", None)
     updated = await set_message_feedback(redis, str(current_user.id), body.attempt_id, body.message_id, body.rating)

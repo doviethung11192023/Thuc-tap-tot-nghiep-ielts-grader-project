@@ -2,9 +2,41 @@
 
 Chỉ làm phần DB đồng bộ (kiểm bài có nội dung, gọi RPC tạo job, đặt attempt về grading);
 đẩy job vào hàng đợi arq là việc async của route.
+
+Learner chỉ được chấm lại bài lỗi (grading_failed) hoặc bài treo (grading quá STUCK_AFTER). Không cho
+chấm lại bài đã có điểm: bản AI mới thay bản chính thức (publish_ai_evaluation), nên nếu cho thì
+Learner "quay số" tới khi được band cao, mỗi lần tốn một lượt LLM. Admin không bị giới hạn này.
 """
-from app.core.domain_errors import InvalidRequestError
+from datetime import datetime, timedelta, timezone
+from typing import Any, Optional
+
+from app.core.domain_errors import ConflictError, InvalidRequestError
 from app.db.supabase import db
+
+STUCK_AFTER = timedelta(minutes=25)   # khớp lease grading_runs (source-of-truth UC-24)
+
+
+def _latest_ai_evaluation(attempt_id: str) -> Optional[dict[str, Any]]:
+    rows = db().table("evaluations").select("status, created_at") \
+        .eq("attempt_id", attempt_id).eq("evaluator_type", "ai") \
+        .order("created_at", desc=True).limit(1).execute().data or []
+    return rows[0] if rows else None
+
+
+def ensure_learner_can_retry(attempt: dict[str, Any], now: Optional[datetime] = None) -> None:
+    """409 nếu bài không ở trạng thái lỗi hoặc treo."""
+    status = attempt.get("status")
+    if status == "grading_failed":
+        return
+    if status == "grading":
+        latest = _latest_ai_evaluation(attempt["id"])
+        if latest is None or latest.get("status") == "failed":
+            return
+        started = datetime.fromisoformat(str(latest["created_at"]).replace("Z", "+00:00"))
+        if latest.get("status") != "done" and (now or datetime.now(timezone.utc)) - started >= STUCK_AFTER:
+            return
+        raise ConflictError("AI đang chấm bài này, vui lòng chờ")
+    raise ConflictError("Chỉ chấm lại được bài chấm lỗi hoặc bị treo")
 
 
 def create_retry_job(attempt_id: str, skill: str) -> dict:
