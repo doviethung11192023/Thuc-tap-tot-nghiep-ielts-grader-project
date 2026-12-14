@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getAttemptSummary } from "@/services/student-test-practice";
 import { supabase } from "@/lib/supabase";
+import type { AiRegradeStatus } from "@/components/exam/summary/ai-appeal-button";
 import type { SpeakingTestSectionPrompt } from "@/components/exam/speaking/speaking-prompt-card";
 
 export interface SpeakingCriterionScore {
@@ -56,6 +57,8 @@ export interface SpeakingAttemptSummary {
   expert_review_due_at?: string | null;
   ai_evaluation?: { overall_band: number; feedback?: string | null } | null;
   expert_review?: { overall_band: number; feedback?: string | null } | null;
+  /** Còn được AI chấm lại / phúc khảo không (tối đa 2 lần AI chấm xong mỗi bài) */
+  ai_regrade?: AiRegradeStatus | null;
   test_sections?: SpeakingTestSectionPrompt[];
   speaking: {
     grading_done: boolean;

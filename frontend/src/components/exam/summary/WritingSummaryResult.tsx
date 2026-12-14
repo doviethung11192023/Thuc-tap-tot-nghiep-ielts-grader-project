@@ -21,6 +21,7 @@ import { WritingPromptChartCard } from '@/components/workspace/WritingPromptChar
 import { DualEvaluationComparisonCard } from './DualEvaluationComparisonCard';
 import { requestPracticeExpertReview } from '@/services/expert';
 import { retryAiGrading } from '@/services/student-test-practice';
+import { AiAppealButton } from './ai-appeal-button';
 import { useQueryClient } from '@tanstack/react-query';
 import { getEssayResults } from '@/services/essays';
 import { ESSAY_RESULT_KEY, REVIEW_STALE_TIME_MS } from '@/lib/attempt-query-keys';
@@ -222,6 +223,11 @@ export const WritingSummaryResult: React.FC<WritingSummaryResultProps> = ({
                   {retryingAi ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
                   <span>Chấm lại bằng AI</span>
                 </button>
+              </div>
+            )}
+            {!hasAnyFailed && data?.status === 'scored' && (
+              <div className="pt-1">
+                <AiAppealButton regrade={data?.aiRegrade} loading={retryingAi} onConfirm={handleRetryAi} />
               </div>
             )}
             {error && (

@@ -1,5 +1,6 @@
 "use client";
 
+import type { AiRegradeStatus } from "@/components/exam/summary/ai-appeal-button";
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getAttemptSummary } from "@/services/student-test-practice";
@@ -45,6 +46,8 @@ export interface WritingAttemptSummary {
   expertReviewDueAt?: string | null;
   aiEvaluation?: { overall_band: number } | null;
   expertReview?: { overall_band: number; feedback?: string | null } | null;
+  /** Còn được AI chấm lại / phúc khảo không (tối đa 2 lần AI chấm xong mỗi bài) */
+  aiRegrade?: AiRegradeStatus | null;
   tasks: WritingTaskSummary[];
 }
 
@@ -61,6 +64,7 @@ interface RawWritingSummaryResponse {
   expert_review_due_at?: string | null;
   ai_evaluation?: { overall_band: number } | null;
   expert_review?: { overall_band: number; feedback?: string | null } | null;
+  ai_regrade?: AiRegradeStatus | null;
   writing?: {
     grading_done?: boolean;
     evaluator_type?: string | null;
@@ -88,6 +92,7 @@ function mapWritingSummary(res: RawWritingSummaryResponse): WritingAttemptSummar
     expertReviewDueAt: res?.expert_review_due_at ?? null,
     aiEvaluation: res?.ai_evaluation ?? null,
     expertReview: res?.expert_review ?? null,
+    aiRegrade: res?.ai_regrade ?? null,
     tasks: writing.tasks ?? [],
   };
 }

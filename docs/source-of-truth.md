@@ -242,7 +242,7 @@ Expert **nhận sẵn** đề, bài làm, điểm và nhận xét của AI, rồ
 
 **UC-09 Writing.** Practice: Task 1, Task 2 hoặc cả hai. Mock: cả hai. Task 1 phóng to được biểu đồ. Đếm từ, tự lưu. Nộp xong trả về ngay; worker chấm từng task (1 grading run/task, 4 tiêu chí chạy song song, tìm lỗi). Lưu 4 điểm tiêu chí/task và các lỗi, tính band theo BR-04, đánh dấu chính thức nếu chưa có điểm Expert. Trình duyệt nhận kết quả qua Realtime. Hiện nhãn "estimate". Ngoại lệ:
 - LLM timeout hoặc lỗi 429/5xx: thử lại 3 lần có backoff; vẫn lỗi thì attempt chuyển `grading_failed` và Admin chạy lại (UC-24).
-- Learner tự bấm chấm lại AI chỉ khi attempt `grading_failed`, hoặc `grading` mà bản AI mới nhất lỗi, không có, hoặc treo quá lease 25 phút. Bài đã có điểm thì từ chối (409): bản AI mới sẽ thay bản chính thức, nên nếu cho thì Learner chấm lại tới khi được band cao và mỗi lần tốn một lượt LLM (rà soát bảo mật 2026-12-14). Admin không bị giới hạn này.
+- Learner được AI chấm tối đa **2 lần** mỗi bài Writing/Speaking: lần chính thức và **1 lần phúc khảo** (nút "Phúc khảo bằng AI" trên trang kết quả, có bước xác nhận). Điểm phúc khảo thay điểm chính thức. Lần chấm lỗi không tính lượt: bài `grading_failed`, hoặc `grading` mà bản AI mới nhất lỗi, không có, hoặc treo quá lease 25 phút, vẫn chấm lại được khi còn lượt. Bài đã có điểm Expert chính thức hoặc đang chờ Expert thì không phúc khảo AI. Hết lượt trả 409. Lý do: không giới hạn thì Learner chấm lại tới khi được band cao, mỗi lần tốn một lượt LLM (rà soát bảo mật 2026-12-14). Admin không bị giới hạn này.
 - JSON sai: hỏi lại tối đa 2 lần.
 - Bài viết chứa lệnh nhắm vào AI (prompt injection): đã có biện pháp chặn.
 - Không đọc được ảnh (vision lỗi): chấm Task 1 chỉ bằng mô tả dữ liệu và ghi chú trong kết quả.

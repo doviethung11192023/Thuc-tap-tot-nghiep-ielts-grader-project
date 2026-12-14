@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.responses import ok
 from app.core.security import User, get_optional_user
+from app.services.grading.attempt_retry_service import learner_regrade_status
 from app.services.listening_reading.lr_result_views import build_lr_detail, build_lr_summary
 from app.services.practice.practice_attempt_lifecycle import get_owned_attempt
 from app.services.speaking.speaking_result_views import build_speaking_detail, build_speaking_summary
@@ -31,6 +32,9 @@ def get_attempt_summary(attempt_id: str, current_user: Optional[User] = Depends(
         data = build_lr_summary(attempt)
     else:
         data = build_speaking_summary(attempt)
+    if attempt["skill"] in ("writing", "speaking"):
+        # Nút chấm lại / phúc khảo AI: tối đa 2 lần AI chấm xong mỗi bài
+        data["ai_regrade"] = learner_regrade_status(attempt)
     return ok(data)
 
 

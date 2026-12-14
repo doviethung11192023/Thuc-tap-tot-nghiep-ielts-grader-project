@@ -54,7 +54,7 @@ async def submit_writing_attempt(attempt_id: str, req: WritingSubmissionRequest,
 @router.post("/attempts/{attempt_id}/retry-ai-grading")
 async def retry_ai_grading(attempt_id: str, request: Request,
                            current_user: Optional[User] = Depends(get_optional_user)):
-    """Chạy lại chấm điểm AI cho bài thi Writing hoặc Speaking nếu trước đó gặp lỗi hoặc bị kẹt (Chủ bài hoặc Admin)."""
+    """Chấm lại AI bài Writing/Speaking: Learner tối đa 2 lần AI chấm xong (chính thức + 1 phúc khảo); Admin không giới hạn."""
     is_admin = bool(current_user and current_user.role == "admin")
     attempt = get_owned_attempt(attempt_id, current_user.id if current_user else None, is_admin)
     if not attempt or attempt["skill"] not in ("writing", "speaking"):
@@ -63,7 +63,8 @@ async def retry_ai_grading(attempt_id: str, request: Request,
     if not is_admin:
         await run_in_threadpool(ensure_learner_can_retry, attempt)
     skill = attempt["skill"]
-    job = await run_in_threadpool(create_retry_job, attempt_id, skill)
+    expected_status = None if is_admin else attempt["status"]
+    job = await run_in_threadpool(create_retry_job, attempt_id, skill, expected_status)
 
     redis = getattr(request.app.state, "redis", None)
     for run in job.get("runs") or []:
