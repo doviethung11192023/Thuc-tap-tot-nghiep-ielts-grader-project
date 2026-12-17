@@ -3,13 +3,18 @@
 import React from "react";
 import Link from "next/link";
 import { Award, CheckCircle2, Compass, PenTool, Mic, ArrowRight, Sparkles } from "lucide-react";
+import { useSiteGuideStore } from "@/stores/site-guide-store";
 import type { PlacementSubmitResult } from "@/types/learning-profile";
 
 interface PlacementResultViewProps {
   result: PlacementSubmitResult;
 }
 
+const PROFILE_TOUR_ID = "tour-learning-profile";
+
 export function PlacementResultView({ result }: PlacementResultViewProps) {
+  const profileTourDone = useSiteGuideStore((s) => s.completedTours.includes(PROFILE_TOUR_ID));
+  const startTour = useSiteGuideStore((s) => s.startTour);
   const weakList = result.breakdown?.question_type_breakdown || [];
   const lDetail = result.breakdown?.listening;
   const rDetail = result.breakdown?.reading;
@@ -134,7 +139,8 @@ export function PlacementResultView({ result }: PlacementResultViewProps) {
 
         <div className="flex justify-end pt-2 border-t border-zinc-100">
           <Link
-            href="/learning-profile"
+            href="/learning-profile?tab=overview"
+            onClick={() => { if (!profileTourDone) startTour(PROFILE_TOUR_ID); }}
             className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#932120] hover:bg-[#7a1a19] text-white text-sm font-bold shadow-xs transition-colors"
           >
             <Compass className="w-4 h-4" />

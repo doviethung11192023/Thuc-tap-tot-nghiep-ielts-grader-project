@@ -8,11 +8,13 @@ import { Compass, Sparkles, ArrowRight, CheckCircle2, Clock, Award, ShieldAlert,
 import { m, useReducedMotion } from "motion/react";
 import { BlurFadeCard, SpotlightCard, StaggerGrid } from "@/components/motion";
 import { startRandomMock } from "@/services/student-test-practice";
+import { FEW_ATTEMPTS_NOTE, roadmapMatchLabel, type RoadmapMatchBasis } from "./roadmap-match-label";
 import type { JourneySkill, PersonalizedRoadmap, StudyMilestone } from "@/types/learning-profile";
 
 interface PersonalizedRoadmapSectionProps {
   roadmap?: PersonalizedRoadmap;
   milestones?: StudyMilestone[];
+  matchBasis: RoadmapMatchBasis;
 }
 
 const PHASE_BADGE: Record<string, { label: string; cls: string }> = {
@@ -21,7 +23,7 @@ const PHASE_BADGE: Record<string, { label: string; cls: string }> = {
   sprint: { label: "Giai đoạn 3: Nước rút Phòng thi Mock", cls: "bg-red-50 text-[#932120] border-red-200" },
 };
 
-export function PersonalizedRoadmapSection({ roadmap, milestones = [] }: PersonalizedRoadmapSectionProps) {
+export function PersonalizedRoadmapSection({ roadmap, milestones = [], matchBasis }: PersonalizedRoadmapSectionProps) {
   const prefersReduced = useReducedMotion();
   const router = useRouter();
   const [startingMock, setStartingMock] = useState(false);
@@ -184,7 +186,8 @@ export function PersonalizedRoadmapSection({ roadmap, milestones = [] }: Persona
                         <div className="space-y-1.5 min-w-0 relative z-10">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">
-                              {test.match_score}% Phù hợp
+                              {roadmapMatchLabel(test.match_score, matchBasis)}
+                              {matchBasis === "few" && <span className="font-medium"> · {FEW_ATTEMPTS_NOTE}</span>}
                             </span>
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-800">
                               {test.slot_label}

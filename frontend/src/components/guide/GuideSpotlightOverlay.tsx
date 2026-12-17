@@ -11,6 +11,9 @@ import { resolveTargetForRole } from "./guide-target-registry";
 import { computePopoverCoords, measureElementRect, type CutoutRect } from "./guide-spotlight-math";
 import type { GuideRole, GuideRolePack } from "@/types/site-guide";
 
+// Đủ lâu để trang đích tải xong dữ liệu (hồ sơ học tập mất 1-3 giây), không đóng tour giữa chừng
+const TARGET_WAIT_MS = 6000;
+
 interface GuideSpotlightOverlayProps {
   role: GuideRole;
   pack: GuideRolePack;
@@ -112,7 +115,7 @@ export function GuideSpotlightOverlay({ role, pack }: GuideSpotlightOverlayProps
         closeOverlay();
         toast.info(`Đã mở thẻ giải thích cho "${spec.label}" do mục này chưa hiển thị trên màn hình.`);
         if (spec.fallbackCardId) openConceptCard(spec.fallbackCardId);
-      }, 1500);
+      }, TARGET_WAIT_MS);
     }
 
     window.addEventListener("scroll", scheduleMeasure, { capture: true, passive: true });

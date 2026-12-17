@@ -13,6 +13,7 @@ const PracticeRadarMini = dynamic(
 );
 import { getCachedPracticeHistory } from "@/services/practice-history-cache";
 import { getLearningProfileOverview } from "@/services/learning-profile";
+import { FEW_ATTEMPTS_NOTE, getRoadmapMatchBasis, roadmapMatchLabel, type RoadmapMatchBasis } from "@/components/learning-profile/roadmap-match-label";
 import type { SkillScore, SmartRecommendedTest } from "@/types/learning-profile";
 
 const EMPTY_RADAR: SkillScore[] = [
@@ -29,6 +30,7 @@ export function PracticeHistorySidebarWidget() {
   const [radarData, setRadarData] = useState<SkillScore[]>(() => cached?.radar_data || []);
   const [nextTask, setNextTask] = useState<SmartRecommendedTest | null>(null);
   const [priorityReason, setPriorityReason] = useState<string>("");
+  const [matchBasis, setMatchBasis] = useState<RoadmapMatchBasis>("none");
   const [loading, setLoading] = useState<boolean>(() => !cached);
 
   useEffect(() => {
@@ -47,6 +49,7 @@ export function PracticeHistorySidebarWidget() {
         setRadarData(overview.radar_data?.length ? overview.radar_data : EMPTY_RADAR);
         setNextTask(overview.roadmap?.recommended_tests?.[0] ?? null);
         setPriorityReason(overview.roadmap?.priority_reason ?? "");
+        setMatchBasis(getRoadmapMatchBasis(overview));
         setLoading(false);
       })
       .catch((e) => {
@@ -71,14 +74,17 @@ export function PracticeHistorySidebarWidget() {
             className="bg-gradient-to-br from-red-50/90 via-white to-amber-50/50 rounded-3xl border border-[#932120]/25 p-5 shadow-2xs space-y-3 overflow-hidden"
           >
             <BorderBeam tone="crimson-amber" duration={9} />
-            <div className="flex items-center justify-between relative z-10">
+            <div className="flex items-center justify-between gap-2 relative z-10">
               <span className="inline-flex items-center gap-1.5 text-xs font-black text-[#932120]">
                 <Compass className="w-4 h-4" /> Nhiệm vụ Lộ trình Hôm nay
               </span>
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                {nextTask.match_score}% Match
+              <span className="shrink-0 whitespace-nowrap text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                {roadmapMatchLabel(nextTask.match_score, matchBasis)}
               </span>
             </div>
+            {matchBasis === "few" && (
+              <p className="text-[11px] text-zinc-500 text-right !mt-1 relative z-10">{FEW_ATTEMPTS_NOTE}</p>
+            )}
             <h4 className="text-sm font-bold text-zinc-900 line-clamp-2 relative z-10">{nextTask.title}</h4>
             <p className="text-[11px] text-zinc-600 leading-relaxed relative z-10">{priorityReason || nextTask.reason}</p>
             <Link

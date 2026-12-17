@@ -19,13 +19,12 @@ const TestPracticeScoreLineChart = dynamic(
 
 interface TestPracticeTabProps {
   data: LearningProfileTestPracticeData | null;
-  loading?: boolean;
 }
 
-export function TestPracticeTab({ data, loading }: TestPracticeTabProps) {
+export function TestPracticeTab({ data }: TestPracticeTabProps) {
   const [subTab, setSubTab] = useState<"highlight" | "report">("highlight");
 
-  if (loading || !data) {
+  if (!data) {
     return (
       <div className="py-24 text-center">
         <Loader2 className="w-9 h-9 animate-spin mx-auto text-[#932120] mb-3" />
