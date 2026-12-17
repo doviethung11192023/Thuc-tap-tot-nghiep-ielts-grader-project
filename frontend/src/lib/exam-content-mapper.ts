@@ -53,6 +53,7 @@ export function mapToListeningTestData(apiData: any): ListeningTestData | null {
       }
     }
     return {
+      section_id: sec.id ? String(sec.id) : undefined,
       section_number: ((idx % 4) + 1) as 1 | 2 | 3 | 4,
       title: sec.title || `Section ${idx + 1}`,
       audio_url: sec.audio_key || "https://cdn.freesound.org/previews/316/316844_4939433-lq.mp3",

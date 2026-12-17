@@ -81,3 +81,16 @@ def test_business_rule_codes_exist_in_source_of_truth():
         if code not in defined
     }
     assert not unknown, "Mã luật chưa có trong docs/source-of-truth.md:\n" + "\n".join(sorted(unknown))
+
+
+def test_endpoints_do_not_depend_on_get_current_user_directly():
+    """get_current_user không chặn tài khoản bị khoá (is_active=false): route phải dùng
+    get_current_active_user hoặc require_* (đều kiểm is_active). Rà soát bảo mật 2026-12-14
+    tìm thấy 31 route Learner (Tutor, learning-profile, placement, history) bỏ sót."""
+    violations = [
+        f"{_rel(p)}:{n}"
+        for p in _py_files(ENDPOINTS_DIR)
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+        if re.search(r"\bget_current_user\b", line)
+    ]
+    assert not violations, "Dùng get_current_active_user thay cho get_current_user: " + ", ".join(violations)

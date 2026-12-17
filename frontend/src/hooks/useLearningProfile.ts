@@ -23,6 +23,9 @@ let inFlightPromise: Promise<{
   practice: LearningProfileTestPracticeData;
 }> | null = null;
 
+// Nhiều nơi cùng hiện hồ sơ (trang hồ sơ, màn chào): nơi này tải lại thì nơi kia cũng đổi theo
+const profileListeners = new Set<() => void>();
+
 function isFreshCache(): boolean {
   return Boolean(cachedOverview && cachedPractice && Date.now() - cachedAt < PROFILE_CACHE_TTL_MS);
 }
@@ -54,6 +57,7 @@ function fetchSharedProfileData(forceRefresh = false) {
       cachedOverview = ovData;
       cachedPractice = prData;
       cachedAt = Date.now();
+      profileListeners.forEach((notify) => notify());
       return { overview: ovData, practice: prData };
     })
     .finally(() => {
@@ -97,6 +101,17 @@ export function useLearningProfile() {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    const syncFromCache = () => {
+      setOverview(cachedOverview);
+      setPractice(cachedPractice);
+    };
+    profileListeners.add(syncFromCache);
+    return () => {
+      profileListeners.delete(syncFromCache);
+    };
   }, []);
 
   useEffect(() => {

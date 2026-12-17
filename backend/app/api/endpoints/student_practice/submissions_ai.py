@@ -10,7 +10,7 @@ from app.core.learning_profile_redis_cache import invalidate_user_profile_redis
 from app.core.security import User, get_optional_user
 from app.services.practice.practice_attempt_lifecycle import get_owned_attempt, require_owned_attempt
 from app.services.expert.mock_expert_review_request import request_mock_expert_review
-from app.services.grading.attempt_retry_service import create_retry_job
+from app.services.grading.attempt_retry_service import create_retry_job, ensure_learner_can_retry
 from app.services.grading.grading_queue import enqueue_grading_run
 from app.services.speaking.speaking_submission_service import submit_speaking
 from app.services.writing.writing_attempt_service import submit_writing
@@ -54,14 +54,17 @@ async def submit_writing_attempt(attempt_id: str, req: WritingSubmissionRequest,
 @router.post("/attempts/{attempt_id}/retry-ai-grading")
 async def retry_ai_grading(attempt_id: str, request: Request,
                            current_user: Optional[User] = Depends(get_optional_user)):
-    """Chạy lại chấm điểm AI cho bài thi Writing hoặc Speaking nếu trước đó gặp lỗi hoặc bị kẹt (Chủ bài hoặc Admin)."""
+    """Chấm lại AI bài Writing/Speaking: Learner tối đa 2 lần AI chấm xong (chính thức + 1 phúc khảo); Admin không giới hạn."""
     is_admin = bool(current_user and current_user.role == "admin")
     attempt = get_owned_attempt(attempt_id, current_user.id if current_user else None, is_admin)
     if not attempt or attempt["skill"] not in ("writing", "speaking"):
         raise HTTPException(status_code=404, detail="Phiên làm bài không tồn tại")
 
+    if not is_admin:
+        await run_in_threadpool(ensure_learner_can_retry, attempt)
     skill = attempt["skill"]
-    job = await run_in_threadpool(create_retry_job, attempt_id, skill)
+    expected_status = None if is_admin else attempt["status"]
+    job = await run_in_threadpool(create_retry_job, attempt_id, skill, expected_status)
 
     redis = getattr(request.app.state, "redis", None)
     for run in job.get("runs") or []:

@@ -107,7 +107,6 @@ export default function LearningProfilePage() {
           userId={user?.id}
           userName={user?.full_name || 'Học viên'}
           data={overview}
-          loading={loading}
           onOpenGoalModal={() => setIsGoalModalOpen(true)}
           onRefresh={refresh}
         />
@@ -116,7 +115,6 @@ export default function LearningProfilePage() {
       {activeTab === 'test-practice' && (
         <TestPracticeTab
           data={practice}
-          loading={loading}
         />
       )}
 

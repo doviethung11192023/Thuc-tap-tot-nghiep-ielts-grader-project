@@ -14,10 +14,14 @@ let inflightRequest: { at: number; promise: Promise<LearnerNextStep> } | null = 
 let lastPrefetched: { at: number; data: LearnerNextStep } | null = null;
 let cachedNextStep: { key: string; data: LearnerNextStep; at: number } | null = null;
 
+// Thẻ đang hiện tự tải lại khi cache bị xoá (bấm "Làm mới", đổi mục tiêu), không cần dựng lại cả trang
+const invalidateListeners = new Set<() => void>();
+
 export function invalidateLearnerNextStepCache(): void {
   inflightRequest = null;
   lastPrefetched = null;
   cachedNextStep = null;
+  invalidateListeners.forEach((notify) => notify());
 }
 
 function fetchSharedNextStep(): Promise<LearnerNextStep> {
@@ -67,6 +71,15 @@ function initialNextStepState(refreshKey: string): NextStepState {
  */
 export function useLearnerNextStep(refreshKey: string) {
   const [state, setState] = useState<NextStepState>(() => initialNextStepState(refreshKey));
+  const [reloadCount, setReloadCount] = useState(0);
+
+  useEffect(() => {
+    const reload = () => setReloadCount((n) => n + 1);
+    invalidateListeners.add(reload);
+    return () => {
+      invalidateListeners.delete(reload);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,7 +111,7 @@ export function useLearnerNextStep(refreshKey: string) {
     return () => {
       cancelled = true;
     };
-  }, [refreshKey]);
+  }, [refreshKey, reloadCount]);
 
   return { nextStep: state.data, loading: state.key !== refreshKey, error: state.error };
 }

@@ -10,7 +10,7 @@ from app.core.learning_profile_redis_cache import (
     get_or_load_user_profile,
     invalidate_user_profile_redis,
 )
-from app.core.security import User, get_current_user
+from app.core.security import User, get_current_active_user
 from app.services.learner_journey.next_step_builder import compute_next_step
 from app.services.learning_profile.common import _cache
 from app.services.learning_profile.common import invalidate_user_profile_cache
@@ -43,13 +43,13 @@ def _drop_profile_cache(user_id: str) -> None:
 @router.get("/history")
 def get_student_history(page: int = Query(1, ge=1), limit: int = Query(10, ge=1, le=50),
                         skill: Optional[str] = None, status: Optional[str] = None,
-                        current_user: User = Depends(get_current_user)):
+                        current_user: User = Depends(get_current_active_user)):
     """Lịch sử các lần làm bài (band = kết quả chính thức), phân trang."""
     return ok(list_history(current_user.id, page, limit, skill, status))
 
 
 @router.delete("/history/{attempt_id}")
-async def delete_student_attempt(attempt_id: str, request: Request, current_user: User = Depends(get_current_user)):
+async def delete_student_attempt(attempt_id: str, request: Request, current_user: User = Depends(get_current_active_user)):
     """Luyện tập đang dở: xoá hẳn. Thi thử đang dở (thoát phòng thi): abandoned. Bài đã nộp: 409."""
     outcome = await run_in_threadpool(discard_attempt, current_user.id, attempt_id)
     _drop_profile_cache(current_user.id)
@@ -59,7 +59,7 @@ async def delete_student_attempt(attempt_id: str, request: Request, current_user
 
 
 @router.get("/learning-profile")
-async def get_student_learning_profile(request: Request, current_user: User = Depends(get_current_user)):
+async def get_student_learning_profile(request: Request, current_user: User = Depends(get_current_active_user)):
     """KPIs, mục tiêu, Radar, Donut, Heatmap của hồ sơ năng lực."""
     data = await get_or_load_user_profile(
         getattr(request.app.state, "redis", None),
@@ -72,7 +72,7 @@ async def get_student_learning_profile(request: Request, current_user: User = De
 
 
 @router.get("/learning-profile/next-step")
-async def get_learning_profile_next_step(request: Request, current_user: User = Depends(get_current_user)):
+async def get_learning_profile_next_step(request: Request, current_user: User = Depends(get_current_active_user)):
     """Thẻ "Bước tiếp theo" (BR-17, ADR-23): kỹ năng ưu tiên, điểm yếu, ≤ 3 gợi ý."""
     data = await get_or_load_user_profile(
         getattr(request.app.state, "redis", None),
@@ -85,7 +85,7 @@ async def get_learning_profile_next_step(request: Request, current_user: User = 
 
 
 @router.get("/learning-profile/test-practice")
-async def get_learning_profile_test_practice(request: Request, current_user: User = Depends(get_current_user)):
+async def get_learning_profile_test_practice(request: Request, current_user: User = Depends(get_current_active_user)):
     """Tab Test Practice: điểm 4 kỹ năng, biểu đồ 30 bài, dạng bài, lịch sử."""
     data = await get_or_load_user_profile(
         getattr(request.app.state, "redis", None),
@@ -98,7 +98,7 @@ async def get_learning_profile_test_practice(request: Request, current_user: Use
 
 
 @router.put("/learning-profile/goals")
-async def update_student_goals(req: GoalUpdateRequest, request: Request, current_user: User = Depends(get_current_user)):
+async def update_student_goals(req: GoalUpdateRequest, request: Request, current_user: User = Depends(get_current_active_user)):
     """Cập nhật band mục tiêu và ngày thi dự kiến (baseline đầu vào chỉ đo từ dữ liệu)."""
     payload = {f: getattr(req, f) for f in ("target_overall", "target_listening", "target_reading",
                                             "target_writing", "target_speaking", "test_date")
@@ -115,7 +115,7 @@ class StudyPlanUpdateRequest(BaseModel):
 
 
 @router.get("/learning-profile/streak-summary")
-async def get_student_streak_summary(request: Request, current_user: User = Depends(get_current_user)):
+async def get_student_streak_summary(request: Request, current_user: User = Depends(get_current_active_user)):
     """Endpoint siêu nhẹ cho Header Streak Pill trên mọi trang Học viên (cache 60s)."""
     data = await get_or_load_user_profile(
         getattr(request.app.state, "redis", None),
@@ -128,7 +128,7 @@ async def get_student_streak_summary(request: Request, current_user: User = Depe
 
 
 @router.put("/learning-profile/study-plan")
-async def update_student_study_plan(req: StudyPlanUpdateRequest, request: Request, current_user: User = Depends(get_current_user)):
+async def update_student_study_plan(req: StudyPlanUpdateRequest, request: Request, current_user: User = Depends(get_current_active_user)):
     """Cập nhật mục tiêu tuần (3/5/7 buổi) và công tắc nhắc giữ chuỗi 20:00 GMT+7 (FR-57)."""
     saved = await run_in_threadpool(update_study_plan, current_user.id, req.weekly_goal_days, req.reminder_enabled)
     _drop_profile_cache(current_user.id)
@@ -137,7 +137,7 @@ async def update_student_study_plan(req: StudyPlanUpdateRequest, request: Reques
 
 
 @router.post("/learning-profile/streak/repair")
-async def repair_student_streak(request: Request, current_user: User = Depends(get_current_user)):
+async def repair_student_streak(request: Request, current_user: User = Depends(get_current_active_user)):
     """Khôi phục chuỗi >= 5 ngày bị đứt trong cửa sổ 48h sau khi hoàn thành nhiệm vụ 2x (UC-47, BR-34)."""
     res = await run_in_threadpool(claim_streak_repair, current_user.id)
     _drop_profile_cache(current_user.id)
@@ -150,7 +150,7 @@ class EquippedBadgeUpdateRequest(BaseModel):
 
 
 @router.put("/learning-profile/equipped-badge")
-async def update_student_equipped_badge(req: EquippedBadgeUpdateRequest, request: Request, current_user: User = Depends(get_current_user)):
+async def update_student_equipped_badge(req: EquippedBadgeUpdateRequest, request: Request, current_user: User = Depends(get_current_active_user)):
     """Ghim 1 huy hiệu đã mở khóa cạnh tên (hoặc truyền null/'none' để ẩn)."""
     saved = await run_in_threadpool(equip_learner_badge, current_user.id, req.badge_id)
     _drop_profile_cache(current_user.id)

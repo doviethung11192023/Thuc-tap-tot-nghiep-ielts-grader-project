@@ -4,6 +4,7 @@ import React from "react";
 import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
 import { LearningProfileBanner } from "./LearningProfileBanner";
+import { getRoadmapMatchBasis } from "./roadmap-match-label";
 import { PersonalizedRoadmapSection } from "./PersonalizedRoadmapSection";
 import { QuickStatCards } from "./QuickStatCards";
 import { RecentSubmissionsList } from "./RecentSubmissionsList";
@@ -30,13 +31,13 @@ interface OverviewTabProps {
   userId?: string;
   userName: string;
   data: LearningProfileOverviewData | null;
-  loading?: boolean;
   onOpenGoalModal: () => void;
   onRefresh?: () => void;
 }
 
-export function OverviewTab({ userId, userName, data, loading, onOpenGoalModal, onRefresh }: OverviewTabProps) {
-  if (loading || !data) {
+export function OverviewTab({ userId, userName, data, onOpenGoalModal, onRefresh }: OverviewTabProps) {
+  // Đã có dữ liệu thì tải lại ngầm: không thay cả trang bằng vòng xoay (mất vị trí cuộn, trông như reload)
+  if (!data) {
     return (
       <div className="py-24 text-center">
         <Loader2 className="w-9 h-9 animate-spin mx-auto text-[#932120] mb-3" />
@@ -48,7 +49,7 @@ export function OverviewTab({ userId, userName, data, loading, onOpenGoalModal, 
   return <OverviewContent userId={userId} userName={userName} data={data} onOpenGoalModal={onOpenGoalModal} onRefresh={onRefresh} />;
 }
 
-function OverviewContent({ userId, userName, data, onOpenGoalModal, onRefresh }: Omit<OverviewTabProps, "loading"> & { data: LearningProfileOverviewData }) {
+function OverviewContent({ userId, userName, data, onOpenGoalModal, onRefresh }: OverviewTabProps & { data: LearningProfileOverviewData }) {
   const {
     kpis,
     goals,
@@ -97,7 +98,7 @@ function OverviewContent({ userId, userName, data, onOpenGoalModal, onRefresh }:
       )}
 
       {/* 2. Lộ Trình Luyện Đề Cá Nhân Hóa */}
-      <PersonalizedRoadmapSection roadmap={roadmap} milestones={study_milestones} />
+      <PersonalizedRoadmapSection roadmap={roadmap} milestones={study_milestones} matchBasis={getRoadmapMatchBasis(data)} />
 
       {/* 3. Theo Dõi Trình Độ Thay Đổi Hàng Tháng */}
       <MonthlyProgressSection progression={monthly_progression} scorecard={monthly_scorecard} />

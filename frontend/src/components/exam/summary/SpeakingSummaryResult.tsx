@@ -16,6 +16,7 @@ import {
 import { useSpeakingAttemptSummary } from '@/hooks/useSpeakingAttemptSummary';
 import { requestPracticeExpertReview } from '@/services/expert';
 import { retryAiGrading } from '@/services/student-test-practice';
+import { AiAppealButton } from './ai-appeal-button';
 import { toast } from "sonner";
 import {
   CriteriaGrid,
@@ -207,6 +208,12 @@ export const SpeakingSummaryResult: React.FC<SpeakingSummaryResultProps> = ({
                 <p className="text-[11px] text-amber-700">
                   Điểm số AI hiển thị dưới đây là điểm ước lượng chẩn đoán sơ bộ.
                 </p>
+              </div>
+            )}
+
+            {data.status === 'scored' && (
+              <div className="flex justify-center">
+                <AiAppealButton regrade={data.ai_regrade} loading={retryingAi} onConfirm={handleRetryAi} />
               </div>
             )}
 

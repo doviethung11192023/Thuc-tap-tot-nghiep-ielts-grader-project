@@ -28,7 +28,7 @@ export default function ListeningWorkspacePage() {
   const summaryPath = (id: string) =>
     `/test-practice/listening/${testId}/summary?attemptId=${id}&parts=${parts.join(',')}${returnQuery}`;
 
-  const { loading, attemptId, attemptError, attemptErrorStatus, contentErrorStatus, deadlineMs, listeningData, savedWork, closedAttempt } =
+  const { loading, attemptId, attemptError, attemptErrorStatus, contentErrorStatus, deadlineMs, listeningData, savedWork, audioStartedAtMs, closedAttempt } =
     useExamWorkspaceContent(testId, 'listening', mode);
   // Tự lưu đáp án lên server (FR-11): mất mạng, đóng tab hay đổi máy vẫn làm tiếp được
   const [answers, setAnswers] = useState<Record<number, string | string[]> | null>(null);
@@ -123,6 +123,7 @@ export default function ListeningWorkspacePage() {
         testData={listeningData}
         initialAnswers={savedWork?.answers}
         onAnswersChange={setAnswers}
+        audioStartedAtMs={audioStartedAtMs}
         mode={mode}
         attemptId={attemptId}
         attemptError={attemptError}

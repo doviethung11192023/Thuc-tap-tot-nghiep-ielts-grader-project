@@ -57,6 +57,8 @@ export function useExamWorkspaceContent(
   const startedKeyRef = useRef<string | null>(null);
   // Bài đã lưu trên server khi làm tiếp bài dở, kể cả trên máy khác (FR-11)
   const [savedWork, setSavedWork] = useState<SavedWork | null>(null);
+  // Listening Mock: section_id -> lúc bắt đầu phát audio, theo đồng hồ client (BR-07: phát một lần)
+  const [audioStartedAtMs, setAudioStartedAtMs] = useState<Record<string, number>>({});
   // Promise của lần bắt đầu attempt (1 lần duy nhất mỗi (testId, skill, mode), kể cả khi StrictMode chạy effect hai lần)
   const startRef = useRef<Promise<{ attempt_id?: string } | null> | null>(null);
 
@@ -81,6 +83,7 @@ export function useExamWorkspaceContent(
         setContentErrorStatus(null);
         setDeadlineMs(null);
         setSavedWork(null);
+        setAudioStartedAtMs({});
         setClosedAttempt(null);
       }
       if (!startRef.current) {
@@ -96,6 +99,10 @@ export function useExamWorkspaceContent(
               setAttemptId(attemptRes.attempt_id);
               setAttemptMode(attemptRes.mode ?? null);   // attempt dở có thể khác mode trên URL
               setSavedWork(attemptRes.saved_work ?? null);
+              const now = Date.now();
+              setAudioStartedAtMs(Object.fromEntries(
+                Object.entries((attemptRes.audio_played ?? {}) as Record<string, number>)
+                  .map(([sectionId, elapsedSec]) => [sectionId, now - elapsedSec * 1000])));
               if (attemptRes.deadline_at) {
                 // Quy hạn của server về đồng hồ client để không phụ thuộc lệch giờ máy
                 const serverNow = attemptRes.server_time ? Date.parse(attemptRes.server_time) : Date.now();
@@ -162,6 +169,7 @@ export function useExamWorkspaceContent(
     contentErrorStatus,
     deadlineMs,
     savedWork,
+    audioStartedAtMs,
     closedAttempt,
     readingData,
     listeningData,

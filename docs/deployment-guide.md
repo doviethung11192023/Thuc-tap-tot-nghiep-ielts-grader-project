@@ -82,9 +82,10 @@ Ký hiệu: ⛔ bỏ qua là có lỗ hổng hoặc hỏng chức năng · ⚠�
 
 ## 5. Database
 
-- Migration chạy bằng `psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -1 -f <file>` (xem `supabase/README.md`). Project hiện tại đã áp tới `20261124120000_read_only_rls_for_later_tables.sql`.
+- Migration chạy bằng `psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -1 -f <file>` (xem `supabase/README.md`). Project hiện tại đã áp tới `20261214120000_revoke_public_execute_on_difficulty_stats.sql` (áp 2026-12-14, kiểm bằng `supabase/tests/function_execute_privileges_test.sql`).
 - Project mới: chạy lần lượt mọi file trong `supabase/migrations/` theo tên, rồi các test trong `supabase/tests/` (đều ROLLBACK, an toàn).
-- Sau migration, kiểm: `supabase/tests/read_only_rls_test.sql` (anon/authenticated không ghi được bảng nào).
+- Sau migration, kiểm: `supabase/tests/read_only_rls_test.sql` (anon/authenticated không ghi được bảng nào) và `supabase/tests/function_execute_privileges_test.sql` (không hàm SECURITY DEFINER nào anon gọi được).
+- Từ migration `20261214120000`, hàm mới trong `public` **không** tự có EXECUTE cho `anon`/`authenticated`: hàm Learner cần gọi hoặc dùng trong policy RLS phải `GRANT EXECUTE` tường minh trong chính migration của nó.
 
 ## 6. Phụ thuộc
 
