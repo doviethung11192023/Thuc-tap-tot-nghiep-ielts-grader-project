@@ -92,7 +92,8 @@ def test_bl01_student_goals_ignores_input_band_and_allows_any_target(monkeypatch
     def _spy_db():
         return SimpleNamespace(
             table=lambda n: SimpleNamespace(
-                update=lambda p: (captured.append(p), orig_db.table(n).update(p))[1]
+                select=lambda *a: orig_db.table(n).select(*a),
+                update=lambda p: (captured.append(p), orig_db.table(n).update(p))[1],
             )
         )
 

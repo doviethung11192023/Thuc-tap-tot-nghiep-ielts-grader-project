@@ -92,8 +92,32 @@ def get_goals(user_id: str) -> Optional[dict[str, Any]]:
     return {**rows[0], "updated_at": None}
 
 
+SKILL_TARGET_FIELDS = ("target_listening", "target_reading", "target_writing", "target_speaking")
+
+
+def derive_target_overall(skill_targets: list[float]) -> float:
+    """Overall mục tiêu = trung bình 4 kỹ năng, làm tròn kiểu IELTS (.25 lên .5, .75 lên 1)."""
+    mean = sum(skill_targets) / len(skill_targets)
+    whole = int(mean)
+    rem = round(mean - whole, 4)
+    return float(whole) + (0.0 if rem < 0.25 else 0.5 if rem < 0.75 else 1.0)
+
+
+def _with_derived_overall(user_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Không cho Overall lệch khỏi 4 kỹ năng (vd. L8.5 R9 W8.5 S8 mà Overall 4.0):
+    đủ 4 mục tiêu kỹ năng (mới gửi + đang lưu) thì Overall luôn tính lại, bỏ qua giá trị gửi lên."""
+    if "target_overall" not in payload and not any(f in payload for f in SKILL_TARGET_FIELDS):
+        return payload
+    rows = db().table("learner_profiles").select(", ".join(SKILL_TARGET_FIELDS)) \
+        .eq("user_id", user_id).execute().data or [{}]
+    merged = {f: payload.get(f, rows[0].get(f)) for f in SKILL_TARGET_FIELDS}
+    if all(v is not None for v in merged.values()):
+        payload["target_overall"] = derive_target_overall([float(v) for v in merged.values()])
+    return payload
+
+
 def save_goals(user_id: str, goals: dict[str, Any]) -> dict[str, Any]:
-    payload = _validate_goal_payload(goals)
+    payload = _with_derived_overall(user_id, _validate_goal_payload(goals))
     res = db().table("learner_profiles").update(payload).eq("user_id", user_id).execute()
     if not res.data:
         raise ForbiddenError("Chỉ Learner mới đặt mục tiêu IELTS")

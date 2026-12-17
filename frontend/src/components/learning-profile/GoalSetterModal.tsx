@@ -2,9 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { X, Target, Calendar, Loader2, Save, Sparkles, ShieldCheck, Compass } from "lucide-react";
+import { X, Target, Calendar, Loader2, Save, ShieldCheck, Compass } from "lucide-react";
 import type { GoalUpdatePayload, LearningProfileGoals } from "@/types/learning-profile";
 import { getBaselineMeta } from "./baseline-meta";
+import { TARGET_BAND_OPTIONS as BAND_OPTIONS, deriveTargetOverall } from "@/lib/ielts-target-band";
 
 interface GoalSetterModalProps {
   isOpen: boolean;
@@ -14,16 +15,7 @@ interface GoalSetterModalProps {
   saving: boolean;
 }
 
-const BAND_OPTIONS = [4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0];
-
-function roundIeltsBand(v: number): number {
-  const w = Math.floor(v);
-  const r = v - w;
-  return r < 0.25 ? w : r < 0.75 ? w + 0.5 : w + 1;
-}
-
 export function GoalSetterModal({ isOpen, onClose, currentGoals, onSave, saving }: GoalSetterModalProps) {
-  const [targetOverall, setTargetOverall] = useState<number>(currentGoals.target_band || 6.5);
   const [targetL, setTargetL] = useState<number>(currentGoals.target_listening || currentGoals.target_band || 7.0);
   const [targetR, setTargetR] = useState<number>(currentGoals.target_reading || currentGoals.target_band || 7.0);
   const [targetW, setTargetW] = useState<number>(currentGoals.target_writing || 6.0);
@@ -36,7 +28,6 @@ export function GoalSetterModal({ isOpen, onClose, currentGoals, onSave, saving 
   if (prevKey !== syncKey) {
     setPrevKey(syncKey);
     if (isOpen) {
-      setTargetOverall(currentGoals.target_band || 6.5);
       setTargetL(currentGoals.target_listening || currentGoals.target_band || 7.0);
       setTargetR(currentGoals.target_reading || currentGoals.target_band || 7.0);
       setTargetW(currentGoals.target_writing || 6.0);
@@ -57,14 +48,15 @@ export function GoalSetterModal({ isOpen, onClose, currentGoals, onSave, saving 
   if (!isOpen) return null;
 
   const todayIso = new Date().toISOString().slice(0, 10);
-  const computedOverall = roundIeltsBand((targetL + targetR + targetW + targetS) / 4);
+  // Overall không chọn riêng: luôn = trung bình 4 kỹ năng (làm tròn IELTS), backend cũng tính lại
+  const computedOverall = deriveTargetOverall(targetL, targetR, targetW, targetS);
   const baselineMeta = getBaselineMeta(currentGoals.baseline_source);
   const canLaunchPlacement = currentGoals.placement_enabled !== false && (currentGoals.baseline_needs_calibration || currentGoals.can_retake_placement);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const success = await onSave({
-      target_overall: Number(targetOverall),
+      target_overall: computedOverall,
       target_listening: Number(targetL),
       target_reading: Number(targetR),
       target_writing: Number(targetW),
@@ -137,27 +129,12 @@ export function GoalSetterModal({ isOpen, onClose, currentGoals, onSave, saving 
             </div>
           </div>
 
-          <div>
-            <label className="block font-semibold text-zinc-700 mb-1">Mục tiêu Tổng (Target Overall):</label>
-            <select
-              value={targetOverall}
-              onChange={(e) => setTargetOverall(parseFloat(e.target.value))}
-              className="w-full px-3 py-2 border border-zinc-300 rounded-xl bg-white font-bold text-[#932120] focus:outline-none focus:ring-1 focus:ring-[#932120]"
-            >
-              {BAND_OPTIONS.map((b) => <option key={b} value={b}>Band {b.toFixed(1)}</option>)}
-            </select>
-          </div>
-
           <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-bold text-zinc-700">Mục tiêu chi tiết 4 kỹ năng:</p>
-              <button
-                type="button"
-                onClick={() => setTargetOverall(computedOverall)}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#932120] hover:underline cursor-pointer"
-              >
-                <Sparkles className="w-3 h-3" /> Khớp Overall ({computedOverall.toFixed(1)})
-              </button>
+              <p className="font-bold text-zinc-700">Mục tiêu 4 kỹ năng <span className="font-normal text-zinc-500">(Overall tự tính)</span></p>
+              <span className="text-[11px] font-semibold text-zinc-600">
+                Overall: <span className="text-sm font-black text-[#932120] tabular-nums">{computedOverall.toFixed(1)}</span>
+              </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {skillTargets.map((st) => (

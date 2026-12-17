@@ -82,7 +82,7 @@ Expert **nhận sẵn** đề, bài làm, điểm và nhận xét của AI, rồ
 | FR-03 | Tài khoản | Admin tạo tài khoản Expert; Expert kích hoạt qua link mời |
 | FR-04 | Tài khoản | Admin khoá/mở khoá Learner và Expert |
 | FR-05 | Tài khoản | Phân quyền theo vai trò và theo quyền sở hữu dữ liệu |
-| FR-06 | Mục tiêu | Band mục tiêu tổng, band mục tiêu từng kỹ năng, ngày thi dự kiến |
+| FR-06 | Mục tiêu | Band mục tiêu từng kỹ năng và ngày thi dự kiến; band mục tiêu tổng luôn bằng trung bình 4 kỹ năng làm tròn theo BR-02, hệ thống tự tính khi lưu và khi đọc, Learner không chọn riêng (2026-12-17) |
 | FR-07 | Dashboard | Band hiện tại từng kỹ năng, khoảng cách tới mục tiêu, số ngày còn lại, lịch sử, biểu đồ tiến bộ |
 | FR-08 | Dashboard | Lộ trình (BR-17, ADR-23): 1 kỹ năng ưu tiên, điểm yếu (dạng câu L/R theo mô hình năng lực Elo; tiêu chí và dạng task W/S), 3 gợi ý bắt đầu được ngay, 1 câu lý do sinh theo mẫu. Chỉ dùng luật và mô hình năng lực, không dùng LLM. **Tính lúc xem, không lưu** |
 | FR-09 | Practice | R/L: làm cả đề hoặc chọn phần, không giới hạn giờ, được dừng và tua audio, xem đáp án ngay sau khi nộp |
