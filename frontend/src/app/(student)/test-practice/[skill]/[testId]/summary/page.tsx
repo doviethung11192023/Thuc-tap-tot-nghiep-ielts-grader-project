@@ -230,6 +230,7 @@ export default function SkillSummaryResultPage() {
 
         <Link
           id={`btn-view-detailed-${skill}-result`}
+          prefetch
           href={`/test-practice/${skill}/${testId}/detail?${[attemptId ? `attemptId=${attemptId}` : '', partsParam ? `parts=${partsParam}` : '', returnUrl ? `returnUrl=${encodeURIComponent(returnUrl)}` : ''].filter(Boolean).join('&')}`}
           className="w-full sm:w-auto h-10 px-6 rounded-xl bg-[#932120] hover:bg-[#7a1a19] text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 active:scale-95"
         >

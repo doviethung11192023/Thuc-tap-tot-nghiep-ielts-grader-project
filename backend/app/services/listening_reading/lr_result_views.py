@@ -14,6 +14,11 @@ from app.services.listening_reading.lr_test_content import build_lr_sections, lo
 from app.db.supabase import db
 
 
+# Dùng chung cho mọi request: db() giữ một client Supabase cho mỗi luồng, nên tạo pool mới mỗi lần
+# là dựng lại client và bắt tay TLS cho từng truy vấn (đo được ~160 ms mỗi request)
+_READ_POOL = ThreadPoolExecutor(max_workers=12, thread_name_prefix="lr-result")
+
+
 def _compute_time_spent_sec(attempt: dict[str, Any]) -> Optional[int]:
     started, submitted = attempt.get("started_at"), attempt.get("submitted_at")
     if not started or not submitted:
@@ -35,14 +40,13 @@ def _band(attempt: dict[str, Any]):
 
 
 def build_lr_summary(attempt: dict[str, Any]) -> dict[str, Any]:
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        f_answers = pool.submit(
-            lambda: db().table("answers").select("is_correct, questions(question_groups(question_type, subtype))")
-            .eq("attempt_id", attempt["id"]).execute().data or []
-        )
-        f_title = pool.submit(_title, attempt["test_id"])
-        rows = f_answers.result()
-        title = f_title.result()
+    f_answers = _READ_POOL.submit(
+        lambda: db().table("answers").select("is_correct, questions(question_groups(question_type, subtype))")
+        .eq("attempt_id", attempt["id"]).execute().data or []
+    )
+    f_title = _READ_POOL.submit(_title, attempt["test_id"])
+    rows = f_answers.result()
+    title = f_title.result()
     stats: dict[str, dict[str, int]] = defaultdict(lambda: {"total": 0, "correct": 0})
     for a in rows:
         group = ((a.get("questions") or {}).get("question_groups") or {})
@@ -71,26 +75,25 @@ def build_lr_summary(attempt: dict[str, Any]) -> dict[str, Any]:
 def build_lr_detail(attempt: dict[str, Any]) -> dict[str, Any]:
     if attempt["status"] in ("in_progress", "abandoned"):
         raise InvalidRequestError("Chỉ xem đáp án sau khi nộp bài")   # FR-14
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        f_test = pool.submit(load_lr_test, attempt["test_id"])
-        f_answers = pool.submit(
-            lambda: db().table("answers").select("question_id, answer, is_correct")
-            .eq("attempt_id", attempt["id"]).execute().data or []
-        )
-        f_sections = pool.submit(
-            lambda: {
-                r["section_id"]
-                for r in (
-                    db().table("attempt_sections").select("section_id")
-                    .eq("attempt_id", attempt["id"]).execute().data or []
-                )
-            }
-        )
-        test = f_test.result()
-        if not test:
-            raise NotFoundError("Bài thi không tồn tại")
-        answer_rows = f_answers.result()
-        practiced = f_sections.result()
+    f_test = _READ_POOL.submit(load_lr_test, attempt["test_id"])
+    f_answers = _READ_POOL.submit(
+        lambda: db().table("answers").select("question_id, answer, is_correct")
+        .eq("attempt_id", attempt["id"]).execute().data or []
+    )
+    f_sections = _READ_POOL.submit(
+        lambda: {
+            r["section_id"]
+            for r in (
+                db().table("attempt_sections").select("section_id")
+                .eq("attempt_id", attempt["id"]).execute().data or []
+            )
+        }
+    )
+    test = f_test.result()
+    if not test:
+        raise NotFoundError("Bài thi không tồn tại")
+    answer_rows = f_answers.result()
+    practiced = f_sections.result()
     sections = build_lr_sections(test, with_keys=True, answers={a["question_id"]: a for a in answer_rows},
                                  only_sections=practiced or None)
     return {
