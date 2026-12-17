@@ -16,12 +16,15 @@ import { AnnotationToolbarPopover } from '@/components/exam/annotations/Annotati
 import { ExamNotesDrawer } from '@/components/exam/annotations/ExamNotesDrawer';
 import { useListeningPlayer } from '@/hooks/useListeningPlayer';
 import { useExamAnnotationsStore } from '@/stores/exam-annotations-store';
+import { recordMockAudioPlay } from '@/services/student-test-practice';
 import { useSuppressSiteGuide } from '@/stores/site-guide-store';
 
 const PracticeAiTutorDrawer = dynamic(
   () => import('@/components/exam/tutor/PracticeAiTutorDrawer').then((m) => m.PracticeAiTutorDrawer),
   { ssr: false, loading: () => null }
 );
+
+const sectionAudioKey = (s: { section_id?: string; section_number: number }) => s.section_id || String(s.section_number);
 
 interface ListeningWorkspaceProps {
   testData: ListeningTestData;
@@ -39,13 +42,29 @@ interface ListeningWorkspaceProps {
   initialAnswers?: Record<string, string | string[]>;
   /** Báo mỗi lần đáp án đổi để trang cha tự lưu lên server. */
   onAnswersChange?: (answers: Record<number, string | string[]>) => void;
+  /** Thi thử: section_id -> lúc audio bắt đầu phát (ms), để mở lại thì nghe tiếp chứ không nghe lại. */
+  audioStartedAtMs?: Record<string, number>;
 }
 
-export function ListeningWorkspace({ testData, mode, attemptId, attemptError, selectedParts, returnUrl, onAbandon, deadlineMs, onSubmit, initialAnswers, onAnswersChange }: ListeningWorkspaceProps) {
+export function ListeningWorkspace({ testData, mode, attemptId, attemptError, selectedParts, returnUrl, onAbandon, deadlineMs, onSubmit, initialAnswers, onAnswersChange, audioStartedAtMs }: ListeningWorkspaceProps) {
   useSuppressSiteGuide("exam-workspace");
   const router = useRouter();
-  const [activeSection, setActiveSection] = useState<number>(0);
-  const [activeAudioSection, setActiveAudioSection] = useState<number>(0);
+  const availableSections = useMemo(() => {
+    const list = testData.sections.map((s, idx) => ({ ...s, sectionNumber: s.section_number || idx + 1 }));
+    if (!selectedParts?.length) return list;
+    const partNums = selectedParts.map(Number);
+    const filtered = list.filter((s) => partNums.includes(s.sectionNumber));
+    return filtered.length > 0 ? filtered : list;
+  }, [testData.sections, selectedParts]);
+
+  // Thi thử mở lại giữa chừng: tiếp tục ở section đã phát gần nhất, không quay về Section 1 (BR-07)
+  const [resumedSection] = useState<number>(() =>
+    mode === 'exam'
+      ? availableSections.reduce((last, s, idx) => (audioStartedAtMs?.[sectionAudioKey(s)] !== undefined ? idx : last), -1)
+      : -1
+  );
+  const [activeSection, setActiveSection] = useState<number>(Math.max(0, resumedSection));
+  const [activeAudioSection, setActiveAudioSection] = useState<number>(Math.max(0, resumedSection));
   const [examPhase, setExamPhase] = useState<'audio' | 'review' | 'expired'>('audio');
   const [reviewSeconds, setReviewSeconds] = useState<number>(120);
   const [userAnswers, setUserAnswers] = useState<Record<number, string | string[]>>({});
@@ -79,14 +98,6 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
   const [isGrading, setIsGrading] = useState<boolean>(false);
   const hlRootRef = useRef<HTMLDivElement>(null);
 
-  const availableSections = useMemo(() => {
-    const list = testData.sections.map((s, idx) => ({ ...s, sectionNumber: s.section_number || idx + 1 }));
-    if (!selectedParts?.length) return list;
-    const partNums = selectedParts.map(Number);
-    const filtered = list.filter((s) => partNums.includes(s.sectionNumber));
-    return filtered.length > 0 ? filtered : list;
-  }, [testData.sections, selectedParts]);
-
   const currentSection = availableSections[activeSection] || availableSections[0];
   const audioSection =
     mode === 'exam'
@@ -106,15 +117,27 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
 
   const player = useListeningPlayer({
     audioUrl: audioSection?.audio_url,
-    sectionKey: String(
-      audioSection?.sectionNumber ||
-        audioSection?.section_number ||
-        (mode === 'exam' ? activeAudioSection : activeSection)
-    ),
+    sectionKey: audioSection ? sectionAudioKey(audioSection) : undefined,
     defaultDuration: audioSection?.duration_seconds || 450,
     autoPlayOnSectionChange: mode === 'exam',
     onEnded: handleAudioEnded,
+    livePlayback:
+      mode === 'exam'
+        ? {
+            startedAtMs: audioStartedAtMs ?? {},
+            onFirstPlay: (sectionId) => { if (attemptId) void recordMockAudioPlay(attemptId, sectionId); },
+          }
+        : undefined,
   });
+
+  // Thi thử: trình duyệt hỏi lại trước khi tải lại hoặc đóng tab, vì audio vẫn chạy tiếp
+  const warnBeforeLeaving = mode === 'exam' && !isGrading;
+  useEffect(() => {
+    if (!warnBeforeLeaving) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [warnBeforeLeaving]);
 
   // BR-07: Listening Mock 30 phút cho cả 4 section (7,5 phút/section). Phải khớp deadline server
   // (tests.duration_minutes = 30), nếu dài hơn thì bài tự nộp lúc hết giờ bị server từ chối 409.
@@ -308,6 +331,12 @@ export function ListeningWorkspace({ testData, mode, attemptId, attemptError, se
         onSeek={player.seek}
         audioEventHandlers={player.audioEventHandlers}
       />
+
+      {resumedSection >= 0 && examPhase === 'audio' && !player.isPlaying && (
+        <div role="status" className="bg-amber-50 border-b border-amber-200 px-6 py-2.5 shrink-0 text-xs sm:text-sm text-amber-900 font-medium">
+          Audio thi thử chỉ phát một lần và vẫn chạy khi bạn rời phòng thi. Bấm nút phát để nghe tiếp từ vị trí hiện tại.
+        </div>
+      )}
 
       {mode === 'exam' && examPhase === 'review' && (
         <div

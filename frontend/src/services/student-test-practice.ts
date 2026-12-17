@@ -116,6 +116,26 @@ export async function saveAttemptWork(attemptId: string, payload: SaveAttemptWor
   return res.data.data;
 }
 
+const AUDIO_PLAY_RETRY_DELAYS_MS = [0, 1000, 3000, 8000];
+
+/**
+ * Báo server section Listening Mock bắt đầu phát (BR-07: phát một lần). Mạng chập chờn thì thử lại,
+ * vì thiếu mốc này thì tải lại trang sẽ nghe lại được từ đầu. Không ném lỗi: không được làm hỏng bài thi.
+ */
+export async function recordMockAudioPlay(attemptId: string, sectionId: string): Promise<void> {
+  for (const delay of AUDIO_PLAY_RETRY_DELAYS_MS) {
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+    try {
+      await apiClient.post(`/api/v1/test-practice/attempts/${attemptId}/sections/${sectionId}/audio-play`);
+      return;
+    } catch (err) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status && status < 500) return;      // bài đã nộp hoặc hết giờ: thử lại không có tác dụng
+    }
+  }
+  console.warn("Không ghi được lượt phát audio");
+}
+
 export type MockSkill = "listening" | "reading" | "writing" | "speaking";
 
 export interface MockSkillSummary {

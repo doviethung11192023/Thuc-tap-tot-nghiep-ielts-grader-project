@@ -150,7 +150,7 @@ Expert **nhận sẵn** đề, bài làm, điểm và nhận xét của AI, rồ
 | BR-04 | Writing: mỗi task = trung bình 4 tiêu chí (TA/TR, CC, LR, GRA); **Task 2 nặng gấp đôi Task 1**: (T1 + 2·T2)/3, làm tròn 0.5. Practice **chọn** luyện 1 task thì lấy band của task đó. Bài mở cả 2 task (Mock, hoặc Practice cả bài) mà bỏ trống 1 task thì task đó = band 0, ví dụ T1 6.0 bỏ T2 → 2.0; phạm vi task ghi ở `attempt_sections` lúc lưu và nộp (chốt 2026-11-12) |
 | BR-05 | Speaking = trung bình 4 tiêu chí (FC, LR, GRA, P) |
 | BR-06 | Task 1 < 150 từ hoặc Task 2 < 250 từ: cảnh báo khi nộp (vẫn cho nộp); số từ được gửi cho AI để trừ điểm TA/TR |
-| BR-07 | Giờ Mock: L 30', R 60', W 60', S 11–14'. Server từ chối đáp án đến muộn hơn deadline 30 s. Listening Mock phát 1 lần, không dừng, không tua; Practice thì cho cả hai. Mất kết nối, đóng tab hay khởi động lại máy **không dừng đồng hồ**; quay lại trước hạn thì làm tiếp phần còn lại (chốt 2026-11-08) |
+| BR-07 | Giờ Mock: L 30', R 60', W 60', S 11–14'. Server từ chối đáp án đến muộn hơn deadline 30 s. Listening Mock phát 1 lần, không dừng, không tua; server ghi giờ bắt đầu phát từng section, nên tải lại trang hay đổi máy thì nghe tiếp theo giờ thật, không nghe lại (section chưa phát vẫn bắt đầu từ đầu, 2026-12-17); Practice thì cho cả hai. Mất kết nối, đóng tab hay khởi động lại máy **không dừng đồng hồ**; quay lại trước hạn thì làm tiếp phần còn lại (chốt 2026-11-08) |
 | BR-08 | Điểm Expert không ghi đè điểm AI; lưu và hiện cả hai. Mỗi attempt có **đúng 1 kết quả chính thức**: điểm Expert nếu có, nếu không thì điểm AI (riêng bài Mock đang chờ Expert thì điểm AI chỉ là "preliminary"). Chạy lại AI không thay được điểm Expert |
 | BR-09 | Không giới hạn số lần chấm AI mỗi ngày; chống lạm dụng bằng rate limit theo user và bắt buộc xác minh email |
 | BR-10 | Đề đã publish không sửa trực tiếp; sửa thì tạo phiên bản mới, attempt cũ vẫn trỏ về phiên bản cũ |
@@ -618,7 +618,7 @@ Luật quyết định **làm gì** (kỹ năng ưu tiên, ngày thi, bài chẩ
 | GET | `/tests`, `/test-sets` | Đề và bộ đề đã publish | Learner | 07, 08 |
 | POST | `/attempts` | Bắt đầu attempt; trả đề **không kèm đáp án** | Learner | 07–10 |
 | PUT | `/attempts/{id}/answers`, `/attempts/{id}/essays/{task_no}` | Tự lưu đáp án L/R hoặc một task Writing | Chủ bài | 07–09 |
-| POST | `/attempts/{id}/sections/{sid}/audio-play` | Ghi lượt phát Listening; Mock từ chối lượt 2 | Chủ bài | 08 |
+| POST | `/attempts/{id}/sections/{sid}/audio-play` | Ghi lượt phát Listening Mock; chỉ lần đầu đặt mốc, gọi lại trả số giây đã trôi qua | Chủ bài | 08 |
 | POST | `/attempts/{id}/speaking-uploads`, `/{rid}/confirm` | Presigned URL lên R2 và xác nhận file | Chủ bài | 10 |
 | POST | `/attempts/{id}/submit` | Nộp bài, kèm header `Idempotency-Key` | Chủ bài | 07–10 |
 | GET | `/attempts`, `/attempts/{id}/result` | Lịch sử; kết quả, đáp án, điểm tiêu chí, lỗi, điểm AI và Expert | Chủ bài, Expert được giao, Admin | 11 |

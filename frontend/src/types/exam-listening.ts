@@ -7,6 +7,7 @@ export interface ListeningTranscriptLine {
 }
 
 export interface ListeningSectionData {
+  section_id?: string;
   section_number: 1 | 2 | 3 | 4;
   title: string;
   audio_url: string;

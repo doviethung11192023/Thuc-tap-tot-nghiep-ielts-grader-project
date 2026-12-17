@@ -8,6 +8,13 @@ interface UseListeningPlayerProps {
   defaultDuration?: number;
   autoPlayOnSectionChange?: boolean;
   onEnded?: () => void;
+  /** Thi thử: audio chạy theo giờ thật, không nghe lại được. Bỏ trống ở Luyện tập. */
+  livePlayback?: {
+    /** sectionKey -> lúc section bắt đầu phát (ms), đọc một lần lúc mở phòng thi. */
+    startedAtMs: Record<string, number>;
+    /** Gọi đúng một lần khi một section bắt đầu phát lần đầu. */
+    onFirstPlay: (sectionKey: string) => void;
+  };
 }
 
 export function useListeningPlayer({
@@ -16,6 +23,7 @@ export function useListeningPlayer({
   defaultDuration = 450,
   autoPlayOnSectionChange = false,
   onEnded,
+  livePlayback,
 }: UseListeningPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const savedTimeBySectionRef = useRef<Record<string, number>>({});
@@ -27,6 +35,13 @@ export function useListeningPlayer({
   const autoPlayOnSectionChangeRef = useRef<boolean>(autoPlayOnSectionChange);
   const onEndedRef = useRef(onEnded);
   const mountedRef = useRef<boolean>(false);
+  const isLive = Boolean(livePlayback);
+  const liveStartRef = useRef<Record<string, number>>({ ...livePlayback?.startedAtMs });
+  const onFirstPlayRef = useRef(livePlayback?.onFirstPlay);
+
+  useEffect(() => {
+    onFirstPlayRef.current = livePlayback?.onFirstPlay;
+  }, [livePlayback?.onFirstPlay]);
 
   useEffect(() => {
     autoPlayOnSectionChangeRef.current = autoPlayOnSectionChange;
@@ -83,6 +98,20 @@ export function useListeningPlayer({
     }
   }, [audioUrl, currentKey]);
 
+  /** Thi thử, section đã từng phát: vị trí audio theo giờ thật (giây); chưa phát hoặc Luyện tập: null. */
+  const livePosition = useCallback((): number | null => {
+    const startedAt = isLive ? liveStartRef.current[activeKeyRef.current] : undefined;
+    return startedAt === undefined ? null : Math.max(0, (Date.now() - startedAt) / 1000);
+  }, [isLive]);
+
+  const markPlaying = useCallback(() => {
+    setIsPlaying(true);
+    const key = activeKeyRef.current;
+    if (!isLive || liveStartRef.current[key] !== undefined) return;
+    liveStartRef.current[key] = Date.now() - (audioRef.current?.currentTime || 0) * 1000;
+    onFirstPlayRef.current?.(key);
+  }, [isLive]);
+
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || !audioUrl) return;
@@ -93,11 +122,14 @@ export function useListeningPlayer({
       setIsPlaying(false);
     } else {
       setAudioError(null);
+      // Tải lại trang: nghe tiếp theo giờ thật. Vượt quá độ dài file thì trình duyệt tự báo ended.
+      const live = livePosition();
+      if (live !== null) audio.currentTime = live;
       audio.playbackRate = playbackSpeedRef.current;
       audio
         .play()
         .then(() => {
-          setIsPlaying(true);
+          markPlaying();
           setIsBuffering(false);
         })
         .catch((err) => {
@@ -107,7 +139,7 @@ export function useListeningPlayer({
           setAudioError("Không phát được âm thanh. Vui lòng bấm Play lại.");
         });
     }
-  }, [isPlaying, audioUrl]);
+  }, [isPlaying, audioUrl, livePosition, markPlaying]);
 
   const seek = useCallback(
     (timeInSeconds: number) => {
@@ -189,6 +221,15 @@ export function useListeningPlayer({
     if (!audio) return;
     if (audio.duration && !isNaN(audio.duration)) {
       setDuration(Math.round(audio.duration));
+      const live = livePosition();
+      if (live !== null && live >= audio.duration) {
+        // Section đã phát hết trong lúc rời phòng thi: sang section kế tiếp
+        pendingSeekRef.current = null;
+        setIsBuffering(false);
+        onEndedRef.current?.();
+        return;
+      }
+      if (live !== null) pendingSeekRef.current = live;
       if (pendingSeekRef.current && pendingSeekRef.current < audio.duration) {
         audio.currentTime = pendingSeekRef.current;
         setCurrentTime(pendingSeekRef.current);
@@ -198,7 +239,7 @@ export function useListeningPlayer({
     audio.playbackRate = playbackSpeedRef.current;
     setIsBuffering(false);
     setAudioError(null);
-  }, []);
+  }, [livePosition]);
 
   const handleCanPlay = useCallback(() => {
     setIsBuffering(false);
@@ -209,14 +250,12 @@ export function useListeningPlayer({
       audio.playbackRate = playbackSpeedRef.current;
       audio
         .play()
-        .then(() => {
-          setIsPlaying(true);
-        })
+        .then(markPlaying)
         .catch(() => {
           setIsPlaying(false);
         });
     }
-  }, []);
+  }, [markPlaying]);
 
   const handleWaiting = useCallback(() => {
     setIsBuffering(true);

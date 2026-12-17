@@ -1,4 +1,5 @@
 """Bắt đầu bài làm và tải nội dung đề (không kèm đáp án — ràng buộc 8) — UC-07/08/09/10."""
+import uuid
 from typing import Any, Dict, Optional
 
 from fastapi.concurrency import run_in_threadpool
@@ -9,6 +10,7 @@ from app.api.responses import ok, created
 from app.core.security import User, get_optional_user
 from app.core.student_content_cache import get_or_load
 from app.services.practice.attempt_saved_work import load_saved_work, save_work
+from app.services.practice.mock_audio_playback import played_sections, record_audio_play
 from app.services.practice.mock_attempt_draw import mock_summary, start_random_mock
 from app.services.practice.practice_attempt_lifecycle import get_owned_attempt, start_attempt
 from app.services.practice.test_content import load_test_content, resolve_test
@@ -39,6 +41,9 @@ def start_test_attempt(req: StartAttemptRequest, current_user: Optional[User] = 
     # Làm tiếp bài dở (kể cả trên máy khác): trả bài đã lưu trên server (FR-11)
     if not data.get("closed"):
         data["saved_work"] = load_saved_work({"id": data["attempt_id"], "skill": data["skill"]})
+        # Listening Mock: section nào đã phát audio và từ bao lâu, để tải lại trang không nghe lại được (BR-07)
+        data["audio_played"] = played_sections(
+            {"id": data["attempt_id"], "skill": data["skill"], "mode": data["mode"]})
     return created(data, message="Bắt đầu bài thi thành công")
 
 
@@ -79,6 +84,16 @@ def save_attempt_work(attempt_id: str, req: SaveWorkRequest,
         raise HTTPException(status_code=404, detail="Phiên làm bài không tồn tại")
     saved_at = save_work(attempt, req.answers, req.task1_text, req.task2_text, req.parts)
     return ok({"saved_at": saved_at})
+
+
+@router.post("/attempts/{attempt_id}/sections/{section_id}/audio-play")
+def record_section_audio_play(attempt_id: str, section_id: uuid.UUID,
+                              current_user: Optional[User] = Depends(get_optional_user)):
+    """Ghi lượt phát audio Listening Mock; chỉ lần đầu đặt mốc, lần sau trả số giây đã trôi qua (BR-07)."""
+    attempt = get_owned_attempt(attempt_id, current_user.id if current_user else None)
+    if not current_user or not attempt:
+        raise HTTPException(status_code=404, detail="Phiên làm bài không tồn tại")
+    return ok(record_audio_play(attempt, str(section_id)))
 
 
 @router.get("/attempts/{attempt_id}/content")
