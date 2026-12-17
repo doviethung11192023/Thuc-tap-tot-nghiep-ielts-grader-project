@@ -68,11 +68,12 @@ export function GuideMascotLauncher({
   }, [botName, badgeLabel, scale.mascotSize, minimized]);
 
   const getDefaultPos = useCallback(
-    (vw: number, vh: number) => ({ x: vw - size.w - scale.margin, y: vh - size.h - scale.margin }),
-    [size.w, size.h, scale.margin]
+    // Mặc định góc dưới bên trái (dưới thanh menu trái): góc phải hay che số liệu/nút của trang
+    (_vw: number, vh: number) => ({ x: scale.margin, y: vh - size.h - scale.margin }),
+    [size.h, scale.margin]
   );
   const { pos, dragging, dragHandlers, consumeWasDragged } = useDraggablePosition({
-    storageKey: "moonlab_guide_launcher_pos_v2",
+    storageKey: "moonlab_guide_launcher_pos_v3",
     width: size.w,
     height: size.h,
     margin: scale.margin,
@@ -89,7 +90,7 @@ export function GuideMascotLauncher({
       <div
         data-guide-ui="true"
         data-tour="guide-floating-launcher"
-        className="fixed z-[95] hidden sm:inline-flex items-center gap-1 right-4 bottom-4 p-1 rounded-full bg-[#932120] text-white border-2 border-amber-300 shadow-[0_8px_20px_rgba(147,33,32,0.35)]"
+        className="fixed z-[95] hidden sm:inline-flex items-center gap-1 left-4 bottom-4 p-1 rounded-full bg-[#932120] text-white border-2 border-amber-300 shadow-[0_8px_20px_rgba(147,33,32,0.35)]"
       >
         <button
           type="button"
@@ -132,7 +133,7 @@ export function GuideMascotLauncher({
               transform: `translate3d(${pos.x}px, ${pos.y}px, 0)${dragging ? " scale(1.05)" : ""}`,
               willChange: dragging ? "transform" : undefined,
             }
-          : { right: scale.margin, bottom: scale.margin }
+          : { left: scale.margin, bottom: scale.margin }
       }
       onPointerDown={dragHandlers.onPointerDown}
       onPointerMove={dragHandlers.onPointerMove}
