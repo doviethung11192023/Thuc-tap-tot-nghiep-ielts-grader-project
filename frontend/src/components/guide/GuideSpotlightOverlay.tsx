@@ -8,11 +8,13 @@ import { ArrowLeft, ArrowRight, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { useSiteGuideStore } from "@/stores/site-guide-store";
 import { resolveTargetForRole } from "./guide-target-registry";
-import { computePopoverCoords, measureElementRect, type CutoutRect } from "./guide-spotlight-math";
+import { useGuideSpotlightScrollLock } from "./use-guide-spotlight-scroll-lock";
+import { clipToVisible, computePopoverCoords, measureElementRect, measureTopInset, type CutoutRect } from "./guide-spotlight-math";
 import type { GuideRole, GuideRolePack } from "@/types/site-guide";
 
 // Đủ lâu để trang đích tải xong dữ liệu (hồ sơ học tập mất 1-3 giây), không đóng tour giữa chừng
 const TARGET_WAIT_MS = 6000;
+
 
 interface GuideSpotlightOverlayProps {
   role: GuideRole;
@@ -39,7 +41,7 @@ export function GuideSpotlightOverlay({ role, pack }: GuideSpotlightOverlayProps
   const targetId = activeStep?.targetId ?? activeSpotlightTargetId;
   const spec = targetId ? resolveTargetForRole(targetId, role) : null;
 
-  const [measured, setMeasured] = useState<{ targetId: string; rect: CutoutRect } | null>(null);
+  const [measured, setMeasured] = useState<{ targetId: string; rect: CutoutRect; topInset: number } | null>(null);
   const [viewport, setViewport] = useState({ w: 1280, h: 800 });
   const targetElRef = useRef<Element | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -55,7 +57,7 @@ export function GuideSpotlightOverlay({ role, pack }: GuideSpotlightOverlayProps
       rafRef.current = null;
       const el = targetElRef.current;
       if (!el || !el.isConnected || !targetId) return;
-      setMeasured({ targetId, rect: measureElementRect(el) });
+      setMeasured({ targetId, rect: measureElementRect(el), topInset: measureTopInset() });
       setViewport({ w: window.innerWidth, h: window.innerHeight });
     });
   }, [targetId]);
@@ -137,6 +139,8 @@ export function GuideSpotlightOverlay({ role, pack }: GuideSpotlightOverlayProps
     };
   }, [targetId, spec, pathname, searchParams, router, scheduleMeasure, closeOverlay, openConceptCard]);
 
+  useGuideSpotlightScrollLock(Boolean(targetId));
+
   useEffect(() => {
     if (!targetId) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -152,13 +156,16 @@ export function GuideSpotlightOverlay({ role, pack }: GuideSpotlightOverlayProps
 
   const rect = targetId && measured?.targetId === targetId ? measured.rect : null;
   if (typeof document === "undefined" || !targetId || !spec || !rect) return null;
+  // Chỉ soi phần phần tử nằm dưới header; khuất hẳn (vd. đổi cỡ cửa sổ) thì chỉ phủ tối, popover ở đầu vùng nội dung
+  const topInset = measured?.topInset ?? 0;
+  const visible = clipToVisible(rect, topInset, viewport.h);
 
   const totalSteps = activeTour ? activeTour.steps.length : 1;
   const isLastStep = !activeTour || activeTourStepIndex >= totalSteps - 1;
   const card = spec.fallbackCardId ? pack.cards.find((c) => c.id === spec.fallbackCardId) : null;
   const title = activeStep?.title ?? spec.label;
   const body = activeStep?.body ?? card?.summary ?? "Vùng chức năng được MoonBot đánh dấu cho bạn.";
-  const popover = computePopoverCoords(rect, viewport.w, viewport.h);
+  const popover = computePopoverCoords(visible ?? { ...rect, top: topInset, height: 0 }, viewport.w, viewport.h, topInset);
 
   const handleNext = () => {
     if (!activeTour) return clearSpotlight();
@@ -167,25 +174,27 @@ export function GuideSpotlightOverlay({ role, pack }: GuideSpotlightOverlayProps
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[120] pointer-events-none" data-guide-ui="true">
+    <div className="fixed inset-0 z-[120] pointer-events-none" data-guide-ui="true" data-guide-spotlight="true">
       <svg className="fixed inset-0 h-full w-full pointer-events-none" aria-hidden="true">
         <defs>
           <mask id={maskId}>
             <rect x="0" y="0" width="100%" height="100%" fill="white" />
-            <rect x={rect.left} y={rect.top} width={rect.width} height={rect.height} rx="12" fill="black" />
+            {visible && <rect x={visible.left} y={visible.top} width={visible.width} height={visible.height} rx="12" fill="black" />}
           </mask>
         </defs>
         <rect x="0" y="0" width="100%" height="100%" fill="rgba(17, 24, 39, 0.56)" mask={`url(#${maskId})`} />
-        <rect
-          x={rect.left}
-          y={rect.top}
-          width={rect.width}
-          height={rect.height}
-          rx="12"
-          fill="none"
-          stroke="#f59e0b"
-          strokeWidth="2.5"
-        />
+        {visible && (
+          <rect
+            x={visible.left}
+            y={visible.top}
+            width={visible.width}
+            height={visible.height}
+            rx="12"
+            fill="none"
+            stroke="#f59e0b"
+            strokeWidth="2.5"
+          />
+        )}
       </svg>
 
       <m.div
