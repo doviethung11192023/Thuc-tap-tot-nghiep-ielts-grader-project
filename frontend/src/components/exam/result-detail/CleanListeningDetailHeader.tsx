@@ -66,12 +66,23 @@ export function CleanListeningDetailHeader({
           <span>Làm lại</span>
         </button>
 
-        <Link
-          href={`/test-practice/listening/${testId}/summary`}
-          className="px-5 py-1.5 rounded-full bg-[#932120] hover:bg-[#7a1a19] text-white font-semibold text-xs md:text-sm shadow-xs transition-colors"
-        >
-          Hoàn thành
-        </Link>
+        {/* Hoàn thành = quay về trang tóm tắt; onBack giữ attemptId trong URL, thiếu nó trang tóm tắt báo "Không tìm thấy bài làm" */}
+        {onBack ? (
+          <button
+            type="button"
+            onClick={onBack}
+            className="px-5 py-1.5 rounded-full bg-[#932120] hover:bg-[#7a1a19] text-white font-semibold text-xs md:text-sm shadow-xs transition-colors cursor-pointer"
+          >
+            Hoàn thành
+          </button>
+        ) : (
+          <Link
+            href={`/test-practice/listening/${testId}/summary`}
+            className="px-5 py-1.5 rounded-full bg-[#932120] hover:bg-[#7a1a19] text-white font-semibold text-xs md:text-sm shadow-xs transition-colors"
+          >
+            Hoàn thành
+          </Link>
+        )}
 
         <button
           type="button"

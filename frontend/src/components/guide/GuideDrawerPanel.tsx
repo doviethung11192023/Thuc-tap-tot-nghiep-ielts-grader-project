@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
-import { Compass, MessageSquare, ScanEye, X } from "lucide-react";
+import { Compass, GripHorizontal, MessageSquare, ScanEye, X } from "lucide-react";
 import { RobotMascotLottie } from "@/components/exam/tutor/RobotMascotLottie";
+import { useDraggablePosition } from "@/components/exam/tutor/useDraggablePosition";
 import { MobileDrawer } from "@/components/ui/mobile-drawer";
 import { useSiteGuideStore } from "@/stores/site-guide-store";
 import { GuideQuestsTab } from "./GuideQuestsTab";
@@ -19,6 +20,10 @@ interface GuideDrawerPanelProps {
   guideConfig?: SiteGuidePublicConfig;
 }
 
+const PANEL_W = 392;
+const PANEL_MAX_H = 640;
+const PANEL_MARGIN = 20;
+
 const TABS: { id: GuideTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "quests", label: "Hành trình", icon: Compass },
   { id: "xray", label: "Soi luật", icon: ScanEye },
@@ -32,6 +37,28 @@ export function GuideDrawerPanel({ role, pack, currentPath, guideConfig }: Guide
   const setActiveTab = useSiteGuideStore((s) => s.setActiveTab);
 
   const [isMobile, setIsMobile] = useState(false);
+  // Chiều cao thật của khung = min(640px, 82% màn hình): hook kéo thả cần nó để giữ khung trong màn hình
+  const [panelH, setPanelH] = useState(PANEL_MAX_H);
+
+  useEffect(() => {
+    const update = () => setPanelH(Math.min(PANEL_MAX_H, Math.round(window.innerHeight * 0.82)));
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  // Mặc định mở ở góc dưới bên trái (bên phải hay che thông tin trang); kéo thanh tiêu đề để di chuyển
+  const getDefaultPanelPos = useCallback(
+    (_vw: number, vh: number) => ({ x: PANEL_MARGIN, y: Math.max(PANEL_MARGIN, vh - panelH - PANEL_MARGIN) }),
+    [panelH]
+  );
+  const panelDrag = useDraggablePosition({
+    storageKey: "moonlab_guide_panel_pos_v1",
+    width: PANEL_W,
+    height: panelH,
+    margin: 12,
+    getDefaultPos: getDefaultPanelPos,
+  });
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 639px)");
@@ -133,9 +160,19 @@ export function GuideDrawerPanel({ role, pack, currentPath, guideConfig }: Guide
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 14, scale: 0.97 }}
           transition={{ duration: 0.18 }}
-          className="fixed bottom-5 right-5 z-[105] flex h-[min(640px,82vh)] w-[392px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-[#932120]/20 bg-[#FFFDFB] shadow-2xl"
+          // Vị trí bằng left/top (không dùng transform: motion đang điều khiển transform cho hiệu ứng mở/đóng)
+          style={panelDrag.pos ? { left: panelDrag.pos.x, top: panelDrag.pos.y } : { left: PANEL_MARGIN, bottom: PANEL_MARGIN }}
+          className={`fixed z-[105] flex h-[min(640px,82vh)] w-[392px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-[#932120]/20 bg-[#FFFDFB] shadow-2xl ${
+            panelDrag.dragging ? "select-none ring-2 ring-[#932120]/40" : ""
+          }`}
         >
-          <div className="flex items-center justify-between gap-2 border-b border-amber-200/80 bg-gradient-to-r from-[#932120] to-[#7A1B1A] px-3.5 py-2.5 text-white shrink-0">
+          <div
+            {...panelDrag.dragHandlers}
+            title="Kéo để di chuyển khung"
+            className={`flex items-center justify-between gap-2 border-b border-amber-200/80 bg-gradient-to-r from-[#932120] to-[#7A1B1A] px-3.5 py-2.5 text-white shrink-0 touch-none select-none ${
+              panelDrag.dragging ? "cursor-grabbing" : "cursor-grab"
+            }`}
+          >
             <div className="flex items-center gap-2 min-w-0">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100/95 shadow-inner overflow-hidden">
                 <RobotMascotLottie src={mascotUrl} size={42} speed={mascotSpeed} enabled={open && mascotAnim} />
@@ -152,6 +189,7 @@ export function GuideDrawerPanel({ role, pack, currentPath, guideConfig }: Guide
                 <p className="text-[11px] text-amber-100/90 truncate">{pack.subtitle}</p>
               </div>
             </div>
+            <GripHorizontal className="ml-auto h-4 w-4 text-amber-200/80 shrink-0" aria-hidden="true" />
             <button
               type="button"
               onClick={() => setOpen(false)}

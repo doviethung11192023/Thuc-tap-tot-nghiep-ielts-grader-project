@@ -2,11 +2,7 @@
 
 import React from 'react';
 import { Calendar, CheckCircle2, Loader2, Target } from 'lucide-react';
-
-const IELTS_BANDS = [
-  1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0,
-  5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0,
-];
+import { TARGET_BAND_OPTIONS as IELTS_BANDS, deriveTargetOverall } from '@/lib/ielts-target-band';
 
 export interface ProfileGoalsState {
   target_overall: number;
@@ -54,7 +50,7 @@ export function ProfileGoalsCard({
         className="p-6 space-y-5"
       >
         <p className="text-xs text-zinc-500">
-          Thiết lập Band mục tiêu tổng và từng kỹ năng để Dashboard tự động so sánh tiến độ và gợi ý lộ trình học tập cá nhân hóa.
+          Chọn Band mục tiêu từng kỹ năng; Overall tự tính theo cách làm tròn của IELTS. Dashboard dùng mục tiêu này để Dashboard tự động so sánh tiến độ và gợi ý lộ trình học tập cá nhân hóa.
         </p>
 
         {loadingGoals ? (
@@ -65,20 +61,14 @@ export function ProfileGoalsCard({
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="profile-goal-overall" className="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">
+                <span className="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">
                   Target Overall Band
-                </label>
-                <select
-                  id="profile-goal-overall"
-                  name="target_overall"
-                  value={goals.target_overall}
-                  onChange={(e) => onChange({ ...goals, target_overall: Number(e.target.value) })}
-                  className="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm font-bold text-[#932120] bg-white focus:outline-none focus:border-[#932120]"
-                >
-                  {IELTS_BANDS.map((b) => (
-                    <option key={b} value={b}>Band {b.toFixed(1)}</option>
-                  ))}
-                </select>
+                </span>
+                {/* Overall chỉ hiển thị: luôn = trung bình 4 kỹ năng (làm tròn IELTS), không chọn riêng được */}
+                <div id="profile-goal-overall" className="w-full px-3 py-2 border border-zinc-200 rounded-lg text-sm font-bold text-[#932120] bg-zinc-50 tabular-nums">
+                  Band {deriveTargetOverall(goals.target_listening, goals.target_reading, goals.target_writing, goals.target_speaking).toFixed(1)}
+                  <span className="ml-2 text-[11px] font-medium text-zinc-500">tự tính từ 4 kỹ năng</span>
+                </div>
               </div>
 
               <div>

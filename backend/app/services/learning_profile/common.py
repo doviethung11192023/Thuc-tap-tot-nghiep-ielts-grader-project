@@ -98,6 +98,10 @@ def get_learner_goal(user_id: str) -> Dict[str, Any]:
         "target_speaking": float(goal.get("target_speaking") or 6.0),
         "test_date": str(goal.get("test_date") or ""),
     }
+    # Hàng cũ có thể lưu Overall lệch hẳn 4 kỹ năng (vd. 4.0 vs 8.5): Overall luôn = trung bình 4 kỹ năng
+    data["target_overall"] = round_to_ielts_band(
+        sum(data[f"target_{sk}"] for sk in ("listening", "reading", "writing", "speaking")) / 4
+    )
     set_to_cache(cache_key, data, ttl_seconds=120)
     return data
 

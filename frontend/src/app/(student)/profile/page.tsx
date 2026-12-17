@@ -20,6 +20,7 @@ import { ProfileStatsSidebar, type ProfileAchievementStats } from '@/components/
 import { ProfileGoalsCard, type ProfileGoalsState } from '@/components/profile/ProfileGoalsCard';
 import { ProfileAccountForm } from '@/components/profile/ProfileAccountForm';
 import { ProfilePasswordForm } from '@/components/profile/ProfilePasswordForm';
+import { deriveTargetOverall } from '@/lib/ielts-target-band';
 
 const SESSION_FRESH_MS = 15 * 60 * 1000;
 
@@ -176,7 +177,8 @@ export default function ProfilePage() {
     setIsSavingGoals(true);
     try {
       const payload: Parameters<typeof updateLearnerGoals>[0] = {
-        target_overall: Number(goals.target_overall),
+        // Overall luôn suy ra từ 4 kỹ năng (backend cũng tính lại)
+        target_overall: deriveTargetOverall(Number(goals.target_listening), Number(goals.target_reading), Number(goals.target_writing), Number(goals.target_speaking)),
         target_listening: Number(goals.target_listening),
         target_reading: Number(goals.target_reading),
         target_writing: Number(goals.target_writing),
