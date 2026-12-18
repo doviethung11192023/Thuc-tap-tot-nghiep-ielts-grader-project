@@ -1,0 +1,71 @@
+{
+  "data_origin": "simulated",
+  "statsmodels_version": "0.15.0",
+  "seed": 20261218,
+  "checks": {
+    "mrt_type1_error": {
+      "value": 0.045,
+      "target": [
+        0.02,
+        0.09
+      ],
+      "n_reps": 200,
+      "pass": true
+    },
+    "mrt_ci_coverage_and_bias": {
+      "coverage": 0.925,
+      "log_or_bias": -0.006124051275415321,
+      "target_cov": [
+        0.9,
+        0.98
+      ],
+      "target_abs_bias": 0.1,
+      "n_reps": 200,
+      "pass": true
+    },
+    "rct_power": {
+      "value": 0.788,
+      "target": [
+        0.7,
+        0.9
+      ],
+      "n_reps": 500,
+      "pass": true
+    },
+    "rct_type1_error": {
+      "value": 0.04,
+      "target": [
+        0.02,
+        0.09
+      ],
+      "n_reps": 500,
+      "pass": true
+    },
+    "srm_check": {
+      "p_60_40": 2.539628589470864e-10,
+      "alert_60_40": true,
+      "p_50_50": 1.0,
+      "alert_50_50": false,
+      "pass": true
+    },
+    "funnel_recovery": {
+      "start_rate": {
+        "rate": 0.4666666666666667,
+        "ci_low": 0.4354166666666667,
+        "ci_high": 0.49690104166666665,
+        "n": 960,
+        "n_learners": 120
+      },
+      "follow_rate": {
+        "rate": 0.6104166666666667,
+        "ci_low": 0.5822916666666667,
+        "ci_high": 0.6385416666666667,
+        "n": 960,
+        "n_learners": 120
+      },
+      "start_in_ci": true,
+      "follow_in_ci": true,
+      "pass": true
+    }
+  }
+}

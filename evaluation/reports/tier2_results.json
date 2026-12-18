@@ -1,0 +1,766 @@
+{
+  "meta": {
+    "timestamp": "2026-12-18T22:10:47+07:00",
+    "git_commit": "4a21ea5",
+    "round1_sha256": "9e8b34e567c88c992e0635c876e4d15c2eb4e276e6b66ada7b5b3e99820809d2",
+    "round2_sha256": "957c25ed545556c34ae9c4c8dc63720c5aefdbc8a3c0fec224ce1d10b91ee498"
+  },
+  "descriptive": {
+    "engine_a": {
+      "relevance": {
+        "mean": 3.95,
+        "median": 4.0,
+        "sd": 0.9445132413883326,
+        "min": 2.0,
+        "max": 5.0
+      },
+      "personalization": {
+        "mean": 2.6,
+        "median": 2.5,
+        "sd": 1.046296727561194,
+        "min": 1.0,
+        "max": 4.0
+      },
+      "progression": {
+        "mean": 2.45,
+        "median": 2.0,
+        "sd": 0.9445132413883327,
+        "min": 2.0,
+        "max": 5.0
+      },
+      "completeness": {
+        "mean": 2.35,
+        "median": 2.0,
+        "sd": 0.812727700887249,
+        "min": 1.0,
+        "max": 4.0
+      },
+      "feasibility": {
+        "mean": 4.9,
+        "median": 5.0,
+        "sd": 0.30779350562554625,
+        "min": 4.0,
+        "max": 5.0
+      },
+      "goal_alignment": {
+        "mean": 2.85,
+        "median": 3.0,
+        "sd": 0.8750939799154206,
+        "min": 1.0,
+        "max": 4.0
+      },
+      "composite": {
+        "mean": 3.1833334,
+        "median": 3.166667,
+        "sd": 0.6115363100255136,
+        "min": 2.0,
+        "max": 4.166667
+      }
+    },
+    "engine_b": {
+      "relevance": {
+        "mean": 4.1,
+        "median": 4.0,
+        "sd": 0.9119095061289914,
+        "min": 2.0,
+        "max": 5.0
+      },
+      "personalization": {
+        "mean": 3.35,
+        "median": 4.0,
+        "sd": 0.8750939799154205,
+        "min": 1.0,
+        "max": 4.0
+      },
+      "progression": {
+        "mean": 3.85,
+        "median": 4.0,
+        "sd": 0.812727700887249,
+        "min": 3.0,
+        "max": 5.0
+      },
+      "completeness": {
+        "mean": 3.7,
+        "median": 4.0,
+        "sd": 0.6569466853317862,
+        "min": 2.0,
+        "max": 4.0
+      },
+      "feasibility": {
+        "mean": 3.95,
+        "median": 4.0,
+        "sd": 0.8255779474818964,
+        "min": 2.0,
+        "max": 5.0
+      },
+      "goal_alignment": {
+        "mean": 3.4,
+        "median": 4.0,
+        "sd": 0.8207826816681233,
+        "min": 2.0,
+        "max": 4.0
+      },
+      "composite": {
+        "mean": 3.7250001000000004,
+        "median": 3.833333,
+        "sd": 0.538774404611439,
+        "min": 2.5,
+        "max": 4.5
+      }
+    },
+    "b1": {
+      "relevance": {
+        "mean": 2.3,
+        "median": 2.0,
+        "sd": 1.0310954828418375,
+        "min": 1.0,
+        "max": 5.0
+      },
+      "personalization": {
+        "mean": 1.6,
+        "median": 1.0,
+        "sd": 0.8207826816681233,
+        "min": 1.0,
+        "max": 4.0
+      },
+      "progression": {
+        "mean": 3.1,
+        "median": 3.0,
+        "sd": 0.5525062514530825,
+        "min": 2.0,
+        "max": 4.0
+      },
+      "completeness": {
+        "mean": 2.2,
+        "median": 2.0,
+        "sd": 1.0563093645728083,
+        "min": 1.0,
+        "max": 4.0
+      },
+      "feasibility": {
+        "mean": 4.0,
+        "median": 4.0,
+        "sd": 0.45883146774112354,
+        "min": 3.0,
+        "max": 5.0
+      },
+      "goal_alignment": {
+        "mean": 2.05,
+        "median": 2.0,
+        "sd": 1.145931016569864,
+        "min": 1.0,
+        "max": 4.0
+      },
+      "composite": {
+        "mean": 2.5416666999999995,
+        "median": 2.333333,
+        "sd": 0.7567917529347228,
+        "min": 1.5,
+        "max": 4.333333
+      }
+    }
+  },
+  "primary": {
+    "friedman": {
+      "chi2": 17.19999999999999,
+      "p": 0.00018410579366758017,
+      "kendall_w": 0.4299999999999997
+    },
+    "pairwise": [
+      {
+        "m1": "engine_a",
+        "m2": "b1",
+        "label": "Engine A vs B1",
+        "stat": 48.5,
+        "p": 0.034697355625013616,
+        "r": 0.5380952380952381,
+        "mean_diff": 0.6416667,
+        "ci_low": 0.10000004875000014,
+        "ci_high": 1.1166666,
+        "p_holm": 0.034697355625013616
+      },
+      {
+        "m1": "engine_b",
+        "m2": "b1",
+        "label": "Engine B vs B1",
+        "stat": 15.5,
+        "p": 0.0008269745685685401,
+        "r": 0.8523809523809524,
+        "mean_diff": 1.1833334000000002,
+        "ci_low": 0.6833334500000002,
+        "ci_high": 1.6250001512500003,
+        "p_holm": 0.00248092370570562
+      },
+      {
+        "m1": "engine_a",
+        "m2": "engine_b",
+        "label": "Engine A vs Engine B",
+        "stat": 32.0,
+        "p": 0.006337149023419274,
+        "r": -0.6952380952380952,
+        "mean_diff": -0.5416667000000001,
+        "ci_low": -0.8250003012500001,
+        "ci_high": -0.25833340000000005,
+        "p_holm": 0.012674298046838547
+      }
+    ]
+  },
+  "secondary": [
+    {
+      "criterion": "relevance",
+      "label": "Engine A vs B1",
+      "stat": 31.5,
+      "p": 0.004742062533388366,
+      "r": 0.7,
+      "p_holm": 0.04742062533388366
+    },
+    {
+      "criterion": "relevance",
+      "label": "Engine B vs B1",
+      "stat": 18.0,
+      "p": 0.0009665103649759615,
+      "r": 0.8285714285714286,
+      "p_holm": 0.013531145109663462
+    },
+    {
+      "criterion": "relevance",
+      "label": "Engine A vs Engine B",
+      "stat": 78.0,
+      "p": 0.5172715525966993,
+      "r": -0.2,
+      "p_holm": 1.0
+    },
+    {
+      "criterion": "personalization",
+      "label": "Engine A vs B1",
+      "stat": 39.0,
+      "p": 0.014596605678345812,
+      "r": 0.6374269005847953,
+      "p_holm": 0.08757963407007488
+    },
+    {
+      "criterion": "personalization",
+      "label": "Engine B vs B1",
+      "stat": 9.0,
+      "p": 0.00035805148543378254,
+      "r": 0.9415204678362573,
+      "p_holm": 0.005370772281506738
+    },
+    {
+      "criterion": "personalization",
+      "label": "Engine A vs Engine B",
+      "stat": 23.0,
+      "p": 0.0058720202289322225,
+      "r": -0.7904761904761904,
+      "p_holm": 0.052848182060390006
+    },
+    {
+      "criterion": "progression",
+      "label": "Engine A vs B1",
+      "stat": 45.5,
+      "p": 0.020269366451293964,
+      "r": -0.5631578947368421,
+      "p_holm": 0.10134683225646982
+    },
+    {
+      "criterion": "progression",
+      "label": "Engine B vs B1",
+      "stat": 23.0,
+      "p": 0.00864963844822523,
+      "r": 0.8021978021978022,
+      "p_holm": 0.06919710758580185
+    },
+    {
+      "criterion": "progression",
+      "label": "Engine A vs Engine B",
+      "stat": 20.0,
+      "p": 0.001269507989810852,
+      "r": -0.8095238095238095,
+      "p_holm": 0.016503603867541076
+    },
+    {
+      "criterion": "completeness",
+      "label": "Engine A vs B1",
+      "stat": 66.5,
+      "p": 0.42568063292689573,
+      "r": 0.11538461538461539,
+      "p_holm": 1.0
+    },
+    {
+      "criterion": "completeness",
+      "label": "Engine B vs B1",
+      "stat": 23.0,
+      "p": 0.0018709693413008605,
+      "r": 0.7894736842105263,
+      "p_holm": 0.022451632095610324
+    },
+    {
+      "criterion": "completeness",
+      "label": "Engine A vs Engine B",
+      "stat": 0.0,
+      "p": 6.082069838069852e-05,
+      "r": -1.0,
+      "p_holm": 0.0010339518724718749
+    },
+    {
+      "criterion": "feasibility",
+      "label": "Engine A vs B1",
+      "stat": 0.0,
+      "p": 4.762094869597817e-05,
+      "r": 1.0,
+      "p_holm": 0.000857177076527607
+    },
+    {
+      "criterion": "feasibility",
+      "label": "Engine B vs B1",
+      "stat": 52.0,
+      "p": 0.5498063307054615,
+      "r": -0.1111111111111111,
+      "p_holm": 1.0
+    },
+    {
+      "criterion": "feasibility",
+      "label": "Engine A vs Engine B",
+      "stat": 0.0,
+      "p": 0.0002820412693618578,
+      "r": 1.0,
+      "p_holm": 0.004512660309789725
+    },
+    {
+      "criterion": "goal_alignment",
+      "label": "Engine A vs B1",
+      "stat": 47.0,
+      "p": 0.03756706313163751,
+      "r": 0.5032679738562091,
+      "p_holm": 0.15026825252655004
+    },
+    {
+      "criterion": "goal_alignment",
+      "label": "Engine B vs B1",
+      "stat": 26.5,
+      "p": 0.0035507652857363105,
+      "r": 0.7602339181286549,
+      "p_holm": 0.03905841814309942
+    },
+    {
+      "criterion": "goal_alignment",
+      "label": "Engine A vs Engine B",
+      "stat": 26.0,
+      "p": 0.01108516638060269,
+      "r": -0.7362637362637363,
+      "p_holm": 0.07759616466421883
+    }
+  ],
+  "best_choice": {
+    "engine_a": {
+      "count": 5,
+      "n": 20,
+      "rate": 0.25,
+      "ci_low": 0.11186170140766566,
+      "ci_high": 0.46870087761874407,
+      "p": 0.4877627651747665
+    },
+    "engine_b": {
+      "count": 12,
+      "n": 20,
+      "rate": 0.6,
+      "ci_low": 0.38658150076225317,
+      "ci_high": 0.7811934676271829,
+      "p": 0.01628131208333923
+    },
+    "b1": {
+      "count": 3,
+      "n": 20,
+      "rate": 0.15,
+      "ci_low": 0.052368745896216595,
+      "ci_high": 0.36041886474075696,
+      "p": 0.09808303171882878
+    }
+  },
+  "subgroups": [
+    {
+      "name": "Sắp thi",
+      "n": 2,
+      "means": {
+        "engine_a": 3.25,
+        "engine_b": 3.6666670000000003,
+        "b1": 1.5833335
+      }
+    },
+    {
+      "name": "Ít dữ liệu hoặc chưa có band",
+      "n": 3,
+      "means": {
+        "engine_a": 2.555555666666667,
+        "engine_b": 3.055555666666667,
+        "b1": 3.2222223333333333
+      }
+    },
+    {
+      "name": "Writing/Speaking",
+      "n": 5,
+      "means": {
+        "engine_a": 2.9666666,
+        "engine_b": 4.2333336,
+        "b1": 2.1
+      }
+    },
+    {
+      "name": "Listening/Reading",
+      "n": 15,
+      "means": {
+        "engine_a": 3.255555666666666,
+        "engine_b": 3.5555556,
+        "b1": 2.6888889333333337
+      }
+    },
+    {
+      "name": "Dạng yếu thay đổi theo thời gian",
+      "n": 2,
+      "means": {
+        "engine_a": 3.0,
+        "engine_b": 3.666667,
+        "b1": 2.4166665
+      }
+    },
+    {
+      "name": "Độ khó câu",
+      "n": 1,
+      "means": {
+        "engine_a": 3.5,
+        "engine_b": 4.166667,
+        "b1": 2.333333
+      }
+    }
+  ],
+  "per_scenario": [
+    {
+      "vignette_id": "V01",
+      "intent": "Người mới hoàn toàn",
+      "best_method": "b1",
+      "note": "Đa dạng loại bài và kĩ năng trong bối cảnh chưa có dữ liệu của người dùng, giúp thu thập đủ dữ liệu cần thiết. Khả thi về lâu dài. Điểm trừ là quá nặng ở thời gian đầu.",
+      "composites": {
+        "engine_a": 2.166667,
+        "engine_b": 2.5,
+        "b1": 3.666667
+      }
+    },
+    {
+      "vignette_id": "V02",
+      "intent": "Thiếu kỹ năng, nên chẩn đoán",
+      "best_method": "b1",
+      "note": "Đa dạng loại bài và kĩ năng trong bối cảnh chưa có nhiều dữ liệu của người dùng, giúp thu thập đủ dữ liệu cần thiết. Khả thi về lâu dài. Điểm trừ là quá nặng ở thời gian đầu và lại bắt học viên làm full test nghe 1 lần nữa",
+      "composites": {
+        "engine_a": 2.166667,
+        "engine_b": 2.5,
+        "b1": 3.833333
+      }
+    },
+    {
+      "vignette_id": "V03",
+      "intent": "Đúng kỹ năng và đúng dạng yếu",
+      "best_method": "engine_a",
+      "note": "Người học đã có trình độ nên đều khả thi. X có đánh đúng điểm yếu reading, nhưng cần thêm listening vì người học có điểm yếu ở dạng này. Hạn chế đc việc bắt ng học phải thi thử sớm, nhưng nên giảm số lượng câu.",
+      "composites": {
+        "engine_a": 3.833333,
+        "engine_b": 3.666667,
+        "b1": 2.166667
+      }
+    },
+    {
+      "vignette_id": "V04",
+      "intent": "Gần thi thì phải có Mock",
+      "best_method": "engine_a",
+      "note": "Chạm đúng điểm yếu của người học là Reading. Không quá nhiều câu hỏi giúp người học không bị quá tải. Còn thiếu điểm yếu listening. Writing k cần thiết vì người học đã có kĩ năng gần đủ mức yêu cầu. Tuy nhiên thời gian còn lại quá ít nên có thể hiệu quả sẽ không đạt kì vọng.",
+      "composites": {
+        "engine_a": 3.333333,
+        "engine_b": 3.166667,
+        "b1": 1.666667
+      }
+    },
+    {
+      "vignette_id": "V05",
+      "intent": "Listening yếu completion",
+      "best_method": "engine_b",
+      "note": "Chạm đúng điểm yếu nhất là listening, k lặp đề vừa làm, đủ cả 2 dạng bài cần luyện và có thi thử cuối. Khả thi về thời gian nhưng làm full bài liên tục sẽ hơi nặng, còn thiếu speaking đang giảm. X nhẹ hơn nhưng bị lặp đề cũ và thiếu thi thử.",
+      "composites": {
+        "engine_a": 3.666667,
+        "engine_b": 4.0,
+        "b1": 2.5
+      }
+    },
+    {
+      "vignette_id": "V06",
+      "intent": "Writing yếu CC / Task 2",
+      "best_method": "engine_b",
+      "note": "Chạm đúng điểm yếu duy nhất là writing, các kĩ năng khác đã đạt mục tiêu. Y k lặp đề cũ, đủ cả Task 1, Task 2 và có thi thử cuối. Điểm trừ là chưa tập trung riêng vào coherence đang thấp và thời gian còn khá gấp (30 ngày).",
+      "composites": {
+        "engine_a": 2.833333,
+        "engine_b": 4.166667,
+        "b1": 2.333333
+      }
+    },
+    {
+      "vignette_id": "V07",
+      "intent": "Speaking yếu phát âm",
+      "best_method": "engine_b",
+      "note": "Chạm đúng điểm yếu nhất là speaking, k lặp đề vừa làm và có thi thử cuối. Thời gian còn nhiều nên rất khả thi. Điểm trừ là chưa luyện riêng phát âm đang thấp và chưa đề cập tới listening gần đây hơi tụt.",
+      "composites": {
+        "engine_a": 3.166667,
+        "engine_b": 4.5,
+        "b1": 2.0
+      }
+    },
+    {
+      "vignette_id": "V08",
+      "intent": "Hoà khoảng cách thì chọn band thấp hơn",
+      "best_method": "engine_b",
+      "note": "Chạm đúng điểm yếu lớn và đang giảm là writing, k lặp đề vừa làm, đủ cả Task 1, Task 2 và có thi thử cuối. Khả thi về thời gian. Điểm trừ là bỏ sót reading cũng chưa đạt mục tiêu và chưa có thi thử.",
+      "composites": {
+        "engine_a": 2.833333,
+        "engine_b": 4.166667,
+        "b1": 2.5
+      }
+    },
+    {
+      "vignette_id": "V09",
+      "intent": "Đã đạt mục tiêu",
+      "best_method": "engine_a",
+      "note": "Người học đã đạt mục tiêu nên đều khả thi, nhưng bài reading gần nhất hơi tụt. X chia nhỏ đúng thứ tự phần giúp hạn chế việc làm full bài và có chạm dạng điền từ hơi yếu. Điểm trừ là thiếu thi thử và chưa nhắc tới speaking đang giảm.",
+      "composites": {
+        "engine_a": 4.166667,
+        "engine_b": 3.833333,
+        "b1": 3.5
+      }
+    },
+    {
+      "vignette_id": "V10",
+      "intent": "Trình độ cao",
+      "best_method": "engine_a",
+      "note": "Chạm đúng điểm yếu duy nhất là reading, đánh đúng dạng matching và k lặp đề vừa làm. Chia nhỏ câu với thứ tự hợp lý giúp ng học k bị quá tải, hạn chế việc làm full bài. Điểm trừ là thiếu bài thi thử để kiểm chứng mục tiêu band cao.",
+      "composites": {
+        "engine_a": 4.166667,
+        "engine_b": 3.666667,
+        "b1": 1.666667
+      }
+    },
+    {
+      "vignette_id": "V11",
+      "intent": "Trình độ thấp",
+      "best_method": "engine_a",
+      "note": "Chạm đúng điểm yếu nhất là listening và đúng dạng multiple choice cần luyện. Chia nhỏ từng phần giúp giảm tải cho ng học band thấp, hạn chế đc việc bắt thi thử sớm. Điểm trừ là vẫn lặp đề cũ, ngược thứ tự và thiếu các kĩ năng yếu khác.",
+      "composites": {
+        "engine_a": 3.666667,
+        "engine_b": 3.333333,
+        "b1": 3.0
+      }
+    },
+    {
+      "vignette_id": "V12",
+      "intent": "Dưới ngưỡng 6 câu",
+      "best_method": "engine_b",
+      "note": "Chạm đúng điểm yếu nhất là reading, k lặp đề vừa làm, phủ đủ cả dạng matching, T/F/NG lẫn thi thử cuối. Khả thi về thời gian nhưng làm full bài liên tiếp hơi nặng lúc đầu. Điểm trừ là chưa đề cập tới listening gần đây hơi tụt.",
+      "composites": {
+        "engine_a": 3.333333,
+        "engine_b": 4.166667,
+        "b1": 2.166667
+      }
+    },
+    {
+      "vignette_id": "V13",
+      "intent": "Phong độ đang giảm",
+      "best_method": "engine_b",
+      "note": "Chạm đúng điểm yếu nhất là reading, đúng dạng T/F/NG và có bổ sung thi thử cuối sau khi đã luyện nhiều bài. Khả thi về thời gian. Điểm trừ là vẫn lặp đề reading cũ và chưa nhắc tới writing đang giảm hay listening hơi tụt.",
+      "composites": {
+        "engine_a": 3.0,
+        "engine_b": 3.666667,
+        "b1": 2.5
+      }
+    },
+    {
+      "vignette_id": "V14",
+      "intent": "Đã tiến bộ, đừng gợi ý dạng cũ",
+      "best_method": "engine_b",
+      "note": "Chạm đúng điểm yếu nhất là reading, đánh đúng cả dạng matching lẫn T/F/NG và có thi thử cuối sau nhiều bài luyện. Khả thi về thời gian. Điểm trừ là vẫn lặp lại đề cũ và chưa thêm listening gần đây hơi tụt.",
+      "composites": {
+        "engine_a": 3.0,
+        "engine_b": 3.666667,
+        "b1": 2.333333
+      }
+    },
+    {
+      "vignette_id": "V15",
+      "intent": "Hết đề mới",
+      "best_method": "engine_b",
+      "note": "Các lựa chọn đều bị trùng bài do ng học làm gần hết đề reading. Z ổn hơn vì đánh đúng dạng T/F/NG đang yếu, cho làm lại đề vừa tụt và có bài thi thử đầu tiên. Điểm trừ là làm full bài liên tiếp hơi nặng và bỏ qua writing, speaking đang giảm.",
+      "composites": {
+        "engine_a": 3.166667,
+        "engine_b": 3.333333,
+        "b1": 2.5
+      }
+    },
+    {
+      "vignette_id": "V16",
+      "intent": "Dữ liệu giàu, xa ngày thi",
+      "best_method": "engine_b",
+      "note": "Chạm đúng điểm yếu nhất là listening, đúng dạng matching và có thêm thi thử cuối vì ng học chưa thi thử lần nào. Thời gian còn rất dài nên rất khả thi. Điểm trừ là vẫn lặp lại đề cũ và chưa nhắc tới writing đang giảm.",
+      "composites": {
+        "engine_a": 3.666667,
+        "engine_b": 3.833333,
+        "b1": 2.166667
+      }
+    },
+    {
+      "vignette_id": "V17",
+      "intent": "Writing Task 1",
+      "best_method": "engine_b",
+      "note": "Chạm đúng điểm yếu lớn và đang giảm là writing, k lặp đề vừa làm, đủ cả Task 1, Task 2 và có thi thử cuối. Điểm trừ là còn thiếu speaking đang giảm. Tuy nhiên thời gian còn lại quá ít nên có thể hiệu quả sẽ không đạt kì vọng.",
+      "composites": {
+        "engine_a": 2.833333,
+        "engine_b": 4.166667,
+        "b1": 2.166667
+      }
+    },
+    {
+      "vignette_id": "V18",
+      "intent": "Speaking sát ngày thi",
+      "best_method": "engine_b",
+      "note": "Chạm đúng điểm yếu duy nhất là speaking, k lặp đề cũ và xếp luyện tập trước rồi mới thi thử cuối, hợp lý hơn Y. Tuy nhiên thời gian còn lại quá ít (5 ngày) nên có thể hiệu quả sẽ không đạt kì vọng, khó kéo kịp fluency đang quá thấp.",
+      "composites": {
+        "engine_a": 3.166667,
+        "engine_b": 4.166667,
+        "b1": 1.5
+      }
+    },
+    {
+      "vignette_id": "V19",
+      "intent": "Độ khó câu có ý nghĩa",
+      "best_method": "engine_b",
+      "note": "Chạm đúng điểm yếu nhất là reading, k lặp đề vừa làm, đánh đúng cả 2 dạng matching và T/F/NG kèm thi thử cuối. Thời gian còn đủ dài nên khả thi, nhưng làm full bài liên tiếp sẽ hơi nặng lúc đầu. Z nhẹ hơn nhưng ngược thứ tự và thiếu thi thử.",
+      "composites": {
+        "engine_a": 3.5,
+        "engine_b": 4.166667,
+        "b1": 2.333333
+      }
+    },
+    {
+      "vignette_id": "V20",
+      "intent": "Hoà hoàn toàn, xa ngày thi",
+      "best_method": "b1",
+      "note": "Đa dạng loại bài và kĩ năng trong bối cảnh cả 4 kĩ năng đều chưa đạt mục tiêu, thời gian còn dài nên khả thi về lâu dài. Y k lặp đề cũ, chạm đc writing đang giảm cùng các dạng yếu ở listening, reading. Điểm trừ là hơi nặng lúc đầu, thiếu speaking và chưa có thi thử.",
+      "composites": {
+        "engine_a": 2.0,
+        "engine_b": 3.833333,
+        "b1": 4.333333
+      }
+    }
+  ],
+  "stability": {
+    "n_scenarios": 5,
+    "n_composites": 15,
+    "n_items": 90,
+    "composite_icc": {
+      "icc": 0.9963954833783834,
+      "ci_low": 0.9889712077319601,
+      "ci_high": 1.0,
+      "interpretation": "rất tốt"
+    },
+    "item_icc": {
+      "icc": 0.9891317621199178,
+      "ci_low": 0.9740484171272736,
+      "ci_high": 1.0,
+      "interpretation": "rất tốt"
+    },
+    "exact_match_pct": 96.66666666666667,
+    "within_1_pct": 100.0,
+    "best_same_count": 5
+  },
+  "qualitative": {
+    "engine_a": [
+      {
+        "vignette_id": "V03",
+        "note": "Người học đã có trình độ nên đều khả thi. X có đánh đúng điểm yếu reading, nhưng cần thêm listening vì người học có điểm yếu ở dạng này. Hạn chế đc việc bắt ng học phải thi thử sớm, nhưng nên giảm số lượng câu."
+      },
+      {
+        "vignette_id": "V04",
+        "note": "Chạm đúng điểm yếu của người học là Reading. Không quá nhiều câu hỏi giúp người học không bị quá tải. Còn thiếu điểm yếu listening. Writing k cần thiết vì người học đã có kĩ năng gần đủ mức yêu cầu. Tuy nhiên thời gian còn lại quá ít nên có thể hiệu quả sẽ không đạt kì vọng."
+      },
+      {
+        "vignette_id": "V09",
+        "note": "Người học đã đạt mục tiêu nên đều khả thi, nhưng bài reading gần nhất hơi tụt. X chia nhỏ đúng thứ tự phần giúp hạn chế việc làm full bài và có chạm dạng điền từ hơi yếu. Điểm trừ là thiếu thi thử và chưa nhắc tới speaking đang giảm."
+      },
+      {
+        "vignette_id": "V10",
+        "note": "Chạm đúng điểm yếu duy nhất là reading, đánh đúng dạng matching và k lặp đề vừa làm. Chia nhỏ câu với thứ tự hợp lý giúp ng học k bị quá tải, hạn chế việc làm full bài. Điểm trừ là thiếu bài thi thử để kiểm chứng mục tiêu band cao."
+      },
+      {
+        "vignette_id": "V11",
+        "note": "Chạm đúng điểm yếu nhất là listening và đúng dạng multiple choice cần luyện. Chia nhỏ từng phần giúp giảm tải cho ng học band thấp, hạn chế đc việc bắt thi thử sớm. Điểm trừ là vẫn lặp đề cũ, ngược thứ tự và thiếu các kĩ năng yếu khác."
+      }
+    ],
+    "engine_b": [
+      {
+        "vignette_id": "V05",
+        "note": "Chạm đúng điểm yếu nhất là listening, k lặp đề vừa làm, đủ cả 2 dạng bài cần luyện và có thi thử cuối. Khả thi về thời gian nhưng làm full bài liên tục sẽ hơi nặng, còn thiếu speaking đang giảm. X nhẹ hơn nhưng bị lặp đề cũ và thiếu thi thử."
+      },
+      {
+        "vignette_id": "V06",
+        "note": "Chạm đúng điểm yếu duy nhất là writing, các kĩ năng khác đã đạt mục tiêu. Y k lặp đề cũ, đủ cả Task 1, Task 2 và có thi thử cuối. Điểm trừ là chưa tập trung riêng vào coherence đang thấp và thời gian còn khá gấp (30 ngày)."
+      },
+      {
+        "vignette_id": "V07",
+        "note": "Chạm đúng điểm yếu nhất là speaking, k lặp đề vừa làm và có thi thử cuối. Thời gian còn nhiều nên rất khả thi. Điểm trừ là chưa luyện riêng phát âm đang thấp và chưa đề cập tới listening gần đây hơi tụt."
+      },
+      {
+        "vignette_id": "V08",
+        "note": "Chạm đúng điểm yếu lớn và đang giảm là writing, k lặp đề vừa làm, đủ cả Task 1, Task 2 và có thi thử cuối. Khả thi về thời gian. Điểm trừ là bỏ sót reading cũng chưa đạt mục tiêu và chưa có thi thử."
+      },
+      {
+        "vignette_id": "V12",
+        "note": "Chạm đúng điểm yếu nhất là reading, k lặp đề vừa làm, phủ đủ cả dạng matching, T/F/NG lẫn thi thử cuối. Khả thi về thời gian nhưng làm full bài liên tiếp hơi nặng lúc đầu. Điểm trừ là chưa đề cập tới listening gần đây hơi tụt."
+      },
+      {
+        "vignette_id": "V13",
+        "note": "Chạm đúng điểm yếu nhất là reading, đúng dạng T/F/NG và có bổ sung thi thử cuối sau khi đã luyện nhiều bài. Khả thi về thời gian. Điểm trừ là vẫn lặp đề reading cũ và chưa nhắc tới writing đang giảm hay listening hơi tụt."
+      },
+      {
+        "vignette_id": "V14",
+        "note": "Chạm đúng điểm yếu nhất là reading, đánh đúng cả dạng matching lẫn T/F/NG và có thi thử cuối sau nhiều bài luyện. Khả thi về thời gian. Điểm trừ là vẫn lặp lại đề cũ và chưa thêm listening gần đây hơi tụt."
+      },
+      {
+        "vignette_id": "V15",
+        "note": "Các lựa chọn đều bị trùng bài do ng học làm gần hết đề reading. Z ổn hơn vì đánh đúng dạng T/F/NG đang yếu, cho làm lại đề vừa tụt và có bài thi thử đầu tiên. Điểm trừ là làm full bài liên tiếp hơi nặng và bỏ qua writing, speaking đang giảm."
+      },
+      {
+        "vignette_id": "V16",
+        "note": "Chạm đúng điểm yếu nhất là listening, đúng dạng matching và có thêm thi thử cuối vì ng học chưa thi thử lần nào. Thời gian còn rất dài nên rất khả thi. Điểm trừ là vẫn lặp lại đề cũ và chưa nhắc tới writing đang giảm."
+      },
+      {
+        "vignette_id": "V17",
+        "note": "Chạm đúng điểm yếu lớn và đang giảm là writing, k lặp đề vừa làm, đủ cả Task 1, Task 2 và có thi thử cuối. Điểm trừ là còn thiếu speaking đang giảm. Tuy nhiên thời gian còn lại quá ít nên có thể hiệu quả sẽ không đạt kì vọng."
+      },
+      {
+        "vignette_id": "V18",
+        "note": "Chạm đúng điểm yếu duy nhất là speaking, k lặp đề cũ và xếp luyện tập trước rồi mới thi thử cuối, hợp lý hơn Y. Tuy nhiên thời gian còn lại quá ít (5 ngày) nên có thể hiệu quả sẽ không đạt kì vọng, khó kéo kịp fluency đang quá thấp."
+      },
+      {
+        "vignette_id": "V19",
+        "note": "Chạm đúng điểm yếu nhất là reading, k lặp đề vừa làm, đánh đúng cả 2 dạng matching và T/F/NG kèm thi thử cuối. Thời gian còn đủ dài nên khả thi, nhưng làm full bài liên tiếp sẽ hơi nặng lúc đầu. Z nhẹ hơn nhưng ngược thứ tự và thiếu thi thử."
+      }
+    ],
+    "b1": [
+      {
+        "vignette_id": "V01",
+        "note": "Đa dạng loại bài và kĩ năng trong bối cảnh chưa có dữ liệu của người dùng, giúp thu thập đủ dữ liệu cần thiết. Khả thi về lâu dài. Điểm trừ là quá nặng ở thời gian đầu."
+      },
+      {
+        "vignette_id": "V02",
+        "note": "Đa dạng loại bài và kĩ năng trong bối cảnh chưa có nhiều dữ liệu của người dùng, giúp thu thập đủ dữ liệu cần thiết. Khả thi về lâu dài. Điểm trừ là quá nặng ở thời gian đầu và lại bắt học viên làm full test nghe 1 lần nữa"
+      },
+      {
+        "vignette_id": "V20",
+        "note": "Đa dạng loại bài và kĩ năng trong bối cảnh cả 4 kĩ năng đều chưa đạt mục tiêu, thời gian còn dài nên khả thi về lâu dài. Y k lặp đề cũ, chạm đc writing đang giảm cùng các dạng yếu ở listening, reading. Điểm trừ là hơi nặng lúc đầu, thiếu speaking và chưa có thi thử."
+      }
+    ]
+  }
+}

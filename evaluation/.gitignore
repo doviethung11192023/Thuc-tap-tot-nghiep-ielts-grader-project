@@ -1,0 +1,4 @@
+data/
+reports/raw/
+.salt
+__pycache__/
