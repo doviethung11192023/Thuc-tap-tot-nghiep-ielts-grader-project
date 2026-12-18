@@ -20,10 +20,13 @@ export default function SpeakingWorkspacePage() {
 
   const searchParams = useSearchParams();
   const requestedMode = (searchParams.get('mode') as 'exam' | 'practice') || 'practice';
+  const recParam = searchParams.get('rec') || undefined;
+  const parsedRank = Number.parseInt(searchParams.get('rank') ?? '', 10);
+  const rankParam = Number.isNaN(parsedRank) ? undefined : parsedRank;
   const returnUrl = safeInternalPath(searchParams.get('returnUrl'), '');
 
   const { loading, attemptId, attemptMode, attemptError, attemptErrorStatus, contentErrorStatus, deadlineMs, speakingData, closedAttempt } =
-    useExamWorkspaceContent(testId, 'speaking', requestedMode);
+    useExamWorkspaceContent(testId, 'speaking', requestedMode, { rec: recParam, rank: rankParam });
 
   // Bài Mock đã kết thúc (tự nộp khi hết giờ): tới thẳng kết quả (spec 004 US2)
   useEffect(() => {

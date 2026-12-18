@@ -26,6 +26,8 @@ class StartAttemptRequest(BaseModel):
     test_id: str
     mode: str = "practice"  # "practice" | "mock"
     skill: Optional[str] = None
+    rec: Optional[str] = None
+    rank: Optional[int] = None
 
 
 @router.post("/attempts/start", status_code=status.HTTP_201_CREATED)
@@ -37,7 +39,7 @@ def start_test_attempt(req: StartAttemptRequest, current_user: Optional[User] = 
     if not test:
         raise HTTPException(status_code=404, detail="Bài thi không tồn tại")
     mode = req.mode if req.mode in ("practice", "mock") else "practice"
-    data = start_attempt(str(current_user.id), test, mode)
+    data = start_attempt(str(current_user.id), test, mode, rec=req.rec, rank=req.rank)
     # Làm tiếp bài dở (kể cả trên máy khác): trả bài đã lưu trên server (FR-11)
     if not data.get("closed"):
         data["saved_work"] = load_saved_work({"id": data["attempt_id"], "skill": data["skill"]})

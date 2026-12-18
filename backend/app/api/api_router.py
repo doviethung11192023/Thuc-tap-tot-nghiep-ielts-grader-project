@@ -6,6 +6,7 @@ from app.api.endpoints.student_practice import essay_results
 from app.api.endpoints.admin import (
     ai_monitoring as admin_ai_monitoring,
     ai_services as admin_ai_services,
+    recommendation_evaluation as admin_rec_evaluation,
     users_reviews_statistics as admin,
 )
 from app.api.endpoints.internal import ai_engine as internal_ai_engine
@@ -37,6 +38,7 @@ api_router.include_router(guide.router, prefix="/guide", tags=["AI Site Guide"])
 api_router.include_router(admin_writing_materials.router, prefix="/admin", tags=["Admin Writing Materials"])
 api_router.include_router(admin_ai_services.router, prefix="/admin", tags=["Admin AI Services"])
 api_router.include_router(admin_ai_monitoring.router, prefix="/admin", tags=["Admin AI Monitoring"])
+api_router.include_router(admin_rec_evaluation.router, prefix="/admin", tags=["Admin Recommendation Evaluation"])
 api_router.include_router(internal_ai_engine.router, prefix="/internal", tags=["Internal AI Engine"])
 api_router.include_router(auth.router, prefix="/auth", tags=["Auth"])
 api_router.include_router(expert.router, prefix="/expert", tags=["Expert"])

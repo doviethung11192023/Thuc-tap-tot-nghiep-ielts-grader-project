@@ -76,10 +76,19 @@ export async function getStudentExamCollectionDetail(setId: string): Promise<Exa
   return null;
 }
 
-export async function startTestAttempt(testId: string, mode: "practice" | "mock" = "practice", skill?: string) {
+export async function startTestAttempt(
+  testId: string,
+  mode: "practice" | "mock" = "practice",
+  skill?: string,
+  rec?: string,
+  rank?: number
+) {
+  const payload: Record<string, string | number | undefined> = { test_id: testId, mode, skill };
+  if (rec) payload.rec = rec;
+  if (rank !== undefined && !Number.isNaN(rank)) payload.rank = rank;
   const res = await apiClient.post<{ meta: { code: number }; data: any }>(
     "/api/v1/test-practice/attempts/start",
-    { test_id: testId, mode, skill }
+    payload
   );
   return res.data.data;
 }

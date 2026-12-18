@@ -86,7 +86,7 @@ export interface ExamCountdown {
 }
 
 export interface NextStepSuggestion {
-  kind: "diagnostic" | "part" | "test" | "mock";
+  kind: "diagnostic" | "part" | "test" | "mock" | "practice";
   skill: JourneySkill;
   /** null với gợi ý Mock: hệ thống chọn đề ngẫu nhiên khi bắt đầu */
   test_id: string | null;
@@ -116,6 +116,20 @@ export interface LearnerNextStep {
   weak_spot?: NextStepWeakSpot | null;
   suggestions?: NextStepSuggestion[];
   exam_days_left?: number | null;
+  impression_id?: string | null;
+}
+
+export type ResearchConsentState = "none" | "consented" | "withdrawn";
+
+export interface ResearchConsentStatus {
+  status: ResearchConsentState;
+  consent_version: string;
+  experiment_active: boolean;
+}
+
+export interface ResearchConsentActionPayload {
+  action: "accept" | "withdraw";
+  consent_version: string;
 }
 
 export interface DonutItem {

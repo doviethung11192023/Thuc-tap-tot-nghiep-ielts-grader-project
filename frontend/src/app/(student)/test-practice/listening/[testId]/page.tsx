@@ -23,13 +23,16 @@ export default function ListeningWorkspacePage() {
   const searchParams = useSearchParams();
   const mode = (searchParams.get('mode') as 'exam' | 'practice') || 'practice';
   const parts = searchParams.get('parts')?.split(',') || ['1', '2', '3', '4'];
+  const recParam = searchParams.get('rec') || undefined;
+  const parsedRank = Number.parseInt(searchParams.get('rank') ?? '', 10);
+  const rankParam = Number.isNaN(parsedRank) ? undefined : parsedRank;
   const returnUrl = safeInternalPath(searchParams.get('returnUrl'), '');
   const returnQuery = returnUrl ? `&returnUrl=${encodeURIComponent(returnUrl)}` : '';
   const summaryPath = (id: string) =>
     `/test-practice/listening/${testId}/summary?attemptId=${id}&parts=${parts.join(',')}${returnQuery}`;
 
   const { loading, attemptId, attemptError, attemptErrorStatus, contentErrorStatus, deadlineMs, listeningData, savedWork, audioStartedAtMs, closedAttempt } =
-    useExamWorkspaceContent(testId, 'listening', mode);
+    useExamWorkspaceContent(testId, 'listening', mode, { rec: recParam, rank: rankParam });
   // Tự lưu đáp án lên server (FR-11): mất mạng, đóng tab hay đổi máy vẫn làm tiếp được
   const [answers, setAnswers] = useState<Record<number, string | string[]> | null>(null);
   const autosavePayload = useMemo(() => (answers ? { answers } : null), [answers]);
@@ -53,7 +56,7 @@ export default function ListeningWorkspacePage() {
     let currentAttemptId = attemptId;
     try {
       if (!currentAttemptId) {
-        const attempt = await startTestAttempt(testId, mode === 'exam' ? 'mock' : 'practice', 'listening');
+        const attempt = await startTestAttempt(testId, mode === 'exam' ? 'mock' : 'practice', 'listening', recParam, rankParam);
         currentAttemptId = attempt?.attempt_id || null;
       }
       if (!currentAttemptId) throw new Error("Không khởi tạo được phiên làm bài để nộp.");

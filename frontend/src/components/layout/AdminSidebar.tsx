@@ -13,6 +13,7 @@ import {
   UserCheck,
   Bot,
   ScrollText,
+  Target,
   X,
   ChevronLeft,
   ChevronRight
@@ -39,6 +40,7 @@ export function AdminSidebar({
 
   const navItems = [
     { href: "/admin/statistics", label: "Thống kê", icon: BarChart },
+    { href: "/admin/recommendation-evaluation", label: "Đánh giá gợi ý", icon: Target },
     { href: "/admin/tests", label: "Đề thi 4 Kỹ năng", icon: FileText },
     { href: "/admin/reviews", label: "Điều phối Chấm bài", icon: UserCheck },
     { href: "/admin/users", label: "Quản lý Học viên", icon: Users },

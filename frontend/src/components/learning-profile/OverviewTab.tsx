@@ -13,6 +13,7 @@ import { AdaptiveStreakCard } from "./AdaptiveStreakCard";
 import { LearnerBadgesShowcase } from "./LearnerBadgesShowcase";
 import { ChartSkeleton } from "@/components/ui/skeleton";
 import { NextStepCard } from "./NextStepCard";
+import { ResearchConsentCard } from "./ResearchConsentCard";
 import { CurrentBandsRow } from "./CurrentBandsRow";
 import { useLearnerNextStep } from "@/hooks/useLearnerNextStep";
 import type { LearningProfileOverviewData } from "@/types/learning-profile";
@@ -65,9 +66,14 @@ function OverviewContent({ userId, userName, data, onOpenGoalModal, onRefresh }:
     adaptive_streak,
     badges,
   } = data;
-  // Thẻ "Bước tiếp theo" tải lại khi user, mục tiêu, ngày thi hoặc số bài làm đổi (spec 005)
-  const refreshKey = `${userId ?? "anon"}|${goals.goal_set}|${goals.target_band}|${goals.test_date}|${kpis.total_tests_taken}|${kpis.total_cups}`;
+  // Thẻ "Bước tiếp theo" tải lại khi user, mục tiêu, ngày thi, số bài làm hoặc trạng thái đồng thuận đổi (spec 005)
+  const [consentTick, setConsentTick] = React.useState(0);
+  const refreshKey = `${userId ?? "anon"}|${goals.goal_set}|${goals.target_band}|${goals.test_date}|${kpis.total_tests_taken}|${kpis.total_cups}|${consentTick}`;
   const nextStep = useLearnerNextStep(refreshKey);
+  const handleConsentChange = () => {
+    setConsentTick((t) => t + 1);
+    onRefresh?.();
+  };
 
   return (
     <div className="space-y-6 w-full">
@@ -87,7 +93,8 @@ function OverviewContent({ userId, userName, data, onOpenGoalModal, onRefresh }:
         <AdaptiveStreakCard streak={adaptive_streak} onRefresh={onRefresh} />
       </div>
 
-      {/* 1c. Lộ trình học (spec 005): bước tiếp theo + band hiện tại theo BR-12 */}
+      {/* 1c. Lộ trình học (spec 005): bước tiếp theo + đồng thuận nghiên cứu + band hiện tại theo BR-12 */}
+      <ResearchConsentCard onConsentChange={handleConsentChange} />
       <div data-tour="lp-next-step">
         <NextStepCard {...nextStep} onOpenGoalModal={onOpenGoalModal} />
       </div>

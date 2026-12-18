@@ -13,9 +13,10 @@ const SKILL_LABEL: Record<string, string> = {
 };
 
 /** Link mở bài trong 1 click (FR-017): Practice cả đề hoặc từng phần đề. */
-function practiceHref(s: NextStepSuggestion): string {
+function practiceHref(s: NextStepSuggestion, rank?: number, impressionId?: string | null): string {
   const parts = s.parts.length ? `&parts=${s.parts.join(",")}` : "";
-  return `/test-practice/${s.skill}/${s.test_id}?mode=practice${parts}`;
+  const recQuery = impressionId && rank ? `&rec=${encodeURIComponent(impressionId)}&rank=${rank}` : "";
+  return `/test-practice/${s.skill}/${s.test_id}?mode=practice${parts}${recQuery}`;
 }
 
 function suggestionTitle(s: NextStepSuggestion): string {
@@ -150,7 +151,7 @@ export function NextStepCard({ nextStep, loading, error, onOpenGoalModal }: Next
                   {body}
                 </button>
               ) : (
-                <Link key={`${s.test_id}-${s.parts.join("-")}`} href={practiceHref(s)} className={cls}>
+                <Link key={`${s.test_id}-${s.parts.join("-")}`} href={practiceHref(s, i + 1, nextStep.impression_id)} className={cls}>
                   {body}
                 </Link>
               );
