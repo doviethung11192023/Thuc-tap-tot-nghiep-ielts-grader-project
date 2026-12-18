@@ -31,6 +31,7 @@ from .valid_study_day import (
     load_attempt_quality_map,
 )
 from app.services.learner_journey.next_step_builder import compute_current_bands
+from app.services.recommendation_tracking import attach_roadmap_links, log_impression
 
 SKILLS = ("listening", "reading", "writing", "speaking")
 
@@ -73,6 +74,7 @@ def compute_learning_profile_overview(user_id: str) -> Dict[str, Any]:
         can_retake_placement, _, _ = compute_placement_eligibility(user_id, goal)
 
     roadmap_bundle = compute_personalized_roadmap(user_id, enriched_attempts, goal, current_bands=cb, quality_map=quality_map)
+    attach_roadmap_links(roadmap_bundle, log_impression(user_id, "roadmap", roadmap_bundle))
     monthly_bundle = compute_monthly_progression(user_id, enriched_attempts, daily_minutes, goal, quality_map=quality_map)
     sk_diag = roadmap_bundle["skill_diagnostics"]
 

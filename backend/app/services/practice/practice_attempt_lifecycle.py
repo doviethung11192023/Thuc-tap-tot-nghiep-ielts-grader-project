@@ -15,6 +15,7 @@ from typing import Any, Optional
 from app.core.domain_errors import AuthenticationRequiredError, ConflictError, ForbiddenError, InternalFailureError, InvalidRequestError, NotFoundError
 
 from app.db.supabase import db
+from app.services.recommendation_tracking import resolve_rec_attribution
 
 LATE_GRACE_SECONDS = 30
 LISTENING_REVIEW_BUFFER_MINUTES = 5
@@ -25,7 +26,13 @@ def now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def start_attempt(user_id: str, test: dict[str, Any], mode: str) -> dict[str, Any]:
+def start_attempt(
+    user_id: str,
+    test: dict[str, Any],
+    mode: str,
+    rec: Optional[str] = None,
+    rank: Optional[int] = None,
+) -> dict[str, Any]:
     if not db().table("learner_profiles").select("user_id").eq("user_id", user_id).execute().data:
         raise ForbiddenError("Chỉ tài khoản Learner được làm bài (Admin/Expert không làm bài)")
     if test.get("status") != "published":
@@ -60,12 +67,18 @@ def start_attempt(user_id: str, test: dict[str, Any], mode: str) -> dict[str, An
         raise ConflictError("Đề thi thử do hệ thống chọn ngẫu nhiên. Hãy bắt đầu từ mục Thi thử.")
     else:
         start = now_utc()
+        insert_row: dict[str, Any] = {
+            "learner_id": user_id, "test_id": test["id"], "skill": test["skill"], "mode": mode,
+            "status": "in_progress", "started_at": start.isoformat(),
+            "deadline_at": (start + timedelta(minutes=effective_deadline_minutes)).isoformat() if mode == "mock" else None,
+        }
+        if mode == "practice" and rec:
+            rec_id, rec_rank = resolve_rec_attribution(user_id, test["id"], rec, rank)
+            if rec_id is not None and rec_rank is not None:
+                insert_row["rec_impression_id"] = rec_id
+                insert_row["rec_rank"] = rec_rank
         try:
-            res = db().table("attempts").insert({
-                "learner_id": user_id, "test_id": test["id"], "skill": test["skill"], "mode": mode,
-                "status": "in_progress", "started_at": start.isoformat(),
-                "deadline_at": (start + timedelta(minutes=effective_deadline_minutes)).isoformat() if mode == "mock" else None,
-            }).execute()
+            res = db().table("attempts").insert(insert_row).execute()
         except Exception as exc:
             if "mock_test_already_taken" in str(exc):
                 raise ConflictError("Bạn đã hoàn thành đề thi thử (Mock Test) này rồi. Mỗi đề thi thử chỉ được làm 1 lần theo chuẩn BR-12.")

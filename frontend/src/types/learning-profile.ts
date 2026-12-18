@@ -116,6 +116,7 @@ export interface LearnerNextStep {
   weak_spot?: NextStepWeakSpot | null;
   suggestions?: NextStepSuggestion[];
   exam_days_left?: number | null;
+  impression_id?: string | null;
 }
 
 export interface DonutItem {

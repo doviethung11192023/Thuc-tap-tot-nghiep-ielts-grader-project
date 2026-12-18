@@ -24,11 +24,14 @@ export default function WritingWorkspacePage() {
   const mode = (searchParams.get('mode') as 'exam' | 'practice') || 'practice';
   const returnUrl = safeInternalPath(searchParams.get('returnUrl'), '');
   const parts = searchParams.get('parts') || undefined;
+  const recParam = searchParams.get('rec') || undefined;
+  const parsedRank = Number.parseInt(searchParams.get('rank') ?? '', 10);
+  const rankParam = Number.isNaN(parsedRank) ? undefined : parsedRank;
   const returnQuery = returnUrl ? `&returnUrl=${encodeURIComponent(returnUrl)}` : '';
   const summaryPath = (id: string) => `/test-practice/writing/${testId}/summary?attemptId=${id}${returnQuery}`;
 
   const { loading, attemptId, attemptError, attemptErrorStatus, contentErrorStatus, deadlineMs, writingData, savedWork, closedAttempt } =
-    useExamWorkspaceContent(testId, 'writing', mode);
+    useExamWorkspaceContent(testId, 'writing', mode, { rec: recParam, rank: rankParam });
   // Tự lưu bài viết lên server (FR-11, NFR-03)
   const [essays, setEssays] = useState<Record<1 | 2, string> | null>(null);
   // parts: backend chỉ lưu task trong phạm vi; task trong phạm vi mà bỏ trống tính band 0 (BR-04)
@@ -48,7 +51,7 @@ export default function WritingWorkspacePage() {
     let currentAttemptId = attemptId;
     try {
       if (!currentAttemptId) {
-        const attempt = await startTestAttempt(testId, mode === 'exam' ? 'mock' : 'practice', 'writing');
+        const attempt = await startTestAttempt(testId, mode === 'exam' ? 'mock' : 'practice', 'writing', recParam, rankParam);
         currentAttemptId = attempt?.attempt_id || null;
       }
       if (!currentAttemptId) throw new Error("Không thể khởi tạo phiên làm bài");

@@ -30,8 +30,11 @@ export interface ClosedAttempt {
 export function useExamWorkspaceContent(
   testId: string,
   skill: "reading" | "listening" | "writing" | "speaking",
-  mode: "exam" | "practice" = "practice"
+  mode: "exam" | "practice" = "practice",
+  recAttribution?: { rec?: string; rank?: number }
 ) {
+  const rec = recAttribution?.rec;
+  const rank = recAttribution?.rank;
   // Tận dụng dữ liệu đã prefetch trước khi mở phòng thi. Đề Mock không prefetch được: chỉ tải qua attempt.
   const cached = mode === "exam" ? null : getExamContentCache(testId);
   const initR = skill === "reading" && cached ? mapToReadingTestData(cached) : null;
@@ -87,7 +90,7 @@ export function useExamWorkspaceContent(
         setClosedAttempt(null);
       }
       if (!startRef.current) {
-        startRef.current = startTestAttempt(testId, mode === "exam" ? "mock" : "practice", skill)
+        startRef.current = startTestAttempt(testId, mode === "exam" ? "mock" : "practice", skill, rec, rank)
           .then((attemptRes) => {
             if (startedKeyRef.current !== startKey) return null;
             if (attemptRes?.closed) {
@@ -158,7 +161,7 @@ export function useExamWorkspaceContent(
     return () => {
       mounted = false;
     };
-  }, [testId, skill, mode]);
+  }, [testId, skill, mode, rec, rank]);
 
   return {
     loading,

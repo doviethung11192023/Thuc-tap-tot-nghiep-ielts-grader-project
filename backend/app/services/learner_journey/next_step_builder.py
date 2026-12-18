@@ -9,6 +9,7 @@ from typing import Any
 from . import journey_data_readers as readers
 from .journey_constants import EXAM_SOON_DAYS
 from .next_step_rules import JourneyInputs, build_bands_and_exam, build_next_step, goal_is_set
+from app.services.recommendation_tracking import log_impression
 
 
 def _criterion_and_task_rows(attempts: list[dict[str, Any]]) -> tuple[list[dict], list[dict]]:
@@ -30,12 +31,23 @@ def compute_next_step(user_id: str) -> dict[str, Any]:
         criterion_f = pool.submit(_criterion_and_task_rows, attempts)
         data = JourneyInputs(goal=goal, attempts=attempts, now=datetime.now(timezone.utc),
                              difficulty_loader=readers.difficulties)
-        _, exam = build_bands_and_exam(data)
+        bands, exam = build_bands_and_exam(data)
         if exam["days_left"] is not None and exam["days_left"] <= EXAM_SOON_DAYS:
             data.mock_pool = readers.mock_pool(user_id)      # chỉ cần khi gần ngày thi
         data.catalog, data.lr_answers = catalog_f.result(), answers_f.result()
         data.criterion_rows, data.writing_task_rows = criterion_f.result()
-    return build_next_step(data)
+    result = build_next_step(data)
+    if result.get("suggestions"):
+        skills = ("listening", "reading", "writing", "speaking")
+        ctx_extra = {
+            "bands": {sk: bands[sk]["band"] for sk in skills if sk in bands},
+            "gaps": {sk: bands[sk]["gap"] for sk in skills if sk in bands},
+            "n_attempts": len(attempts),
+        }
+        result["impression_id"] = log_impression(user_id, "next_step", result, context_extra=ctx_extra)
+    elif result.get("goal_set"):
+        result["impression_id"] = None
+    return result
 
 
 def compute_current_bands(user_id: str, attempts: list[dict[str, Any]] | None = None) -> dict[str, Any]:
