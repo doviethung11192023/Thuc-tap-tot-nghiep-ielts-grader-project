@@ -78,7 +78,10 @@ def _compute_subset(imp_df: pd.DataFrame, att_df: pd.DataFrame, n_boot: int) -> 
         l_atts = att_by_learner.get(lk)
         if l_atts is not None:
             base_ts = l_atts["rec_attributed_at"].fillna(l_atts["started_at"]) if has_attr_col else l_atts["started_at"]
-            ref_ts = base_ts.fillna(l_atts["submitted_at"])
+            # Thời điểm hoạt động cho follow/retention: ưu tiên submitted_at nếu có và sau ts,
+            # giúp bài practice dở cũ được nộp lại trong 7 ngày vẫn được tính là làm theo.
+            sub_after = l_atts["submitted_at"].where(l_atts["submitted_at"] > ts)
+            ref_ts = sub_after.fillna(base_ts)
             in_7d = l_atts[(ref_ts > ts) & (ref_ts <= t7d)]
             retentions.append(1.0 if not in_7d.empty else 0.0)
             disp_tids = _item_test_ids(row.items)
