@@ -98,10 +98,25 @@ BEGIN
   RESET ROLE;
 END $$;
 
--- 6. Cờ mặc định tắt
+-- 6. Quyền và RLS chặn authenticated đọc/ghi research_consents & experiment_assignments + cột withdrawn_at
+SELECT pg_temp.check('authenticated không có quyền SELECT/INSERT trên research_consents',
+  NOT has_table_privilege('authenticated', 'public.research_consents', 'SELECT')
+  AND NOT has_table_privilege('authenticated', 'public.research_consents', 'INSERT'));
+
+SELECT pg_temp.check('experiment_assignments có cột withdrawn_at',
+  EXISTS (SELECT 1 FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'experiment_assignments'
+            AND column_name = 'withdrawn_at'));
+
+-- 7. Cờ mặc định tắt
 SELECT pg_temp.check('system_settings.recommendation_tracking logging_enabled=false mặc định',
   EXISTS (SELECT 1 FROM public.system_settings
           WHERE key = 'recommendation_tracking'
             AND (value->>'logging_enabled')::boolean IS FALSE));
+
+SELECT pg_temp.check('system_settings.experiment_config active=none mặc định',
+  EXISTS (SELECT 1 FROM public.system_settings
+          WHERE key = 'experiment_config'
+            AND value->>'active' = 'none'));
 
 ROLLBACK;

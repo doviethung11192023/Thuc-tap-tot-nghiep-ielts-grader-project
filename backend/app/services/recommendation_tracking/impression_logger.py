@@ -74,6 +74,8 @@ def log_impression(
     engine: str,
     payload: dict[str, Any],
     context_extra: Optional[dict[str, Any]] = None,
+    experiment_key: Optional[str] = None,
+    arm: Optional[str] = None,
 ) -> Optional[str]:
     """Trả về impression_id ngay và đẩy việc upsert xuống thread pool nếu cờ đang bật."""
     if not is_logging_enabled():
@@ -90,8 +92,8 @@ def log_impression(
         "learner_id": str(user_id),
         "engine": engine,
         "algorithm_version": ALGORITHM_VERSION.get(engine, f"{engine}@4a21ea5"),
-        "experiment_key": None,
-        "arm": None,
+        "experiment_key": experiment_key,
+        "arm": arm,
         "priority_skill": priority_skill,
         "weak_spot": weak_spot,
         "items": items,

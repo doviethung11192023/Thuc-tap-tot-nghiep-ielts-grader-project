@@ -83,7 +83,7 @@ def published_tests() -> list[dict[str, Any]]:
     rows = (
         db()
         .table("tests")
-        .select("id, title, skill, duration_minutes, difficulty, source_name, allowed_mode, is_placement")
+        .select("id, title, skill, duration_minutes, difficulty, source_name, allowed_mode, is_placement, created_at")
         .eq("status", "published")
         .execute()
         .data
@@ -128,6 +128,7 @@ def published_tests() -> list[dict[str, Any]]:
             "source_name": r.get("source_name") or "",
             "allowed_mode": r.get("allowed_mode") or "both",
             "is_placement": bool(r.get("is_placement", False)),
+            "created_at": r.get("created_at"),
             "question_types": sorted(qtypes_by_test.get(r["id"], set())),
             "question_type_counts": qtype_counts_by_test.get(r["id"], {}),
             "total_questions": total_q_by_test.get(r["id"], 0),

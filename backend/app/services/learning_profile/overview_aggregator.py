@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, List
 from .common import (
     TZ_VN,
+    get_all_published_tests,
     get_user_answers_cached,
     get_user_attempts,
     get_learner_goal,
@@ -31,7 +32,11 @@ from .valid_study_day import (
     load_attempt_quality_map,
 )
 from app.services.learner_journey.next_step_builder import compute_current_bands
-from app.services.recommendation_tracking import attach_roadmap_links, log_impression
+from app.services.recommendation_tracking import (
+    apply_roadmap_experiment,
+    attach_roadmap_links,
+    log_impression,
+)
 
 SKILLS = ("listening", "reading", "writing", "speaking")
 
@@ -74,7 +79,13 @@ def compute_learning_profile_overview(user_id: str) -> Dict[str, Any]:
         can_retake_placement, _, _ = compute_placement_eligibility(user_id, goal)
 
     roadmap_bundle = compute_personalized_roadmap(user_id, enriched_attempts, goal, current_bands=cb, quality_map=quality_map)
-    attach_roadmap_links(roadmap_bundle, log_impression(user_id, "roadmap", roadmap_bundle))
+    roadmap_bundle, rm_exp_key, rm_arm = apply_roadmap_experiment(
+        user_id, roadmap_bundle, enriched_attempts, get_all_published_tests
+    )
+    attach_roadmap_links(
+        roadmap_bundle,
+        log_impression(user_id, "roadmap", roadmap_bundle, experiment_key=rm_exp_key, arm=rm_arm),
+    )
     monthly_bundle = compute_monthly_progression(user_id, enriched_attempts, daily_minutes, goal, quality_map=quality_map)
     sk_diag = roadmap_bundle["skill_diagnostics"]
 

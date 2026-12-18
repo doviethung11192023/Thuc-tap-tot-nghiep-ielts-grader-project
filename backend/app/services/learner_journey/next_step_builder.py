@@ -9,7 +9,7 @@ from typing import Any
 from . import journey_data_readers as readers
 from .journey_constants import EXAM_SOON_DAYS
 from .next_step_rules import JourneyInputs, build_bands_and_exam, build_next_step, goal_is_set
-from app.services.recommendation_tracking import log_impression
+from app.services.recommendation_tracking import apply_next_step_experiment, log_impression
 
 
 def _criterion_and_task_rows(attempts: list[dict[str, Any]]) -> tuple[list[dict], list[dict]]:
@@ -37,6 +37,7 @@ def compute_next_step(user_id: str) -> dict[str, Any]:
         data.catalog, data.lr_answers = catalog_f.result(), answers_f.result()
         data.criterion_rows, data.writing_task_rows = criterion_f.result()
     result = build_next_step(data)
+    result, exp_key, arm = apply_next_step_experiment(user_id, result, data)
     if result.get("suggestions"):
         skills = ("listening", "reading", "writing", "speaking")
         ctx_extra = {
@@ -44,7 +45,9 @@ def compute_next_step(user_id: str) -> dict[str, Any]:
             "gaps": {sk: bands[sk]["gap"] for sk in skills if sk in bands},
             "n_attempts": len(attempts),
         }
-        result["impression_id"] = log_impression(user_id, "next_step", result, context_extra=ctx_extra)
+        result["impression_id"] = log_impression(
+            user_id, "next_step", result, context_extra=ctx_extra, experiment_key=exp_key, arm=arm
+        )
     elif result.get("goal_set"):
         result["impression_id"] = None
     return result

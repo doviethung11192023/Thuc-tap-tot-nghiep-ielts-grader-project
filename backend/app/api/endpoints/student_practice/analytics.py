@@ -1,5 +1,5 @@
 """Lịch sử làm bài, learning profile (dashboard) và mục tiêu của Learner (UC-05, UC-06, UC-11)."""
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
@@ -23,6 +23,7 @@ from app.services.learning_profile.learning_profile_aggregator import (
 )
 from app.services.practice.learner_profile_store import save_goals
 from app.services.practice.practice_history import discard_attempt, list_history
+from app.services.recommendation_tracking import get_consent_status, update_consent
 
 router = APIRouter()
 
@@ -161,3 +162,28 @@ async def update_student_equipped_badge(req: EquippedBadgeUpdateRequest, request
         else f"Đã ghim huy hiệu: {saved['equipped_badge']['title']}"
     )
     return ok(saved, message=msg)
+
+
+class ResearchConsentRequest(BaseModel):
+    action: Literal["accept", "withdraw"]
+    consent_version: str = Field(min_length=1, max_length=20)
+
+
+@router.get("/learning-profile/research-consent")
+async def get_student_research_consent(current_user: User = Depends(get_current_active_user)):
+    """Trạng thái đồng ý tham gia nghiên cứu cải tiến lộ trình (không lộ nhánh arm)."""
+    data = await run_in_threadpool(get_consent_status, current_user.id)
+    return ok(data)
+
+
+@router.post("/learning-profile/research-consent")
+async def update_student_research_consent(
+    req: ResearchConsentRequest,
+    request: Request,
+    current_user: User = Depends(get_current_active_user),
+):
+    """Lưu đồng ý hoặc rút lui nghiên cứu và xoá ngay cache hồ sơ năng lực của learner."""
+    saved = await run_in_threadpool(update_consent, current_user.id, req.action, req.consent_version)
+    _drop_profile_cache(current_user.id)
+    await invalidate_user_profile_redis(getattr(request.app.state, "redis", None), current_user.id)
+    return ok(saved)

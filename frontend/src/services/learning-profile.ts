@@ -10,6 +10,8 @@ import type {
   PlacementSessionStart,
   PlacementSubmitResult,
   EquippedBadgeSummary,
+  ResearchConsentStatus,
+  ResearchConsentActionPayload,
 } from "@/types/learning-profile";
 
 export async function getLearningProfileOverview(): Promise<LearningProfileOverviewData> {
@@ -107,4 +109,21 @@ export async function updateEquippedBadge(
     data: { equipped_badge_id: string; equipped_badge: EquippedBadgeSummary | null };
   }>("/api/v1/test-practice/learning-profile/equipped-badge", { badge_id: badgeId });
   return { ...res.data.data, message: res.data.meta?.message };
+}
+
+export async function getResearchConsent(): Promise<ResearchConsentStatus> {
+  const res = await apiClient.get<{ meta: { code: number }; data: ResearchConsentStatus }>(
+    "/api/v1/test-practice/learning-profile/research-consent"
+  );
+  return res.data.data;
+}
+
+export async function updateResearchConsent(
+  payload: ResearchConsentActionPayload
+): Promise<ResearchConsentStatus> {
+  const res = await apiClient.post<{ meta: { code: number }; data: ResearchConsentStatus }>(
+    "/api/v1/test-practice/learning-profile/research-consent",
+    payload
+  );
+  return res.data.data;
 }

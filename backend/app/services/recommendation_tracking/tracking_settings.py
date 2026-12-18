@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 
 SETTING_KEY = "recommendation_tracking"
 CACHE_TTL_SECONDS = 120
+ERROR_CACHE_TTL_SECONDS = 30
 DEFAULT_SETTINGS: dict[str, Any] = {"logging_enabled": False}
 
 _cache: dict[str, tuple[dict[str, Any], float]] = {}
@@ -45,6 +46,8 @@ def get_tracking_settings() -> dict[str, Any]:
         cfg = {"logging_enabled": bool(raw_val.get("logging_enabled", False))}
     except Exception as exc:
         logger.warning("Không đọc được system_settings.%s (mặc định tắt logging): %s", SETTING_KEY, exc)
+        with _cache_lock:
+            _cache[SETTING_KEY] = (dict(DEFAULT_SETTINGS), datetime.now(timezone.utc).timestamp() + ERROR_CACHE_TTL_SECONDS)
         return dict(DEFAULT_SETTINGS)
 
     with _cache_lock:

@@ -5,16 +5,15 @@ from unittest.mock import patch
 
 import pytest
 
+# Import package learning_profile trước để tránh lỗi vòng lặp import sẵn có khi chạy riêng file test này
+# (next_step_builder -> journey_data_readers -> valid_study_day -> learning_profile/__init__ -> next_step_builder).
+import app.services.learning_profile  # noqa: F401
 from app.services.learner_journey import next_step_builder
 from app.services.learner_journey.next_step_rules import build_next_step
 from app.services.practice import practice_attempt_lifecycle
 from app.services.recommendation_tracking import (
-    attach_roadmap_links,
-    clear_tracking_settings_cache,
-    flush_pending_writes,
-    list_hash,
-    log_impression,
-    tracking_settings,
+    attach_roadmap_links, clear_tracking_settings_cache, flush_pending_writes,
+    list_hash, log_impression, tracking_settings,
 )
 from tests.fake_supabase import FakeSupabase
 from tests.learner_journey_fixtures import NOW, bands_attempts, inputs
@@ -34,30 +33,25 @@ def _reset_flag_cache():
 def _install_fake_db(monkeypatch, logging_enabled: bool, extra_tables: dict | None = None) -> FakeSupabase:
     tables = {
         "system_settings": [{"key": "recommendation_tracking", "value": {"logging_enabled": logging_enabled}}],
-        "recommendation_impressions": [],
-        "learner_profiles": [{"user_id": LEARNER_ID}],
-        "attempts": [],
+        "recommendation_impressions": [], "learner_profiles": [{"user_id": LEARNER_ID}], "attempts": [],
     }
     if extra_tables:
         tables.update(extra_tables)
     fake = FakeSupabase(**tables)
-    monkeypatch.setattr(tracking_settings, "db", lambda: fake)
+    for mod in (tracking_settings, practice_attempt_lifecycle):
+        monkeypatch.setattr(mod, "db", lambda: fake)
     monkeypatch.setattr("app.services.recommendation_tracking.impression_logger.db", lambda: fake)
     monkeypatch.setattr("app.services.recommendation_tracking.attempt_attribution.db", lambda: fake)
-    monkeypatch.setattr(practice_attempt_lifecycle, "db", lambda: fake)
     return fake
 
 
 def _patch_journey_readers(monkeypatch, goal, attempts, catalog):
     readers = next_step_builder.readers
-    monkeypatch.setattr(readers, "goal_row", lambda _uid: goal)
-    monkeypatch.setattr(readers, "learner_attempts", lambda _uid: attempts)
-    monkeypatch.setattr(readers, "published_catalog", lambda: catalog)
-    monkeypatch.setattr(readers, "lr_answers", lambda _atts: [])
-    monkeypatch.setattr(readers, "official_criterion_rows", lambda _atts: [])
-    monkeypatch.setattr(readers, "writing_task_rows", lambda _rows: [])
-    monkeypatch.setattr(readers, "mock_pool", lambda _uid: [])
-    monkeypatch.setattr(readers, "difficulties", lambda _qids: {})
+    for k, fn in (("goal_row", lambda _u: goal), ("learner_attempts", lambda _u: attempts),
+                  ("published_catalog", lambda: catalog), ("lr_answers", lambda _a: []),
+                  ("official_criterion_rows", lambda _a: []), ("writing_task_rows", lambda _r: []),
+                  ("mock_pool", lambda _u: []), ("difficulties", lambda _q: {})):
+        monkeypatch.setattr(readers, k, fn)
 
 
 def test_flag_off_keeps_next_step_payload_identical_and_skips_db(monkeypatch):
@@ -149,18 +143,15 @@ def test_attempt_attribution_valid_invalid_and_resume(monkeypatch):
     assert att_ok["rec_rank"] == 2
 
     # Các ca không hợp lệ -> fail-open (vẫn tạo attempt, không gắn cột rec)
-    fake.tables["attempts"].clear()
     for bad_rec, bad_rank in [(rec_other, 1), (rec_ok, 0), ("khong-phai-uuid", 1), (str(uuid.uuid4()), 1)]:
         fake.tables["attempts"].clear()
         practice_attempt_lifecycle.start_attempt(LEARNER_ID, test_meta, "practice", rec=bad_rec, rank=bad_rank)
-        created = fake.tables["attempts"][0]
-        assert "rec_impression_id" not in created and "rec_rank" not in created
+        assert "rec_impression_id" not in fake.tables["attempts"][0]
+        assert "rec_rank" not in fake.tables["attempts"][0]
 
     fake.tables["attempts"].clear()
-    practice_attempt_lifecycle.start_attempt(
-        LEARNER_ID, {"id": "test-khac", "skill": "reading", "status": "published", "allowed_mode": "practice"},
-        "practice", rec=rec_ok, rank=1,
-    )
+    other_t = {"id": "test-khac", "skill": "reading", "status": "published", "allowed_mode": "practice"}
+    practice_attempt_lifecycle.start_attempt(LEARNER_ID, other_t, "practice", rec=rec_ok, rank=1)
     assert "rec_impression_id" not in fake.tables["attempts"][0]
 
 
@@ -178,20 +169,29 @@ def test_roadmap_links_appended_only_when_flag_enabled(monkeypatch):
                 ],
             },
         }
-
     _install_fake_db(monkeypatch, logging_enabled=False)
     off_b = _sample_bundle()
     attach_roadmap_links(off_b, log_impression(LEARNER_ID, "roadmap", off_b))
     assert off_b["roadmap"]["recommended_tests"][0]["link"] == "/test-practice/reading/r1?mode=practice"
-
     clear_tracking_settings_cache()
     _install_fake_db(monkeypatch, logging_enabled=True)
     on_b = _sample_bundle()
     imp_id = log_impression(LEARNER_ID, "roadmap", on_b)
     flush_pending_writes()
     attach_roadmap_links(on_b, imp_id)
-
     recs = on_b["roadmap"]["recommended_tests"]
     assert recs[0]["link"] == f"/test-practice/reading/r1?mode=practice&rec={imp_id}&rank=1"
     assert recs[1]["link"] == ""
     assert recs[2]["link"] == f"/test-practice/reading/r2?mode=exam&rec={imp_id}&rank=3"
+
+
+def test_tracking_settings_error_caches_fail_open_30s(monkeypatch):
+    calls = {"n": 0}
+    class _ErrDb:
+        def table(self, _n):
+            calls["n"] += 1
+            raise RuntimeError("DB down")
+    monkeypatch.setattr(tracking_settings, "db", lambda: _ErrDb())
+    assert tracking_settings.get_tracking_settings() == {"logging_enabled": False}
+    assert tracking_settings.get_tracking_settings() == {"logging_enabled": False}
+    assert calls["n"] == 1

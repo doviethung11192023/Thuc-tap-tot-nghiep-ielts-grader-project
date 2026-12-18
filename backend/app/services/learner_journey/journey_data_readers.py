@@ -98,7 +98,7 @@ def published_catalog() -> list[dict[str, Any]]:
                 sections.append({"order_no": s["order_no"], "task_type": wt.get("task_type"),
                                  "prompt_category": wt.get("prompt_category"), "questions": questions})
             catalog.append({"id": t["id"], "title": t["title"], "skill": t["skill"],
-                            "allowed_mode": t["allowed_mode"], "sections": sections})
+                            "allowed_mode": t["allowed_mode"], "created_at": t.get("created_at"), "sections": sections})
         _catalog_cache["catalog"] = (catalog, time.time() + CATALOG_TTL)
         return catalog
 

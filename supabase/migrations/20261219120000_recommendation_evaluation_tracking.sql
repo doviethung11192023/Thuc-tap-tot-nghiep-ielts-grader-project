@@ -74,12 +74,24 @@ CREATE TRIGGER trg_learner_goal_history
   ON public.learner_profiles
   FOR EACH ROW EXECUTE FUNCTION public.log_learner_goal_history();
 
+CREATE TABLE IF NOT EXISTS public.research_consents (
+  learner_id      uuid PRIMARY KEY REFERENCES public.learner_profiles(user_id) ON DELETE CASCADE,
+  consent_version text NOT NULL,
+  consented_at    timestamptz NOT NULL,
+  withdrawn_at    timestamptz,
+  updated_at      timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.research_consents ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.research_consents FROM anon, authenticated;
+
 CREATE TABLE IF NOT EXISTS public.experiment_assignments (
   learner_id      uuid NOT NULL REFERENCES public.learner_profiles(user_id) ON DELETE CASCADE,
   experiment_key  text NOT NULL,
   arm             text NOT NULL CHECK (arm IN ('treatment', 'control')),
   consent_at      timestamptz NOT NULL,
   assigned_at     timestamptz NOT NULL DEFAULT now(),
+  withdrawn_at    timestamptz,
   PRIMARY KEY (learner_id, experiment_key)
 );
 
@@ -87,7 +99,12 @@ ALTER TABLE public.experiment_assignments ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.experiment_assignments FROM anon, authenticated;
 
 INSERT INTO public.system_settings (key, value)
-VALUES ('recommendation_tracking', '{"logging_enabled": false}'::jsonb)
+VALUES
+  ('recommendation_tracking', '{"logging_enabled": false}'::jsonb),
+  (
+    'experiment_config',
+    '{"active": "none", "aa_key": "aa_v1", "mrt_key": "mrt_next_step_v1", "rct_key": "rct_roadmap_v1", "p_treatment": 0.5, "starts_at": null, "ends_at": null, "consent_version": "v1"}'::jsonb
+  )
 ON CONFLICT (key) DO NOTHING;
 
 NOTIFY pgrst, 'reload schema';
