@@ -27,26 +27,21 @@ class FakeQuery:
     def select(self, *_args, **_kwargs):
         return self
 
-    def eq(self, column, value):
-        self.filters.append(lambda r: r.get(column) == value)
+    def eq(self, col, val): return self._add_filter(lambda r: r.get(col) == val)
+    def neq(self, col, val): return self._add_filter(lambda r: r.get(col) != val)
+    def in_(self, col, vals): return self._add_filter(lambda r: r.get(col) in vals)
+    def lt(self, col, val): return self._add_filter(lambda r: r.get(col) is not None and r.get(col) < val)
+    def gt(self, col, val): return self._add_filter(lambda r: r.get(col) is not None and r.get(col) > val)
+    def gte(self, col, val): return self._add_filter(lambda r: r.get(col) is not None and r.get(col) >= val)
+    def lte(self, col, val): return self._add_filter(lambda r: r.get(col) is not None and r.get(col) <= val)
+
+    def _add_filter(self, pred):
+        self.filters.append(pred)
         return self
 
-    def neq(self, column, value):
-        self.filters.append(lambda r: r.get(column) != value)
-        return self
-
-    def in_(self, column, values):
-        self.filters.append(lambda r: r.get(column) in values)
-        return self
-
-    def is_(self, column, _value):
+    def is_(self, col, _val):
         negate, self._negate = self._negate, False
-        self.filters.append((lambda r: r.get(column) is not None) if negate else (lambda r: r.get(column) is None))
-        return self
-
-    def lt(self, column, value):
-        self.filters.append(lambda r: r.get(column) is not None and r.get(column) < value)
-        return self
+        return self._add_filter((lambda r: r.get(col) is not None) if negate else (lambda r: r.get(col) is None))
 
     def limit(self, _n):
         return self

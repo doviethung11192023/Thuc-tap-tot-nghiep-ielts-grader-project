@@ -15,6 +15,7 @@ from app.services.admin.system_settings_service import (  # noqa: F401
     HIDDEN_SECRET_SETTINGS,
     STATS_CACHE_SETTINGS,
 )
+from app.services.recommendation_evaluation import REC_EVAL_CACHE_KEYS, REC_EVAL_SETTINGS
 
 router = APIRouter(route_class=StudentContentMutationRoute)
 
@@ -79,6 +80,13 @@ async def update_system_setting(
             redis = getattr(request.app.state, "redis", None)
             if redis is not None:
                 await redis.delete("admin:statistics:v2", "admin:statistics:v3")
+        except Exception:
+            pass
+    if key in REC_EVAL_SETTINGS:
+        try:
+            redis = getattr(request.app.state, "redis", None)
+            if redis is not None and REC_EVAL_CACHE_KEYS:
+                await redis.delete(*REC_EVAL_CACHE_KEYS)
         except Exception:
             pass
     return ok(saved, message=f"Cập nhật cấu hình '{key}' thành công")
