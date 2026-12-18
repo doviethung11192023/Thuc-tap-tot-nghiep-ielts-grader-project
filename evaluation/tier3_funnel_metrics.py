@@ -1,7 +1,7 @@
 """Tier 3 recommendation funnel metrics with learner-cluster bootstrap 95% CIs.
 
-Computes start_rate_24h, valid_completion (aligned with BR-38 MIN_NON_EMPTY=5 for L/R),
-follow_rate_7d, retention_7d, and rank_position stratified by engine and arm.
+Computes start_and_keep_rate_24h (with start_rate_24h alias), resumed_share, valid_completion
+(aligned with BR-38 MIN_NON_EMPTY=5 for L/R), follow_rate_7d, retention_7d, and rank_position.
 """
 from typing import Any
 
@@ -47,7 +47,9 @@ def _attempt_valid_completed(att: pd.Series) -> bool:
 def _compute_subset(imp_df: pd.DataFrame, att_df: pd.DataFrame, n_boot: int) -> dict[str, Any]:
     if imp_df.empty:
         empty = {"rate": 0.0, "ci_low": 0.0, "ci_high": 0.0, "n": 0, "n_learners": 0}
-        return {"n_impressions": 0, "n_learners": 0, "start_rate_24h": empty,
+        return {"n_impressions": 0, "n_learners": 0,
+                "start_and_keep_rate_24h": empty, "start_rate_24h": empty,
+                "resumed_share": {"rate": 0.0, "n_resumed": 0, "n_attributed": 0},
                 "valid_completion": empty, "follow_rate_7d": empty, "retention_7d": empty,
                 "rank_position": {"1": 0, "2": 0, "3": 0, "other": 0}}
 
@@ -57,6 +59,7 @@ def _compute_subset(imp_df: pd.DataFrame, att_df: pd.DataFrame, n_boot: int) -> 
         for iid, grp in linked.groupby("rec_impression_id"):
             att_by_imp[str(iid)] = grp
     att_by_learner = {lk: grp for lk, grp in att_df.groupby("learner_key")} if not att_df.empty else {}
+    has_attr_col = not att_df.empty and "rec_attributed_at" in att_df.columns
 
     starts, follows, retentions = [], [], []
     imp_clusters = imp_df["learner_key"].to_numpy()
@@ -65,12 +68,17 @@ def _compute_subset(imp_df: pd.DataFrame, att_df: pd.DataFrame, n_boot: int) -> 
         t24, t7d = ts + pd.Timedelta(hours=24), ts + pd.Timedelta(days=7)
 
         linked = att_by_imp.get(iid)
-        started = bool(linked is not None and (linked["started_at"] <= t24).any())
+        if linked is not None:
+            attr_ts = linked["rec_attributed_at"].fillna(linked["started_at"]) if has_attr_col else linked["started_at"]
+            started = bool(((attr_ts >= ts) & (attr_ts <= t24)).any())
+        else:
+            started = False
         starts.append(1.0 if started else 0.0)
 
         l_atts = att_by_learner.get(lk)
         if l_atts is not None:
-            ref_ts = l_atts["started_at"].fillna(l_atts["submitted_at"])
+            base_ts = l_atts["rec_attributed_at"].fillna(l_atts["started_at"]) if has_attr_col else l_atts["started_at"]
+            ref_ts = base_ts.fillna(l_atts["submitted_at"])
             in_7d = l_atts[(ref_ts > ts) & (ref_ts <= t7d)]
             retentions.append(1.0 if not in_7d.empty else 0.0)
             disp_tids = _item_test_ids(row.items)
@@ -87,14 +95,23 @@ def _compute_subset(imp_df: pd.DataFrame, att_df: pd.DataFrame, n_boot: int) -> 
         ranks = rec_atts["rec_rank"].dropna().astype(int).tolist()
         rank_dist = {"1": ranks.count(1), "2": ranks.count(2), "3": ranks.count(3),
                      "other": sum(1 for r in ranks if r not in (1, 2, 3))}
+        imp_ts_map = dict(zip(imp_df["id"].astype(str), imp_df["created_at"]))
+        mapped_ts = pd.to_datetime(rec_atts["rec_impression_id"].astype(str).map(imp_ts_map), utc=True)
+        n_resumed = int((rec_atts["started_at"] < mapped_ts).sum())
+        n_attr = int(len(rec_atts))
+        resumed_share = {"rate": float(n_resumed / n_attr), "n_resumed": n_resumed, "n_attributed": n_attr}
     else:
         valid_comp = {"rate": 0.0, "ci_low": 0.0, "ci_high": 0.0, "n": 0, "n_learners": 0}
         rank_dist = {"1": 0, "2": 0, "3": 0, "other": 0}
+        resumed_share = {"rate": 0.0, "n_resumed": 0, "n_attributed": 0}
 
+    start_keep = cluster_bootstrap_rate(np.array(starts), imp_clusters, n_boot=n_boot)
     return {
         "n_impressions": int(len(imp_df)),
         "n_learners": int(imp_df["learner_key"].nunique()),
-        "start_rate_24h": cluster_bootstrap_rate(np.array(starts), imp_clusters, n_boot=n_boot),
+        "start_and_keep_rate_24h": start_keep,
+        "start_rate_24h": start_keep,  # Giữ khoá cũ làm alias tương thích ngược.
+        "resumed_share": resumed_share,
         "valid_completion": valid_comp,
         "follow_rate_7d": cluster_bootstrap_rate(np.array(follows), imp_clusters, n_boot=n_boot),
         "retention_7d": cluster_bootstrap_rate(np.array(retentions), imp_clusters, n_boot=n_boot),
@@ -109,8 +126,9 @@ def compute_tier3_funnel(impressions_df: pd.DataFrame, attempts_df: pd.DataFrame
     if not imp.empty:
         imp["created_at"] = pd.to_datetime(imp["created_at"], utc=True)
     if not att.empty:
-        for col in ("started_at", "submitted_at"):
-            att[col] = pd.to_datetime(att[col], utc=True)
+        for col in ("started_at", "submitted_at", "rec_attributed_at"):
+            if col in att.columns:
+                att[col] = pd.to_datetime(att[col], utc=True)
 
     by_engine = {str(eng): _compute_subset(grp, att, n_boot) for eng, grp in imp.groupby("engine")} if not imp.empty else {}
     by_arm = {}

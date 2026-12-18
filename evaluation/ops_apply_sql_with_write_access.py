@@ -20,6 +20,7 @@ VN_TZ = timezone(timedelta(hours=7))
 
 ALLOWLIST = {
     Path("E:/Thuc tap tot nghiep/ielts-grader-eval-tracking/supabase/migrations/20261219120000_recommendation_evaluation_tracking.sql").resolve(),
+    Path("E:/Thuc tap tot nghiep/ielts-grader-eval-tracking/supabase/migrations/20261219150000_attempt_rec_attributed_at.sql").resolve(),
     Path("E:/Thuc tap tot nghiep/ielts-grader-eval-tracking/supabase/tests/recommendation_evaluation_tracking.sql").resolve(),
     Path("E:/Thuc tap tot nghiep/ielts-grader-project/evaluation/ops_sql/cleanup_tracking_trial_data.sql").resolve(),
     Path("E:/Thuc tap tot nghiep/ielts-grader-project/evaluation/ops_sql/disable_tracking_flags.sql").resolve(),

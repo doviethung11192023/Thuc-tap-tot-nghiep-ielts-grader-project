@@ -153,3 +153,30 @@ def test_pipeline_check_smoke_in_tmp_path(tmp_path):
     md = (tmp_path / "tier34_pipeline_check.md").read_text(encoding="utf-8")
     assert md.splitlines()[0].startswith("> ⚠️ DỮ LIỆU MÔ PHỎNG")
     assert (tmp_path / "tier34_pipeline_check.json").exists()
+
+
+def test_funnel_resumed_attribution_and_lower_bound():
+    """Verify rec_attributed_at window, missing-timestamp pre-impression exclusion, and resumed_share."""
+    imp = pd.DataFrame([
+        {"id": "i1", "learner_key": "L1", "engine": "next_step", "arm": None, "items": [{"test_id": "t1"}], "created_at": T0},
+        {"id": "i2", "learner_key": "L2", "engine": "next_step", "arm": None, "items": [{"test_id": "t2"}], "created_at": T0},
+        {"id": "i3", "learner_key": "L3", "engine": "next_step", "arm": None, "items": [{"test_id": "t3"}], "created_at": T0},
+    ])
+    att = pd.DataFrame([
+        # (a) Resumed open attempt: started_at 2d before T0, rec_attributed_at T0+1h -> counts in 24h & resumed_share
+        {"id": "a1", "learner_key": "L1", "test_id": "t1", "skill": "reading", "status": "scored",
+         "started_at": T0 - pd.Timedelta(days=2), "rec_attributed_at": T0 + pd.Timedelta(hours=1),
+         "submitted_at": T0 + pd.Timedelta(hours=2), "rec_impression_id": "i1", "rec_rank": 1, "is_valid_lr": True},
+        # (b) Pre-impression attempt with rec_attributed_at=NaT -> excluded by lower bound (ts <= attributed_ts)
+        {"id": "a2", "learner_key": "L2", "test_id": "t2", "skill": "reading", "status": "scored",
+         "started_at": T0 - pd.Timedelta(days=2), "rec_attributed_at": pd.NaT,
+         "submitted_at": T0 + pd.Timedelta(hours=2), "rec_impression_id": "i2", "rec_rank": 1, "is_valid_lr": True},
+        # (c) Fresh attempt after T0 without rec_attributed_at -> falls back to started_at=T0+2h -> counts in 24h, not resumed
+        {"id": "a3", "learner_key": "L3", "test_id": "t3", "skill": "reading", "status": "scored",
+         "started_at": T0 + pd.Timedelta(hours=2), "rec_attributed_at": pd.NaT,
+         "submitted_at": T0 + pd.Timedelta(hours=3), "rec_impression_id": "i3", "rec_rank": 2, "is_valid_lr": True},
+    ])
+    ov = compute_tier3_funnel(imp, att, n_boot=200)["overall"]
+    assert ov["start_and_keep_rate_24h"]["rate"] == pytest.approx(2.0 / 3.0)
+    assert ov["start_rate_24h"]["rate"] == pytest.approx(2.0 / 3.0)
+    assert ov["resumed_share"] == {"rate": pytest.approx(2.0 / 3.0), "n_resumed": 2, "n_attributed": 3}

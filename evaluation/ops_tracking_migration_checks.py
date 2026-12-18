@@ -69,42 +69,13 @@ def _save_pre_artifacts() -> dict[str, int]:
 
 
 def _run_pre() -> list[tuple[str, bool, str]]:
-    existing_tbls = {
-        r["table_name"]
-        for r in query(
-            "SELECT table_name FROM information_schema.tables "
-            "WHERE table_schema = 'public' AND table_name = ANY(%s)",
-            (list(NEW_TABLES),),
-        )
-    }
-    att_cols = {
-        r["column_name"]
-        for r in query(
-            "SELECT column_name FROM information_schema.columns "
-            "WHERE table_schema = 'public' AND table_name = 'attempts' "
-            "AND column_name IN ('rec_impression_id', 'rec_rank')"
-        )
-    }
-    band_ok = bool(query(
-        "SELECT 1 FROM pg_type WHERE typnamespace = 'public'::regnamespace AND typname = 'band' AND typtype = 'd'"
-    ))
+    existing_tbls = {r["table_name"] for r in query("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = ANY(%s)", (list(NEW_TABLES),))}
+    att_cols = {r["column_name"] for r in query("SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'attempts' AND column_name IN ('rec_impression_id', 'rec_rank')")}
+    band_ok = bool(query("SELECT 1 FROM pg_type WHERE typnamespace = 'public'::regnamespace AND typname = 'band' AND typtype = 'd'"))
     fn_rows = query("SELECT 1 FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname = 'log_learner_goal_history'")
-    lp_trigs = query(
-        "SELECT t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid "
-        "WHERE c.relnamespace = 'public'::regnamespace AND c.relname = 'learner_profiles' AND NOT t.tgisinternal"
-    )
-    set_keys = {
-        r["key"]
-        for r in query(
-            "SELECT key FROM public.system_settings WHERE key IN ('recommendation_tracking', 'experiment_config')"
-        )
-    }
-    long_tx = query(
-        "SELECT pid, state, age(now(), xact_start)::text AS age "
-        "FROM pg_stat_activity "
-        "WHERE datname = current_database() AND pid <> pg_backend_pid() "
-        "AND xact_start IS NOT NULL AND xact_start < now() - interval '30 seconds'"
-    )
+    lp_trigs = query("SELECT t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE c.relnamespace = 'public'::regnamespace AND c.relname = 'learner_profiles' AND NOT t.tgisinternal")
+    set_keys = {r["key"] for r in query("SELECT key FROM public.system_settings WHERE key IN ('recommendation_tracking', 'experiment_config')")}
+    long_tx = query("SELECT pid, state, age(now(), xact_start)::text AS age FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND xact_start IS NOT NULL AND xact_start < now() - interval '30 seconds'")
     counts = _save_pre_artifacts()
     return [
         ("4 bảng mới chưa tồn tại", not existing_tbls, f"found={sorted(existing_tbls)}"),
@@ -166,14 +137,35 @@ def _run_cleaned() -> list[tuple[str, bool, str]]:
     ]
 
 
+def _run_post_attributed_at(expected_attempts: int | None = None) -> list[tuple[str, bool, str]]:
+    cols = query(
+        "SELECT data_type, is_nullable FROM information_schema.columns "
+        "WHERE table_schema = 'public' AND table_name = 'attempts' AND column_name = 'rec_attributed_at'"
+    )
+    col_ok = len(cols) == 1 and cols[0]["is_nullable"] == "YES"
+    exp = expected_attempts
+    if exp is None:
+        if not PRE_COUNTS_PATH.exists():
+            return [("cột attempts.rec_attributed_at tồn tại & nullable", col_ok, str(cols)),
+                    ("số dòng attempts không đổi", False, f"thiếu {PRE_COUNTS_PATH.name} và --expected-attempts")]
+        exp = int(json.loads(PRE_COUNTS_PATH.read_text(encoding="utf-8"))["attempts"])
+    cur = _row_counts()["attempts"]
+    return [
+        ("cột attempts.rec_attributed_at tồn tại & nullable", col_ok, str(cols)),
+        ("số dòng attempts không đổi", cur == exp, f"expected={exp} cur={cur}"),
+    ]
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="Pre/post/cleaned read-only DB checks for tracking migration")
-    ap.add_argument("--phase", required=True, choices=("pre", "post", "cleaned"))
+    ap.add_argument("--phase", required=True, choices=("pre", "post", "cleaned", "post-attributed-at"))
+    ap.add_argument("--expected-attempts", type=int, default=None, help="Override attempts row count for post-attributed-at")
     args = ap.parse_args()
-    runners = {"pre": _run_pre, "post": _run_post, "cleaned": _run_cleaned}
-    checks = runners[args.phase]()
+    checks = _run_post_attributed_at(args.expected_attempts) if args.phase == "post-attributed-at" else {
+        "pre": _run_pre, "post": _run_post, "cleaned": _run_cleaned
+    }[args.phase]()
     all_ok = True
     for label, ok, detail in checks:
         tag = "PASS" if ok else "FAIL"

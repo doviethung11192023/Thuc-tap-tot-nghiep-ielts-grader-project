@@ -116,6 +116,7 @@ Phát hiện hai giới hạn **trước khi** có dữ liệu thật. Đây là
 1. **Bài làm tiếp không được gắn nguồn gợi ý.** Nếu learner đã có bài practice dở trên đúng đề được gợi ý, việc bấm gợi ý sẽ mở lại bài cũ, và `rec_impression_id` không được ghi. Trong 3 lần thử, cả 3 đều rơi vào trường hợp này (tài khoản có 11 bài dở). Hệ quả: `start_rate_24h` bị **đếm thiếu**.
    - Phân tích: báo cáo `follow_rate_7d` (không phụ thuộc link) cùng với `start_rate_24h`, và ghi tỉ lệ lượt bấm rơi vào bài dở nếu đo được.
    - Sửa đề xuất (trước khi bật thực nghiệm): khi mở lại bài dở có `rec_impression_id` đang NULL thì gắn nguồn của lần bấm hiện tại.
+   - Đã sửa trên nhánh ngày 19/12 (gắn nguồn khi mở lại bài dở, lưu `rec_attributed_at`); có hiệu lực sau khi deploy.
 2. **Thoát bài practice dở thì bài bị xoá hẳn.** Các lượt "bắt đầu rồi bỏ" sẽ mất, nên `start_rate_24h` thực chất là "bắt đầu và không huỷ".
    - Sửa đề xuất: ghi một sự kiện bắt đầu riêng, hoặc xoá mềm.
    - Cho tới khi sửa, đổi tên chỉ số trong báo cáo thành "tỉ lệ bắt đầu và giữ lại bài (24 giờ)".

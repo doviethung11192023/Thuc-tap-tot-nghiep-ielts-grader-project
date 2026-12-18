@@ -32,6 +32,7 @@ def generate_synthetic_logs(
     rho_rct: float = 0.7,
     n_rct_per_arm: int = 33,
     include_practice_sessions: bool = True,
+    resumed_rate: float = 0.15,
     seed: int = 20261218,
     out_dir: Optional[Path] = None,
 ) -> dict[str, pd.DataFrame]:
@@ -75,13 +76,18 @@ def generate_synthetic_logs(
         chosen_tids = np.where(did_follow, target_tids, other_tids)
         sub_ns = imp_ns + rng.integers(2, 48, size=n_imp, dtype=np.int64) * 3_600_000_000_000
         mrt_att_ids = np.array([f"att-mrt-{i:06d}" for i in range(n_imp)], dtype=object)
+        rng_res = np.random.default_rng(seed + 99991)
+        is_resumed = did_start & (rng_res.random(n_imp) < resumed_rate)
+        started_ns = np.where(is_resumed, imp_ns - 24 * 3_600_000_000_000, imp_ns + 3_600_000_000_000)
+        attr_dt = pd.Series(pd.to_datetime(imp_ns + 3_600_000_000_000, unit="ns", utc=True)).where(did_start)
         mrt_att_df = pd.DataFrame({
             "id": mrt_att_ids, "learner_key": imp_l_keys, "test_id": chosen_tids, "skill": skills,
             "mode": "practice", "status": "scored",
-            "started_at": pd.to_datetime(imp_ns + 3_600_000_000_000, unit="ns", utc=True),
+            "started_at": pd.to_datetime(started_ns, unit="ns", utc=True),
             "submitted_at": pd.to_datetime(sub_ns, unit="ns", utc=True),
             "band": np.nan, "rec_impression_id": np.where(did_start, imp_ids, None),
             "rec_rank": np.where(did_start, rng.choice([1, 2, 3], size=n_imp), None),
+            "rec_attributed_at": attr_dt,
             "non_empty": 10, "is_valid_lr": True, "data_origin": "simulated",
         })
         p_q = _sigmoid(b0_cond + u_learner[learner_idx] + b1_cond * (arms == "treatment").astype(float))
@@ -142,10 +148,13 @@ def generate_synthetic_logs(
 
     rct_att_df = pd.DataFrame(att_rows)
     if not rct_att_df.empty:
-        for col in ("started_at", "submitted_at"):
+        rct_att_df["rec_attributed_at"] = pd.NaT
+        for col in ("started_at", "submitted_at", "rec_attributed_at"):
             rct_att_df[col] = pd.to_datetime(rct_att_df[col], utc=True)
     frames = [df for df in (mrt_att_df, rct_att_df) if not df.empty]
     attempts_df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    if not attempts_df.empty:
+        attempts_df["rec_attributed_at"] = pd.to_datetime(attempts_df["rec_attributed_at"], utc=True)
     assignments_df = pd.DataFrame(assign_rows)
     if not assignments_df.empty:
         for col in ("consent_at", "assigned_at"):

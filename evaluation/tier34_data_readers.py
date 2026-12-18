@@ -90,28 +90,34 @@ def load_impressions(conn, excluded: Optional[set[str]] = None) -> Optional[pd.D
 
 
 def load_rec_attempts(conn, excluded: Optional[set[str]] = None) -> Optional[pd.DataFrame]:
-    """Load attempts with rec_impression_id/rec_rank and BR-38 L/R valid non_empty count."""
+    """Load attempts with rec_impression_id/rec_rank, optional rec_attributed_at, and BR-38 non_empty."""
     if not (column_exists(conn, "attempts", "rec_impression_id") and column_exists(conn, "attempts", "rec_rank")):
         return None
+    has_attr_at = column_exists(conn, "attempts", "rec_attributed_at")
+    attr_sel = ", a.rec_attributed_at" if has_attr_at else ""
     sql = f"""
     SELECT a.id::text AS id, a.learner_id::text AS learner_id, a.test_id::text AS test_id,
            a.skill::text AS skill, a.mode::text AS mode, a.status::text AS status,
            a.started_at, a.submitted_at, ar.band::float AS band,
-           a.rec_impression_id::text AS rec_impression_id, a.rec_rank,
+           a.rec_impression_id::text AS rec_impression_id, a.rec_rank{attr_sel},
            count(x.question_id) FILTER (WHERE coalesce(btrim(x.answer), '') <> '') AS non_empty
     FROM public.attempts a
     LEFT JOIN public.attempt_results ar ON ar.attempt_id = a.id
     LEFT JOIN public.answers x ON x.attempt_id = a.id
     GROUP BY a.id, a.learner_id, a.test_id, a.skill, a.mode, a.status,
-             a.started_at, a.submitted_at, ar.band, a.rec_impression_id, a.rec_rank
+             a.started_at, a.submitted_at, ar.band, a.rec_impression_id, a.rec_rank{attr_sel}
     ORDER BY a.started_at
     """
     df = _read_sql_df(conn, sql)
+    if not has_attr_at:
+        df["rec_attributed_at"] = pd.NaT
     if not df.empty:
-        for col in ("started_at", "submitted_at"):
+        for col in ("started_at", "submitted_at", "rec_attributed_at"):
             df[col] = pd.to_datetime(df[col], utc=True)
         is_lr = df["skill"].isin(["listening", "reading"])
         df["is_valid_lr"] = (~is_lr) | (df["non_empty"].fillna(0) >= MIN_NON_EMPTY)
+    else:
+        df["rec_attributed_at"] = pd.to_datetime(df["rec_attributed_at"], utc=True)
     return _pseudonymize_and_filter(df, excluded)
 
 
