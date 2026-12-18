@@ -119,4 +119,11 @@ SELECT pg_temp.check('system_settings.experiment_config active=none mặc địn
           WHERE key = 'experiment_config'
             AND value->>'active' = 'none'));
 
+-- 8. Cột attempts.rec_attributed_at tồn tại và nullable
+SELECT pg_temp.check('attempts có cột rec_attributed_at nullable',
+  EXISTS (SELECT 1 FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'attempts'
+            AND column_name = 'rec_attributed_at'
+            AND is_nullable = 'YES'));
+
 ROLLBACK;

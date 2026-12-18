@@ -1,4 +1,5 @@
-"""Kiểm chứng hợp lệ tham số rec & rank khi học viên bắt đầu làm bài (fail-open)."""
+"""Kiểm chứng hợp lệ tham số rec & rank và gắn nguồn gợi ý cho attempt (fail-open)."""
+from datetime import datetime, timezone
 import json
 import logging
 from typing import Any, Optional
@@ -70,3 +71,40 @@ def resolve_rec_attribution(
         return (None, None)
 
     return (rec_uuid, int(rank))
+
+
+def attach_rec_to_open_attempt(
+    user_id: str,
+    attempt: dict[str, Any],
+    rec: Optional[str],
+    rank: Optional[int],
+) -> bool:
+    """Gắn nguồn gợi ý cho bài practice dở nếu chưa có nguồn; giữ nguồn đầu tiên, fail-open."""
+    if attempt.get("mode") != "practice" or attempt.get("rec_impression_id") is not None:
+        return False
+
+    rec_id, rec_rank = resolve_rec_attribution(user_id, str(attempt["test_id"]), rec, rank)
+    if rec_id is None or rec_rank is None:
+        return False
+
+    attributed_at = datetime.now(timezone.utc).isoformat()
+    try:
+        # Chốt điều kiện rec_impression_id IS NULL ở DB để hai tab mở bài cùng lúc không ghi đè nguồn đầu tiên.
+        res = (
+            db()
+            .table("attempts")
+            .update({
+                "rec_impression_id": rec_id,
+                "rec_rank": rec_rank,
+                "rec_attributed_at": attributed_at,
+            })
+            .eq("id", attempt["id"])
+            .eq("learner_id", user_id)
+            .is_("rec_impression_id", "null")
+            .execute()
+        )
+        return bool(res.data)
+    except Exception as exc:
+        # Fail-open: không bao giờ làm hỏng luồng mở lại bài dở khi ghi attribution lỗi.
+        logger.warning("Lỗi gắn nguồn gợi ý cho bài practice đang mở (fail-open): %s", exc)
+        return False

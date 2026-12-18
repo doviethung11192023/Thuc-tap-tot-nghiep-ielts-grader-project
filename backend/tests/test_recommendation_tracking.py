@@ -133,10 +133,10 @@ def test_attempt_attribution_valid_invalid_and_resume(monkeypatch):
     )
     test_meta = {"id": "test-a", "skill": "reading", "status": "published", "allowed_mode": "practice"}
 
-    # Hợp lệ -> lưu rec_impression_id + rec_rank
+    # Hợp lệ -> lưu rec_impression_id + rec_rank + rec_attributed_at
     res_ok = practice_attempt_lifecycle.start_attempt(LEARNER_ID, test_meta, "practice", rec=rec_ok, rank=2)
     att_ok = next(a for a in fake.tables["attempts"] if a["id"] == res_ok["attempt_id"])
-    assert att_ok["rec_impression_id"] == rec_ok and att_ok["rec_rank"] == 2
+    assert att_ok["rec_impression_id"] == rec_ok and att_ok["rec_rank"] == 2 and att_ok["rec_attributed_at"] == att_ok["started_at"]
 
     # Làm tiếp bài dở -> không ghi đè rec_rank thành 5
     practice_attempt_lifecycle.start_attempt(LEARNER_ID, test_meta, "practice", rec=rec_ok, rank=5)

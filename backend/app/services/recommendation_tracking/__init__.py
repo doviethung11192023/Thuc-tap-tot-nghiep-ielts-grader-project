@@ -1,5 +1,5 @@
 """Dịch vụ ghi nhận hiển thị gợi ý, đồng thuận tham gia và thực nghiệm đánh giá Tầng 3–4."""
-from .attempt_attribution import resolve_rec_attribution
+from .attempt_attribution import attach_rec_to_open_attempt, resolve_rec_attribution
 from .control_arm_picker import pick_mrt_control_suggestions
 from .default_curriculum_b1 import build_b1_next_step_suggestions, build_b1_roadmap_tests, select_b1_tests
 from .experiment_assigner import (
@@ -19,6 +19,7 @@ __all__ = [
     "apply_roadmap_experiment",
     "assign_mrt_arm",
     "assign_rct_arm",
+    "attach_rec_to_open_attempt",
     "attach_roadmap_links",
     "build_b1_next_step_suggestions",
     "build_b1_roadmap_tests",

@@ -15,7 +15,7 @@ from typing import Any, Optional
 from app.core.domain_errors import AuthenticationRequiredError, ConflictError, ForbiddenError, InternalFailureError, InvalidRequestError, NotFoundError
 
 from app.db.supabase import db
-from app.services.recommendation_tracking import resolve_rec_attribution
+from app.services.recommendation_tracking import attach_rec_to_open_attempt, resolve_rec_attribution
 
 LATE_GRACE_SECONDS = 30
 LISTENING_REVIEW_BUFFER_MINUTES = 5
@@ -53,6 +53,10 @@ def start_attempt(
         .eq("status", "in_progress").limit(1).execute()
     if open_res.data:
         attempt = open_res.data[0]
+        # Nguồn chỉ hợp lệ khi impression tồn tại (cờ log bật), nên khi cờ tắt
+        # không bao giờ ghi 3 cột rec_* (an toàn kể cả khi code chạy trước migration).
+        if mode == "practice" and rec:
+            attach_rec_to_open_attempt(user_id, attempt, rec, rank)
     elif mode == "mock":
         # Đề Mock do hệ thống chọn (mock_attempt_draw); theo test_id chỉ được làm tiếp bài đã bắt đầu.
         # Bài đã kết thúc (tự nộp khi hết giờ, nộp ở tab khác): trả bài đó để trang chuyển tới kết quả (spec 004 US2).
@@ -75,8 +79,10 @@ def start_attempt(
         if mode == "practice" and rec:
             rec_id, rec_rank = resolve_rec_attribution(user_id, test["id"], rec, rank)
             if rec_id is not None and rec_rank is not None:
+                # Chỉ ghi khi nguồn hợp lệ (cờ log bật); giữ nguyên khi cờ tắt để tương thích trước migration.
                 insert_row["rec_impression_id"] = rec_id
                 insert_row["rec_rank"] = rec_rank
+                insert_row["rec_attributed_at"] = start.isoformat()
         try:
             res = db().table("attempts").insert(insert_row).execute()
         except Exception as exc:
