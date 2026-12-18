@@ -416,7 +416,7 @@ Ràng buộc `tests UNIQUE(test_set_id, skill)` nghĩa là mỗi bộ đề Mock
 - RLS `expert_eval_read` cho Expert xem bản AI của bài đang được giao (ràng buộc 13).
 - Realtime publication thêm `review_assignments` để báo bài mới cho Expert trong app.
 
-**Thay đổi cho ghi log và thực nghiệm đánh giá hệ gợi ý Tầng 3–4 (migration `20261219120000_recommendation_evaluation_tracking.sql`, đã tạo trên nhánh `feat/recommendation-evaluation-tracking`, chưa áp migration, xem ADR-35, ADR-36):**
+**Thay đổi cho ghi log và thực nghiệm đánh giá hệ gợi ý Tầng 3–4 (migration `20261219120000_recommendation_evaluation_tracking.sql`, nhánh `feat/recommendation-evaluation-tracking`, đã áp migration lên DB ngày 2026-12-18, code chưa deploy, cờ tắt, xem ADR-35, ADR-36):**
 - `recommendation_impressions(id PK uuid5, learner_id FK CASCADE, engine CHECK ('next_step','roadmap'), algorithm_version, experiment_key, arm CHECK (NULL|'treatment'|'control'), priority_skill, weak_spot jsonb, items jsonb, context jsonb, list_hash, created_at)` kèm index `(learner_id, created_at DESC)`, RLS bật không policy cho client.
 - `attempts`: thêm 2 cột nullable `rec_impression_id uuid FK -> recommendation_impressions(id) ON DELETE SET NULL`, `rec_rank smallint CHECK (1..10)`.
 - `learner_goal_history(id bigserial PK, learner_id FK CASCADE, target_overall, target_listening, target_reading, target_writing, target_speaking, test_date, changed_at)` append-only, ghi qua trigger `trg_learner_goal_history` trên `learner_profiles`.
@@ -837,7 +837,7 @@ AI engine (nội bộ, chỉ worker được gọi): `POST /grade` (Writing), `P
 
 **Nhóm Học tập, Huy hiệu & Expert Pool Guard (2026-12-13):** Thống nhất mã BR-32..BR-38 trong §4 và test kiến trúc `test_business_rule_codes_exist_in_source_of_truth`; bỏ mã BR khỏi giao diện Học tập và đổi thẻ Hướng dẫn thành `HD-01..HD-10` (bỏ XP). Siết huy hiệu Vàng "Cán đích Mục tiêu" (`breakthrough_gold`): bắt buộc đủ 4 kỹ năng có band, `overall >= mục tiêu` và `mục tiêu >= band đầu vào đã xác thực + 0.5`; kèm migration `20261213163000_revoke_unverified_goal_reached_badges.sql` dọn huy hiệu cấp sai sau deploy. Giữ thưởng phục hồi nhẹ (grace recovery) qua các ngày sau đến khi chuỗi đứt bằng hàm thuần `streak_run_calculator.py` (không tính ngày thưởng vào huy hiệu Streak); 575 test backend và frontend build đều pass.
 
-**Đánh giá hệ gợi ý Tầng 3–4 (ADR-35, ADR-36, 2026-12-18):** đã code trên nhánh `feat/recommendation-evaluation-tracking`, chưa áp migration, cờ tắt (`recommendation_tracking.logging_enabled = false`, `experiment_config.active = "none"`).
+**Đánh giá hệ gợi ý Tầng 3–4 (ADR-35, ADR-36, 2026-12-18):** đã code trên nhánh `feat/recommendation-evaluation-tracking`, đã áp migration lên DB ngày 2026-12-18, code chưa deploy, cờ tắt (`recommendation_tracking.logging_enabled = false`, `experiment_config.active = "none"`).
 
 **Khi viết code mới:**
 1. Bám **tên khái niệm và quy tắc** trong file này (BR, trạng thái, quyền).
