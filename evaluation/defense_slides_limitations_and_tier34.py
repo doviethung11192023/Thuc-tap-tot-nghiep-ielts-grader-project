@@ -73,9 +73,9 @@ def build_slide6_and_7(
     s7 = prs.slides.add_slide(blank)
     add_title(s7, "Tầng 3–4: đã sẵn sàng, chờ người học thật")
     add_bullets(s7, [
-        "• Hệ thống (nhánh riêng, cờ tắt): ghi log hiển thị → bắt đầu bài; form đồng ý tham gia; chia nhóm A/A, MRT, RCT (đối chứng = giáo trình chung).",
-        "• Chưa bật trước 26/12 để giữ nguyên phiên bản đã đánh giá; không đổi thuật toán.",
+        '• Đã deploy lên production (19/12): ghi log hiển thị → bắt đầu bài; form đồng ý tham gia; chia nhóm A/A, MRT, RCT (đối chứng = giáo trình chung); trang Admin "Đánh giá gợi ý".',
+        "• Thuật toán gợi ý giữ nguyên bản đã đánh giá (tag evaluated-2026-12-18). Đang ghi log; thực nghiệm chưa bật — chờ người học thật, phiếu đồng ý và duyệt đạo đức.",
         tier34_sim_bullet(check_data),
         f"• Lộ trình sau bảo vệ: A/A 3 ngày → MRT (≈ {pt['mrt_learners']} người học) hoặc pilot RCT 4 tuần ({pt['rct_05']} người/nhóm cho d = 0,5) — tiền đăng ký trước khi mở dữ liệu.",
-    ], left=0.65, top=1.35, width=12.0, height=5.6, size=18)
+    ], left=0.65, top=1.35, width=12.0, height=5.6, size=17)
     set_notes(s7, notes[6])

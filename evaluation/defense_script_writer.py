@@ -1,4 +1,4 @@
-"""Generate spoken Vietnamese presenter script for the 7-slide evaluation chapter.
+"""Generate spoken Vietnamese presenter script for the 8-slide evaluation chapter.
 
 Produces a concise 30-45 second script per slide in the same respectful defense
 voice ("em" / "quý thầy cô") using live numbers parsed from Tier 1/2/3-4 JSON files.
@@ -93,9 +93,9 @@ def render_defense_script(
         )
 
     lines = [
-        "# Kịch bản thuyết trình 7 slide — Chương Đánh giá Hệ gợi ý (Bảo vệ 26/12/2026)",
+        "# Kịch bản thuyết trình 8 slide — Chương Đánh giá Hệ gợi ý (Bảo vệ 26/12/2026)",
         "",
-        "> Tổng thời lượng dự kiến ~4,5 phút (~30–45 giây/slide). Mọi số liệu được sinh trực tiếp từ JSON kết quả.",
+        "> Tổng thời lượng dự kiến ~5 phút (~30–45 giây/slide). Mọi số liệu được sinh trực tiếp từ JSON kết quả.",
         "",
         "## Slide 1: Câu hỏi đánh giá hệ gợi ý (~35 giây)",
         "- **Lời nói nguyên văn:**",
@@ -103,7 +103,7 @@ def render_defense_script(
         "",
         "## Slide 2: Khung đánh giá 4 tầng và trạng thái hiện tại (~35 giây)",
         "- **Lời nói nguyên văn:**",
-        f'  > *"Thưa quý thầy cô, đây là bức tranh trung thực về trạng thái hiện tại của cả 4 tầng. Tầng 1 đánh giá offline đã chạy xong để kiểm chứng pipeline trên dữ liệu mô phỏng và minh hoạ quy trình trên dữ liệu thật hiện có. Tầng 2 đã hoàn thành vòng 1 chấm mù bởi người đánh giá có IELTS 8.0 {s2_r2} Còn Tầng 3 và Tầng 4 tụi em đã code sẵn hạ tầng ghi log, form đồng ý, chia nhóm thực nghiệm và pipeline phân tích thống kê trên nhánh riêng với cờ tắt mặc định, đang chờ người học thật sau bảo vệ."*',
+        f'  > *"Thưa quý thầy cô, đây là bức tranh trung thực về trạng thái hiện tại của cả 4 tầng. Tầng 1 đánh giá offline đã chạy xong để kiểm chứng pipeline trên dữ liệu mô phỏng và minh hoạ quy trình trên dữ liệu thật hiện có. Tầng 2 đã hoàn thành vòng 1 chấm mù bởi người đánh giá có IELTS 8.0 {s2_r2} Còn Tầng 3 và Tầng 4 tụi em đã deploy hạ tầng đo lên hệ thống thật từ ngày 19/12 và đang bật ghi log hiển thị gợi ý; thực nghiệm chia nhóm đang tắt, thuật toán gợi ý giữ nguyên bản đã đánh giá để chờ người học thật sau bảo vệ."*',
         "",
         "## Slide 3: Kết quả Tầng 1 — Mô hình năng lực người học (~40 giây)",
         "- **Lời nói nguyên văn:**",
@@ -123,7 +123,11 @@ def render_defense_script(
         "",
         "## Slide 7: Tầng 3–4 — đã sẵn sàng, chờ người học thật (~40 giây)",
         "- **Lời nói nguyên văn:**",
-        f'  > *"Để chuẩn bị cho đánh giá Tầng 3 và 4 sau bảo vệ, tụi em đã hoàn thiện cả hai phía trên nhánh riêng với cờ tắt mặc định nhằm giữ nguyên phiên bản đã đánh giá ở Tầng 1 và 2. Về phía hệ thống, tụi em đã code ghi log hiển thị và lượt bắt đầu bài từ gợi ý, form đồng ý tham gia tự nguyện và rút lui bất kỳ lúc nào, cùng cơ chế gán nhánh A/A, MRT theo người học nhân ngày và RCT với giáo trình chung B1. Về phía phân tích, pipeline Tầng 3–4 đã hoàn chỉnh và kiểm chứng kỹ thuật trên dữ liệu mô phỏng cho {s7_sim}. Số liệu mô phỏng ở đây chỉ chứng minh code phân tích tính đúng, không phải bằng chứng hệ thống giúp người học tiến bộ. Sau 26/12, tụi em sẽ kiểm thử trên staging, áp migration, chạy A/A 3 ngày rồi mới mở MRT khoảng {pt["mrt_learners"]} người học hoặc RCT pilot 4 tuần với {pt["rct_05"]} người mỗi nhóm theo đúng tài liệu tiền đăng ký."*',
+        f'  > *"Để chuẩn bị cho đánh giá Tầng 3 và 4 sau bảo vệ, tụi em đã hoàn thiện và deploy hạ tầng đo lên hệ thống thật từ ngày 19/12, giữ nguyên hoàn toàn thuật toán Engine A và B ở bản đã đánh giá tag evaluated-2026-12-18. Hệ thống đã có ghi log hiển thị và lượt bắt đầu bài (kể cả bài làm tiếp), form đồng ý tham gia tự nguyện và cơ chế chia nhóm A/A, MRT, RCT với đối chứng giáo trình chung B1. Hiện tụi em chỉ bật ghi log để kiểm tra luồng dữ liệu với tài khoản nội bộ; phần thực nghiệm chia nhóm vẫn đang tắt để chờ người học thật, phiếu đồng ý và xét duyệt đạo đức. Về phía phân tích, pipeline Tầng 3–4 kiểm chứng trên dữ liệu mô phỏng cho {s7_sim}. Số liệu mô phỏng ở đây chỉ chứng minh code phân tích tính đúng, không phải bằng chứng hệ thống giúp người học tiến bộ. Sau 26/12, tụi em sẽ chạy A/A 3 ngày rồi mới mở MRT khoảng {pt["mrt_learners"]} người học hoặc pilot RCT 4 tuần với {pt["rct_05"]} người mỗi nhóm theo đúng tài liệu tiền đăng ký."*',
+        "",
+        '## Slide 8: Trang Admin "Đánh giá gợi ý" (~30 giây)',
+        "- **Lời nói nguyên văn:**",
+        '  > *"Cuối cùng, tụi em đã tích hợp trực tiếp bảng điều khiển Đánh giá gợi ý 4 tầng ngay trong cổng quản trị để minh bạch quy trình đánh giá. Trang này giúp nhóm theo dõi gợi ý được hiển thị, được bấm và được làm, theo thời gian thực. Phần tổng quan đọc tự động các kết quả Tầng 1, Tầng 2 và kiểm chứng pipeline từ snapshot tĩnh; các tab Hành vi, Thực nghiệm và Cá nhân hoá đọc trực tiếp từ cơ sở dữ liệu thật kèm cảnh báo và kiểm tra lệch nhánh SRM. Hiện số liệu chỉ đến từ tài khoản của nhóm nên chưa phải kết quả đánh giá với người học. Em xin cảm ơn quý thầy cô đã lắng nghe và rất mong nhận được góp ý từ Hội đồng."*',
     ]
     return "\n".join(lines) + "\n"
 

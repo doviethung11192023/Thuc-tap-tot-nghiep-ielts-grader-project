@@ -1,5 +1,4 @@
 """Unit & verification tests for Tier 3 funnel, Tier 4 MRT/RCT/power/SRM, and pipeline check."""
-import subprocess
 import sys
 from pathlib import Path
 
@@ -135,15 +134,18 @@ def test_real_reader_rejects_simulated_dataframe():
         assert_not_simulated(df, "impressions")
 
 
-def test_real_cli_exits_code_2_on_current_db(tmp_path):
-    """Running run_tier34_analysis.py against current DB must exit 2 with no report generated."""
-    proc = subprocess.run([sys.executable, "run_tier34_analysis.py"], cwd=EVAL_DIR,
-                          capture_output=True, encoding="utf-8")
-    assert proc.returncode == 2
-    assert "chưa có dữ liệu" in proc.stdout
-    assert not (EVAL_DIR / "reports" / "tier34_report.md").exists()
-    assert not (EVAL_DIR / "reports" / "tier34_report.json").exists()
-    assert not real_cli.DEFAULT_OUT_DIR.joinpath("tier34_report.json").exists()
+def test_real_analysis_exits_code_2_when_impressions_empty_or_missing(monkeypatch, tmp_path, capsys):
+    """run_real_analysis must exit 2 without creating report files when impressions table is missing or empty."""
+    monkeypatch.setattr(real_cli, "load_rec_attempts", lambda _c: pd.DataFrame())
+    for ret in (None, pd.DataFrame()):
+        monkeypatch.setattr(real_cli, "load_impressions", lambda _c, r=ret: r)
+        code, payload = real_cli.run_real_analysis(object(), out_dir=tmp_path)
+        out = capsys.readouterr().out
+        assert code == 2 and payload is None and "chưa có dữ liệu" in out
+        assert not (tmp_path / "tier34_report.md").exists()
+        assert not (tmp_path / "tier34_report.json").exists()
+        assert not (EVAL_DIR / "reports" / "tier34_report.md").exists()
+        assert not (EVAL_DIR / "reports" / "tier34_report.json").exists()
 
 
 def test_pipeline_check_smoke_in_tmp_path(tmp_path):

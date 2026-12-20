@@ -122,3 +122,13 @@ Phát hiện hai giới hạn **trước khi** có dữ liệu thật. Đây là
    - Cho tới khi sửa, đổi tên chỉ số trong báo cáo thành "tỉ lệ bắt đầu và giữ lại bài (24 giờ)".
 
 Đường ghi `rec_impression_id` khi tạo bài **mới** hiện chỉ được kiểm chứng bằng test tự động (`test_attempt_attribution_valid_invalid_and_resume`) và SQL test, chưa quan sát trên DB thật. Phải kiểm chứng lại trong giai đoạn A/A trước khi chạy MRT/RCT.
+
+### 12.1 Kiểm chứng trên production sau deploy (19/12/2026)
+
+- Production chạy `main` = `470ce0e` (merge PR #17). Thuật toán Engine A/B giống hệt bản đã đánh giá (tag `evaluated-2026-12-18` = `4a21ea5`).
+- Đã áp 2 migration: `20261219120000` (18/12 23:58) và `20261219150000` `rec_attributed_at` (19/12 01:46).
+- Bật `logging_enabled` lúc 19/12 08:05 (giờ VN), có ghi audit. Thực nghiệm giữ `none`.
+- Có một lần chạy thử A/A bằng tài khoản test, từ 08:12 đến 10:32 ngày 19/12, rồi tắt.
+- **Đường gắn nguồn cho bài mới đã được quan sát trên production:** attempt tạo từ lượt hiển thị Engine A, `rec_rank = 1` khớp đúng đề ở vị trí 1, đúng chủ tài khoản, `rec_attributed_at` ≥ thời điểm hiển thị, bài được nộp và chấm. Câu cuối §12 ("chưa quan sát trên DB thật") **không còn đúng cho bài mới**.
+- **Đường gắn nguồn cho bài làm tiếp** đã code và có test, nhưng chưa quan sát trên production.
+- Dữ liệu log hiện chỉ đến từ tài khoản nội bộ. Chỉ dùng để kiểm tra hệ thống; **không** báo cáo như kết quả Tầng 3.

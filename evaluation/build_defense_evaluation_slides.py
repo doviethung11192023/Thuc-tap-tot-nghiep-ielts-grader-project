@@ -1,4 +1,4 @@
-"""Build 7-slide evaluation defense PowerPoint deck, charts, and presenter script.
+"""Build 8-slide evaluation defense PowerPoint deck, charts, and presenter script.
 
 Reads Tier 1, simulated verification, Tier 2, and Tier 3-4 check JSONs (read-only)
 and writes artifacts into research/evaluation/defense/ (or --out-dir).
@@ -20,11 +20,8 @@ if str(EVAL_DIR) not in sys.path:
 
 from defense_chart_builder import fmt_p, fmt_vn, generate_all_charts  # noqa: E402
 from defense_script_writer import pair_lookup, render_defense_script, stability_bullet, write_defense_script  # noqa: E402
-from defense_slides_limitations_and_tier34 import (  # noqa: E402
-    DEFAULT_TIER34_CHECK,
-    build_slide6_and_7,
-    load_tier34_check,
-)
+from defense_slide_admin_preview import DEFAULT_ADMIN_PREVIEW_DIR, build_slide8_admin_preview  # noqa: E402
+from defense_slides_limitations_and_tier34 import DEFAULT_TIER34_CHECK, build_slide6_and_7, load_tier34_check  # noqa: E402
 
 DEFAULT_OUT_DIR = ROOT_DIR / "research" / "evaluation" / "defense"
 DEFAULT_TIER1 = EVAL_DIR / "reports" / "tier1_results.json"
@@ -80,8 +77,8 @@ def _build_slide1_and_2(prs: Presentation, tier2: dict[str, Any], notes: list[st
         ("Tầng", "Câu hỏi chính", "Phương pháp", "Trạng thái"),
         ("Tầng 1", "Dự đoán câu kế tiếp?", "Offline Elo vs 7 baseline + mô phỏng", "Đã chạy – minh hoạ quy trình + kiểm chứng mô phỏng"),
         ("Tầng 2", "Gợi ý có hợp lý?", "Chấm mù 20 hồ sơ giả định (IELTS 8.0)", t2_status),
-        ("Tầng 3", "Người học có dùng?", "Log hiển thị → bấm → làm → xong", "Đã code log (nhánh riêng, cờ tắt) – chờ người học thật"),
-        ("Tầng 4", "Có tiến bộ hơn?", "Micro-randomized & RCT pilot", "Đã code chia nhóm + pipeline phân tích (kiểm chứng mô phỏng) – chờ người học thật"),
+        ("Tầng 3", "Người học có dùng?", "Log hiển thị → bấm → làm → xong", "Đã deploy ghi log (từ 19/12) – chờ người học thật"),
+        ("Tầng 4", "Có tiến bộ hơn?", "Micro-randomized & RCT pilot", "Đã deploy chia nhóm (đang tắt) + pipeline phân tích – chờ người học thật"),
     ]
     tbl = s2.shapes.add_table(5, 4, Inches(0.55), Inches(1.28), Inches(12.2), Inches(5.6)).table
     for ci, w in enumerate((1.25, 2.45, 3.65, 4.85)):
@@ -154,8 +151,9 @@ def build_defense_slides(
     tier1_path: Path = DEFAULT_TIER1,
     sim_path: Path = DEFAULT_SIM,
     tier34_check_path: Optional[Path] = DEFAULT_TIER34_CHECK,
+    admin_preview_dir: Optional[Path] = DEFAULT_ADMIN_PREVIEW_DIR,
 ) -> dict[str, Path]:
-    """Generate 4 charts, 7-slide PPTX, and presenter script Markdown into out_dir."""
+    """Generate 4 charts, 8-slide PPTX, and presenter script Markdown into out_dir."""
     out_dir.mkdir(parents=True, exist_ok=True)
     tier1 = json.loads(tier1_path.read_text(encoding="utf-8"))
     sim = json.loads(sim_path.read_text(encoding="utf-8"))
@@ -172,6 +170,7 @@ def build_defense_slides(
     _build_slide3_and_4(prs, charts, tier1, sim, tier2, script_lines)
     _build_slide5(prs, charts, tier2, script_lines)
     build_slide6_and_7(prs, _add_title, _add_bullets, _set_notes, t34_check, script_lines)
+    build_slide8_admin_preview(prs, _add_title, _add_bullets, _set_notes, admin_preview_dir, script_lines[7])
     pptx_path = out_dir / "evaluation-chapter.pptx"
     prs.save(pptx_path)
     return {**charts, "pptx": pptx_path, "script": script_path}
@@ -180,7 +179,7 @@ def build_defense_slides(
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(description="Build 7-slide defense deck & charts")
+    ap = argparse.ArgumentParser(description="Build 8-slide defense deck & charts")
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     ap.add_argument("--tier2-json", type=Path, default=DEFAULT_TIER2)
     args = ap.parse_args()
