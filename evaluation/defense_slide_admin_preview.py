@@ -40,9 +40,10 @@ def build_slide8_admin_preview(
     tab2 = (admin_preview_dir / "tab2.png") if admin_preview_dir is not None else None
 
     if tab1 is not None and tab2 is not None and tab1.is_file() and tab2.is_file():
-        _place_fitted_image(s8, tab1, left=0.55, top=1.18, max_w=5.95, max_h=4.45)
-        _place_fitted_image(s8, tab2, left=6.83, top=1.18, max_w=5.95, max_h=4.45)
-        add_bullets(s8, [SLIDE8_BULLET], left=0.60, top=5.82, width=12.13, height=1.35, size=17)
+        # Stack vertically so wide cropped dashboard views (~3:1) stay legible on a projector.
+        _place_fitted_image(s8, tab1, left=2.82, top=1.04, max_w=7.70, max_h=2.45)
+        _place_fitted_image(s8, tab2, left=2.82, top=3.59, max_w=7.70, max_h=2.76)
+        add_bullets(s8, [SLIDE8_BULLET], left=0.60, top=6.44, width=12.13, height=0.85, size=17)
     else:
         add_bullets(s8, ["[chưa có ảnh trang Admin]", SLIDE8_BULLET], left=0.65, top=1.55, width=12.0, height=4.8, size=20)
     set_notes(s8, note_text)

@@ -118,3 +118,6 @@ plans/
 
 # Mẫu env cho deploy (chỉ placeholder) — rule env/ ở trên dành cho virtualenv
 !deploy/env/
+
+# Ảnh gốc trang Admin trước khi crop (chứa bookmark bar & email)
+research/evaluation/defense/admin_preview/original/
