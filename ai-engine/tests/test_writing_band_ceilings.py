@@ -165,7 +165,7 @@ def test_single_newline_paragraphs_are_counted():
     body = ("Word " * 40).strip() + "."
     essay = "\n".join([body, body, body])          # one Enter between paragraphs, no blank line
     processed = _processed(essay)
-    assert len(processed.paragraphs) == 1             # the preprocessor sees one block
+    assert len(processed.paragraphs) == 3             # and so does the model
     assert visible_paragraph_count(processed) == 3    # the learner sees three paragraphs
 
 
