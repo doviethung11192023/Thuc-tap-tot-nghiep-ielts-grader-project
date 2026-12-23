@@ -562,6 +562,7 @@ Kho tham chiếu là file đọc-chỉ `data/reference_corpus/` (2.885 bài, git
 **Nguyên tắc AI:**
 - LLM chỉ chấm **từng tiêu chí**; band tổng tính trong code (ADR-03).
 - Chống prompt injection: bọc bài viết trong delimiter và bắt output đúng JSON schema.
+- Gia sư AI: câu trả lời của nút hỏi nhanh được cache chung cho mọi học viên, nên lượt được cache không gửi lịch sử chat và band ước tính của người hỏi cho LLM. Nếu gửi, một học viên có thể cài nội dung vào câu trả lời của người khác (đã tái hiện và sửa 2026-12-23, `backend/tests/test_tutor_shared_chip_cache.py`).
 - **Chỉ gửi nội dung bài làm** cho LLM, không gửi tên, email hay id tài khoản.
 - Mọi điểm AI có nhãn "estimate".
 
