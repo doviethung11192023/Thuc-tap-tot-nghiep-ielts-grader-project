@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { LazyMotion } from "motion/react";
 import { Toaster } from "sonner";
 import { SiteGuideHost } from "@/components/guide/SiteGuideHost";
+import { onAccountChange } from "@/lib/account-scoped-cache";
 import { isChunkLoadError, tryAutoRecoverChunkError } from "@/lib/chunk-error-recovery";
 
 const GlobalCommandPalette = dynamic(
@@ -47,6 +48,17 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           },
         },
       })
+  );
+
+  // Thông báo, hồ sơ Expert... dùng khoá không kèm tài khoản: bỏ khi người khác đăng nhập trong cùng tab
+  useEffect(
+    () =>
+      onAccountChange((userId) => {
+        queryClient.removeQueries({ type: "inactive" });
+        // Lúc đăng xuất không còn phiên để gọi API nên chỉ tải lại khi đã có người mới
+        if (userId) void queryClient.resetQueries({ type: "active" });
+      }),
+    [queryClient]
   );
 
   return (

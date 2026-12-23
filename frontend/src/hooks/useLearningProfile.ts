@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { getAccountEpoch, onAccountChange } from "@/lib/account-scoped-cache";
 import {
   getLearningProfileOverview,
   getLearningProfileTestPractice,
@@ -26,6 +27,14 @@ let inFlightPromise: Promise<{
 // Nhiều nơi cùng hiện hồ sơ (trang hồ sơ, màn chào): nơi này tải lại thì nơi kia cũng đổi theo
 const profileListeners = new Set<() => void>();
 
+// Người đăng nhập sau không được thấy (hay bị xét theo) hồ sơ của người trước
+onAccountChange(() => {
+  cachedOverview = null;
+  cachedPractice = null;
+  cachedAt = 0;
+  inFlightPromise = null;
+});
+
 function isFreshCache(): boolean {
   return Boolean(cachedOverview && cachedPractice && Date.now() - cachedAt < PROFILE_CACHE_TTL_MS);
 }
@@ -49,15 +58,18 @@ function fetchSharedProfileData(forceRefresh = false) {
     return inFlightPromise;
   }
 
+  const epoch = getAccountEpoch();
   const req = Promise.all([
     getLearningProfileOverview(),
     getLearningProfileTestPractice(),
   ])
     .then(([ovData, prData]) => {
-      cachedOverview = ovData;
-      cachedPractice = prData;
-      cachedAt = Date.now();
-      profileListeners.forEach((notify) => notify());
+      if (epoch === getAccountEpoch()) {
+        cachedOverview = ovData;
+        cachedPractice = prData;
+        cachedAt = Date.now();
+        profileListeners.forEach((notify) => notify());
+      }
       return { overview: ovData, practice: prData };
     })
     .finally(() => {
