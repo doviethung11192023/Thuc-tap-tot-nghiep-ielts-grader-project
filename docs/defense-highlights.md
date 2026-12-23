@@ -131,6 +131,24 @@ Nhóm tải audio demo công khai của PREP (WAV 16 kHz, 73 s) và chạy qua p
 
 **Tự nêu giới hạn:** ngưỡng là tạm thời, chưa có điểm giáo viên để hiệu chỉnh. Bài tốt tự soạn được 9.0, nhưng đó là một bài, trái với kết quả trên bộ thi mẫu. Transcript bộ thi mẫu do AI chép từ chữ viết tay, chưa được giáo viên kiểm lại (2 bài mất dấu xuống dòng).
 
+## 2a-bis. Kiểm chứng điểm và feedback Writing (📏 2026-12-22)
+
+Chi tiết và giới hạn: `docs/ai-scoring-validation.md`.
+
+- 42 bài Task 2 có band giám khảo (Cambridge 13–19 và ielts.org): r = 0,71; AI thấp hơn 0,82 band; MAE 0,85; 31/42 bài lệch ≤ 1,0.
+- Thử bù độ lệch, học từ 20 bài và kiểm trên 22 bài khác: MAE 0,75 → 0,61; 21/22 bài lệch ≤ 1,0. **Chưa đưa vào sản phẩm.**
+- Feedback: cài 80 lỗi biết trước, AI bắt 53 và sửa đúng 52; điểm ngữ pháp giảm ở 8/8 bài. Yếu ở mạo từ (3/16).
+- Chấm lại 3 lần trên 12 bài ielts.org (cả Task 1): 11/12 dao động ≤ 0,5.
+
+**Tự nêu giới hạn:** mẫu nhỏ, band dồn ở 6–7, Task 1 vẫn lệch −1,21 trên 7 bài.
+
+## 2a-ter. Kiểm chứng điểm Speaking (📏 2026-12-22)
+
+- 95 bài thi thử công khai có band do kênh luyện thi chấm (không phải IELTS chính thức): r = 0,69, AI thấp hơn 1,29 band.
+- Tìm nguyên nhân: riêng trần độ rõ chặn 88/95 bài. **Đã nới**, rồi kiểm trên 46 bài mới chưa từng dùng: r 0,66 → 0,75, sai số trung bình 1,29 → 1,04 (giảm 0,25, KTC 95% 0,10–0,41). Vẫn thấp hơn người chấm 0,80 band, nhất là bài band 7 trở lên.
+- Phát âm, 61 người lớn, 5 chuyên gia chấm: tương quan thứ hạng 0,87; một chuyên gia so với 4 người còn lại là 0,89. Câu đọc, người nói tiếng Trung.
+- Giới hạn 4.000 token làm 11/49 bài dài không chấm được. **Đã nâng lên 8.000**: 141 bài đều chấm được, 1 bài phải chạy lại.
+
 ## 2b. Writing Task 1: chấm theo đáp án đã duyệt, đo được hơn PREP ở số liệu (✅ code, 📏 cần đo nhiều đề, ADR-30)
 
 **Vấn đề:** model đọc ảnh mô tả biểu đồ ở mỗi lần chấm. Đọc sai một con số thì TA chấm sai mà không ai biết, và bước này chậm.
