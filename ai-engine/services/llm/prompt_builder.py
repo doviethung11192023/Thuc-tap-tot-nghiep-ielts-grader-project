@@ -83,6 +83,14 @@ def task1_title(title: str) -> str:
     return f"{TASK1_CONTEXT_HEADER}\n\n{title}".strip()
 
 
+def as_data(text: str) -> str:
+    """Stop learner text from closing the tag that marks it as material, not instructions.
+
+    The tags and the rule that goes with them are in the Langfuse prompts (<essay>, <report>, <transcript>).
+    """
+    return text.replace("<", "(").replace(">", ")")
+
+
 # ── Public API ────────────────────────────────────────────────────────────────
 
 def build_criterion_prompts(
@@ -100,8 +108,8 @@ def build_criterion_prompts(
     prompts get a Task 1 context header.
     """
     pm = get_prompt_manager()
-    annotated_essay = format_annotated_essay(processed)
-    indexed_essay = format_indexed_essay(processed)
+    annotated_essay = as_data(format_annotated_essay(processed))
+    indexed_essay = as_data(format_indexed_essay(processed))
     shared = {"word_count": processed.word_count, "task": task}
     title = task1_title(processed.title) if task == "task1" else processed.title
 
@@ -139,17 +147,12 @@ def build_criterion_prompts(
     )
 
 
-def _as_data(text: str) -> str:
-    """Stop an essay from closing the tag that marks it as material, not instructions."""
-    return text.replace("<", "(").replace(">", ")")
-
-
 def format_references(ladder: "BandLadder") -> str:
     if not ladder.references:
         return "(none available)"
     return "\n\n".join(
         f'<example band="{reference.band:.1f}">\n'
-        f"Question: {_as_data(reference.prompt)}\n\n{_as_data(reference.essay)}\n</example>"
+        f"Question: {as_data(reference.prompt)}\n\n{as_data(reference.essay)}\n</example>"
         for reference in ladder.references
     )
 
@@ -168,5 +171,5 @@ def build_grade_prompt(
         title=processed.title,
         word_count=processed.word_count,
         text_signals=json.dumps(signals),
-        essay=_as_data(format_annotated_essay(processed)),
+        essay=as_data(format_annotated_essay(processed)),
     )
