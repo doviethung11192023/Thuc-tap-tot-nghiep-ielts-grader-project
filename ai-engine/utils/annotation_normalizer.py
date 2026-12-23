@@ -7,10 +7,14 @@ Guarantees every annotation returned to the backend fits the DB enums
 """
 from __future__ import annotations
 
+import logging
 import re
 import uuid
 
 from utils.char_index_resolver import resolve_span_global
+from utils.self_talk_filter import cites_internal_feedback, has_self_talk
+
+logger = logging.getLogger(__name__)
 
 VALID_TYPES = ("error", "upgrade", "logic_issue", "strength")
 VALID_CATEGORIES = ("TR", "CC", "LR", "GRA")
@@ -67,6 +71,16 @@ def normalize_category(raw, anno_type: str) -> str:
     return _CATEGORY_ALIASES.get(key, _DEFAULT_CATEGORY_BY_TYPE[anno_type])
 
 
+def _is_unreliable(raw: dict) -> bool:
+    """The model debated with itself or only cited the internal feedback, so its correction cannot be
+    trusted either: dropping the whole annotation also keeps that correction out of the upgraded essay."""
+    notes = [_text(raw.get(key)) for key in ("title", "explanation", "recommendation")]
+    if any(has_self_talk(note) or cites_internal_feedback(note) for note in notes):
+        return True
+    # A correction may keep the Learner's own "Actually, ..."; only self-talk the model added counts.
+    return has_self_talk(_text(raw.get("corrected_text"))) and not has_self_talk(_text(raw.get("original_text")))
+
+
 def normalize_annotation(raw: dict) -> dict | None:
     """Return a schema-safe copy of one annotation, or None when unusable."""
     if not isinstance(raw, dict):
@@ -75,6 +89,9 @@ def normalize_annotation(raw: dict) -> dict | None:
     if not isinstance(original_text, str) or not original_text.strip():
         return None
     if "\n\n" in original_text.strip() or len(original_text.split()) > MAX_ANNOTATION_WORDS:
+        return None
+    if _is_unreliable(raw):
+        logger.warning("Annotation dropped, model self-talk in its text: %s / %s", raw.get("category"), raw.get("title"))
         return None
 
     anno_type = normalize_type(raw.get("type"))

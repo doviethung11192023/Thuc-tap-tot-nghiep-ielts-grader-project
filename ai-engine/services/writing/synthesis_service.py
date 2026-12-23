@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import TYPE_CHECKING
 
 from services.langfuse.prompt_manager import PromptManager, WritingTask
@@ -20,6 +20,7 @@ from services.langfuse.usage_meter import record_usage
 from schemas.llm_output import AgentCriterionOutput, AllAgentOutputs
 from services.writing.sub_indicator_levels import clamp_levels, task_sub_levels
 from utils.annotation_normalizer import apply_corrections, drop_unsupported_numbers, locate_and_dedupe
+from utils.self_talk_filter import has_self_talk, strip_self_talk
 
 if TYPE_CHECKING:
     from services.writing.key_point_checker import KeyPointCheck
@@ -51,6 +52,30 @@ def _map_items(items: list) -> list[str]:
     return res
 
 
+def _is_debated(item: object, essay_raw: str) -> bool:
+    """A grading point the model argued about in its own notes ("Actually, 'cost' is correct. Let's look
+    for other errors"). `evidence` quotes the essay, so it is skipped when the essay itself talks like that."""
+    if not isinstance(item, dict):
+        return has_self_talk(str(item))
+    skip = {"evidence"} if has_self_talk(essay_raw) else set()
+    return any(isinstance(v, str) and k not in skip and has_self_talk(v) for k, v in item.items())
+
+
+def drop_debated_points(outputs: AllAgentOutputs, essay_raw: str) -> AllAgentOutputs:
+    """Copy of the four criterion outputs without debated points, so the rewrite step cannot turn a point
+    the grader itself doubted into an annotation. Bands are untouched."""
+    cleaned = {}
+    for attr in _CRITERIA.values():
+        agent = getattr(outputs, attr)
+        lists = {name: [i for i in getattr(agent, name) if not _is_debated(i, essay_raw)]
+                 for name in ("strengths", "issues", "improvements")}
+        dropped = sum(len(getattr(agent, name)) - len(kept) for name, kept in lists.items())
+        if dropped:
+            logger.warning("%d debated grading point(s) dropped for %s", dropped, attr)
+        cleaned[attr] = replace(agent, summary=strip_self_talk(agent.summary), **lists)
+    return replace(outputs, **cleaned)
+
+
 def _criterion_block(llm_criteria: dict, key: str, agent: AgentCriterionOutput,
                      key_check: dict | None = None) -> dict:
     node = llm_criteria.get(key, {}) if isinstance(llm_criteria, dict) else {}
@@ -61,6 +86,7 @@ def _criterion_block(llm_criteria: dict, key: str, agent: AgentCriterionOutput,
     # Frontend renders sub_criteria as Record<string, string>.
     sub = {str(k): v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
            for k, v in sub.items()} if isinstance(sub, dict) else {}
+    sub = {k: text for k, v in sub.items() if (text := strip_self_talk(v))}
     return {
         "sub_criteria": sub,
         "sub_levels": sub_levels,
@@ -121,6 +147,7 @@ class SynthesisService:
         visual_description: str = "",
         key_check: "KeyPointCheck | None" = None,
     ) -> dict:
+        all_agent_outputs = drop_debated_points(all_agent_outputs, essay_raw)
         feedback = {
             f"{attr}_feedback": json.dumps(asdict(getattr(all_agent_outputs, attr)), ensure_ascii=False)
             for attr in _CRITERIA.values()
