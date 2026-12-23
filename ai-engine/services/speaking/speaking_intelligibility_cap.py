@@ -9,9 +9,10 @@ overstates them. Then no criterion may rise above what the audio supports.
 A noisy or clipped recording is the recording's fault, not the learner's: it keeps the P cap and
 the re-record hint of the pronunciation rubric and gets no ceiling here.
 
-PROVISIONAL thresholds, set 2026-11-12 and tightened 2026-11-13 from the tests at hand: fluent
-speech scored 0.88–0.91 phoneme accuracy and 0.92–0.97 clear words; a learner who rated their own
-test band 2–3 scored 0.57 and 0.46.
+Loosened 2026-12-22 after a check on 95 public mock tests with a teacher's band: the old rule
+(up to 85% clear words, either measure enough) capped 88 of them, 18 of 24 at band 8 or above
+included. The phoneme channel ranks speakers worse than Whisper's confidence does, so it may only
+veto a transcript that is clearly unsupported: both measures must be low. Still PROVISIONAL.
 """
 from __future__ import annotations
 
@@ -20,8 +21,8 @@ from dataclasses import asdict, dataclass
 from services.speaking.audio_signal import AudioQuality
 from services.speaking.phoneme_comparison import ComparisonSummary
 
-# (minimum clear-word ratio, minimum phoneme accuracy, highest band allowed), strictest first.
-_CEILINGS = ((0.6, 0.5, 4.0), (0.75, 0.6, 5.0), (0.85, 0.7, 6.0))
+# (clear-word ratio, phoneme accuracy, highest band allowed when BOTH are below), strictest first.
+_CEILINGS = ((0.35, 0.5, 4.0), (0.5, 0.6, 5.0))
 _MIN_WORDS = 30                 # fewer words: the comparison itself is too thin to judge
 _MIN_SNR_DB = 10.0
 _MAX_CLIPPING = 0.01
@@ -72,5 +73,5 @@ def measure_intelligibility(comparison: ComparisonSummary, quality: AudioQuality
         return Intelligibility(round(clear, 3), round(accuracy, 3), ceiling, "low_audio_quality")
 
     ceiling = next((limit for min_clear, min_accuracy, limit in _CEILINGS
-                    if clear < min_clear or accuracy < min_accuracy), None)
+                    if clear < min_clear and accuracy < min_accuracy), None)
     return Intelligibility(round(clear, 3), round(accuracy, 3), ceiling, None)
