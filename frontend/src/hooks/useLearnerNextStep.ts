@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getAccountEpoch, onAccountChange } from "@/lib/account-scoped-cache";
 import { getLearnerNextStep } from "@/services/learning-profile";
 import type { LearnerNextStep } from "@/types/learning-profile";
 
@@ -24,13 +25,21 @@ export function invalidateLearnerNextStepCache(): void {
   invalidateListeners.forEach((notify) => notify());
 }
 
+// Đổi tài khoản: chỉ xoá, không báo thẻ đang hiện tải lại (lúc đăng xuất không còn phiên để gọi API)
+onAccountChange(() => {
+  inflightRequest = null;
+  lastPrefetched = null;
+  cachedNextStep = null;
+});
+
 function fetchSharedNextStep(): Promise<LearnerNextStep> {
   if (inflightRequest && Date.now() - inflightRequest.at < PREFETCH_MAX_AGE_MS) {
     return inflightRequest.promise;
   }
+  const epoch = getAccountEpoch();
   const promise = getLearnerNextStep()
     .then((data) => {
-      lastPrefetched = { at: Date.now(), data };
+      if (epoch === getAccountEpoch()) lastPrefetched = { at: Date.now(), data };
       return data;
     })
     .finally(() => {
@@ -84,6 +93,7 @@ export function useLearnerNextStep(refreshKey: string) {
   useEffect(() => {
     let cancelled = false;
     const now = Date.now();
+    const epoch = getAccountEpoch();
     let req: Promise<LearnerNextStep>;
 
     if (cachedNextStep && cachedNextStep.key === refreshKey && now - cachedNextStep.at < SWR_FRESH_MS) {
@@ -95,8 +105,10 @@ export function useLearnerNextStep(refreshKey: string) {
       req = Promise.resolve(data);
     } else {
       req = fetchSharedNextStep().then((data) => {
-        lastPrefetched = null;
-        cachedNextStep = { key: refreshKey, data, at: Date.now() };
+        if (epoch === getAccountEpoch()) {
+          lastPrefetched = null;
+          cachedNextStep = { key: refreshKey, data, at: Date.now() };
+        }
         return data;
       });
     }

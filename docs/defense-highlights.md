@@ -131,6 +131,24 @@ Nhóm tải audio demo công khai của PREP (WAV 16 kHz, 73 s) và chạy qua p
 
 **Tự nêu giới hạn:** ngưỡng là tạm thời, chưa có điểm giáo viên để hiệu chỉnh. Bài tốt tự soạn được 9.0, nhưng đó là một bài, trái với kết quả trên bộ thi mẫu. Transcript bộ thi mẫu do AI chép từ chữ viết tay, chưa được giáo viên kiểm lại (2 bài mất dấu xuống dòng).
 
+## 2a-bis. Kiểm chứng điểm và feedback Writing (📏 2026-12-22)
+
+Chi tiết và giới hạn: `docs/ai-scoring-validation.md`.
+
+- 42 bài Task 2 có band giám khảo (Cambridge 13–19 và ielts.org): r = 0,71; AI thấp hơn 0,82 band; MAE 0,85; 31/42 bài lệch ≤ 1,0.
+- Thử bù độ lệch, học từ 20 bài và kiểm trên 22 bài khác: MAE 0,75 → 0,61; 21/22 bài lệch ≤ 1,0. **Chưa đưa vào sản phẩm.**
+- Feedback: cài 80 lỗi biết trước, AI bắt 53 và sửa đúng 52; điểm ngữ pháp giảm ở 8/8 bài. Yếu ở mạo từ (3/16).
+- Chấm lại 3 lần trên 12 bài ielts.org (cả Task 1): 11/12 dao động ≤ 0,5.
+
+**Tự nêu giới hạn:** mẫu nhỏ, band dồn ở 6–7, Task 1 vẫn lệch −1,21 trên 7 bài.
+
+## 2a-ter. Kiểm chứng điểm Speaking (📏 2026-12-22)
+
+- 95 bài thi thử công khai có band do kênh luyện thi chấm (không phải IELTS chính thức): r = 0,69, AI thấp hơn 1,29 band.
+- Tìm nguyên nhân: riêng trần độ rõ chặn 88/95 bài. **Đã nới**, rồi kiểm trên 46 bài mới chưa từng dùng: r 0,66 → 0,75, sai số trung bình 1,29 → 1,04 (giảm 0,25, KTC 95% 0,10–0,41). Vẫn thấp hơn người chấm 0,80 band, nhất là bài band 7 trở lên.
+- Phát âm, 61 người lớn, 5 chuyên gia chấm: tương quan thứ hạng 0,87; một chuyên gia so với 4 người còn lại là 0,89. Câu đọc, người nói tiếng Trung.
+- Giới hạn 4.000 token làm 11/49 bài dài không chấm được. **Đã nâng lên 8.000**: 141 bài đều chấm được, 1 bài phải chạy lại.
+
 ## 2b. Writing Task 1: chấm theo đáp án đã duyệt, đo được hơn PREP ở số liệu (✅ code, 📏 cần đo nhiều đề, ADR-30)
 
 **Vấn đề:** model đọc ảnh mô tả biểu đồ ở mỗi lần chấm. Đọc sai một con số thì TA chấm sai mà không ai biết, và bước này chậm.
@@ -179,6 +197,7 @@ Nhóm tải audio demo công khai của PREP (WAV 16 kHz, 73 s) và chạy qua p
 - Access token kiểm bằng khoá công khai ES256 của Supabase (JWKS), không dùng secret dùng chung: lộ `.env` của backend cũng không ký được token admin; token HS256 hay `alg=none` bị từ chối, có test (ADR-32).
 - Đã tự kiểm thử tấn công thật (2026-11-24, `docs/quality-security-evaluation.md`): IDOR 13/13 trả 404, Learner gọi API Admin/Expert bị 403, RLS chặn tự đổi role; XSS chặn hai lớp: DOMPurify cho HTML đề (22/22 payload bị lọc) và CSP có nonce (mã chèn thẳng vào DOM vẫn không chạy, không `fetch` ra domain lạ được); không có SQL injection. Đã sửa: CORS phản chiếu mọi origin, thiếu header chống clickjacking, open redirect qua `next`/`returnUrl`, lỗi 500 lộ chi tiết. Chấm theo ISO/IEC 25010 + OWASP Top 10: 6,6 → 7,7/10.
 - Rà soát lại trên production theo STRIDE + OWASP Top 10 (2026-12-14, `docs/security-audit-stride-owasp-2026-12-14.md`), Learner đăng nhập Google thật: 42 bảng RLS chỉ trả dữ liệu của chính mình, JWT `alg:none`/sửa chữ ký bị 401, thư viện 0 lỗ hổng. Tìm và sửa 3 lỗi: chấm lại AI tuỳ ý thay điểm chính thức (đã tái hiện trên production), RPC thống kê gọi được không cần đăng nhập (đã đóng trên DB thật: anon 401, Learner 403), 31 route bỏ sót kiểm tài khoản bị khoá. Mỗi lỗi có test chặn tái phát.
+- Tự tấn công AI bằng prompt injection (2026-12-23, bộ thử chạy lại được `ai-engine/scripts/evaluate_prompt_injection.py`): phát hiện Task 1 và Speaking bị một số mẫu đẩy điểm lên tới 9.0, sửa prompt rồi đo lại trên bản đang chạy, mỗi mẫu 3 lần: Task 1 từ 21/27 lên 27/27, Speaking từ 18/27 lên 27/27; Task 2 giữ 8/8 (mỗi mẫu 1 lần). Điểm bài bình thường lệch không quá 0,02 band. **Chỉ nói "chặn được mọi mẫu đã thử", không nói "không thể bị tấn công".** Tìm và sửa thêm một lỗi giữa hai học viên: người này cài được nội dung vào câu trả lời dùng chung của gia sư AI mà người khác nhận; có test chặn tái phát.
 - Giọng nói theo Nghị định 13/2023: xin đồng ý trước lần ghi đầu, bucket riêng tư, link ký ngắn hạn, tự xoá sau 180 ngày.
 
 ## 6. Luồng Expert sát thực tế vận hành (🔧, spec 003)

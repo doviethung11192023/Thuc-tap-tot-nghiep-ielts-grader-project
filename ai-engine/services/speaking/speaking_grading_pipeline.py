@@ -19,7 +19,7 @@ from handlers.lexical_stats import compute as compute_lexical
 from schemas.llm_output import AgentCriterionOutput
 from schemas.input import EssayInput
 from services.llm.llm_evaluator import evaluate_criterion
-from services.llm.prompt_builder import GRAMMAR_NOT_AVAILABLE, get_prompt_manager
+from services.llm.prompt_builder import GRAMMAR_NOT_AVAILABLE, as_data, get_prompt_manager
 from services.speaking.answer_analysis import (
     AnswerAnalysis, analyze_answer, combine_comparison, combine_metrics, combine_quality, mean_word_confidence,
 )
@@ -105,7 +105,7 @@ async def _analyze_all(inputs: list[SpeakingAnswerInput]) -> list[AnswerAnalysis
 async def _criterion(name: str, title: str, transcript: str, word_count: int, **evidence) -> tuple:
     compiled = await asyncio.to_thread(
         get_prompt_manager().get_speaking_criterion_prompt, name, test_title=title,
-        transcript=transcript, word_count=word_count, **evidence)
+        transcript=as_data(transcript), word_count=word_count, **evidence)
     output: AgentCriterionOutput = await evaluate_criterion(name, compiled)
     return output, compiled.langfuse_prompt.version
 
@@ -114,7 +114,7 @@ async def _criterion_with_evidence(name: str, title: str, transcript: str, word_
     """GRA and LR: the band plus the errors and strengths the same call quoted (spec 007)."""
     compiled = await asyncio.to_thread(
         get_prompt_manager().get_speaking_criterion_prompt, name, test_title=title,
-        transcript=transcript, word_count=word_count, **evidence)
+        transcript=as_data(transcript), word_count=word_count, **evidence)
     result = await evaluate_criterion_with_evidence(name, compiled)
     return result, compiled.langfuse_prompt.version
 

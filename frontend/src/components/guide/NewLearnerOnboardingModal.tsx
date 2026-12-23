@@ -7,7 +7,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLearningProfile } from "@/hooks/useLearningProfile";
 import { useSiteGuideStore } from "@/stores/site-guide-store";
 
-export const ONBOARDING_NUDGE_ID = "onboarding-v1";
+// v2: bản v1 từng bị ghi "đã xem" nhầm cho tài khoản mới đăng nhập sau người khác trong cùng tab
+export const ONBOARDING_NUDGE_ID = "onboarding-v2";
 const ONBOARDING_PATHS = ["/learning-profile", "/test-practice"];
 const BAND_CHOICES = [5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0];
 const DEFAULT_TARGET_BAND = 6.5;

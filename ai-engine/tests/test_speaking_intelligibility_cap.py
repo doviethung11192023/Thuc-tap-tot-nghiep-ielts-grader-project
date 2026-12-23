@@ -15,13 +15,14 @@ def _comparison(accuracy, clear, words=300):
 @pytest.mark.parametrize("accuracy, clear, ceiling", [
     (0.91, 0.97, None),     # 2026-11-12 12:09, fluent speech
     (0.88, 0.92, None),     # 2026-11-12 12:17
-    (0.57, 0.46, 4.0),      # 2026-11-12 22:17, learner's own estimate band 2–3
-    (0.62, 0.70, 5.0),
-    (0.65, 0.55, 4.0),      # clear words below 60%
-    (0.80, 0.80, 6.0),
-    (0.65, 0.92, 6.0),      # low accuracy alone: under 0.7
-    (0.58, 0.90, 5.0),      # low accuracy alone is enough
+    (0.57, 0.46, 5.0),      # 2026-11-12 22:17, learner's own estimate band 2–3
+    (0.45, 0.31, 4.0),      # recording played through a loudspeaker
     (0.03, 0.0, 4.0),       # 13:05, "what, what, what"
+    (0.80, 0.78, None),     # typical band 8 mock test, capped at 6.0 before 2026-12-22
+    (0.65, 0.45, None),     # few clear words alone is not enough
+    (0.58, 0.90, None),     # low accuracy alone is not enough
+    (0.50, 0.34, 5.0),      # on the accuracy limit: only the milder ceiling
+    (0.60, 0.49, None),
 ])
 def test_ceiling_follows_how_well_the_audio_supports_the_transcript(accuracy, clear, ceiling):
     assert measure_intelligibility(_comparison(accuracy, clear), CLEAN).max_band == ceiling
@@ -29,7 +30,7 @@ def test_ceiling_follows_how_well_the_audio_supports_the_transcript(accuracy, cl
 
 def test_note_tells_the_learner_why():
     note = measure_intelligibility(_comparison(0.57, 0.46), CLEAN).note()
-    assert "46% từ được nghe rõ" in note and "4.0" in note
+    assert "46% từ được nghe rõ" in note and "5.0" in note
 
 
 @pytest.mark.parametrize("quality, accuracy, clear, words, expected_cap, expected_warning", [

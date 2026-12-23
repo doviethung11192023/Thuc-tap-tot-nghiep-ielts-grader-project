@@ -47,16 +47,33 @@ _TOKENIZER = PunktSentenceTokenizer(_PUNKT_PARAMS)
 _WORD_RE = re.compile(r"(?:[a-zA-Z]+(?:['\-][a-zA-Z]+)*|\d+(?:[.,]\d+)*%?)")
 
 
+# A line that finishes a sentence, with an optional closing quote or bracket.
+_SENTENCE_END_RE = re.compile(r"[.!?][\"'”’)\]]*\s*$")
+
+
 def count_words(text: str) -> int:
     return len(_WORD_RE.findall(text or ""))
 
 
 # ── Internal helpers ──────────────────────────────────────────────────────────
 
+def _split_single_newlines(block: str) -> list[str]:
+    """Split a block without blank lines at each line break, unless the breaks are only line wrapping.
+
+    Many learners press Enter once between paragraphs. Text pasted from a PDF also has single line
+    breaks, but most of those fall in the middle of a sentence, so then the block stays whole.
+    """
+    lines = [line for line in block.splitlines() if line.strip()]
+    inner = lines[:-1]
+    ends_sentence = sum(bool(_SENTENCE_END_RE.search(line)) for line in inner)
+    return lines if inner and ends_sentence * 2 >= len(inner) else [block]
+
+
 def _para_spans(essay_raw: str) -> list[tuple[int, int]]:
     """Return (char_start, char_end) for each non-empty paragraph."""
     spans, cursor = [], 0
-    for chunk in re.split(r"\n\s*\n", essay_raw):
+    chunks = [part for block in re.split(r"\n\s*\n", essay_raw) for part in _split_single_newlines(block)]
+    for chunk in chunks:
         stripped = chunk.strip()
         if stripped:
             start = essay_raw.index(stripped, cursor)

@@ -94,6 +94,10 @@ async def proxy_tutor_sse(
                 yield f"event: done\ndata: {json.dumps({'message_id': saved['id'], 'quota': quota, **meta, 'unlocked': False, 'resolved_scope': resolved_scope}, ensure_ascii=False)}\n\n"
                 return
 
+        if cache_key:
+            # Câu trả lời này sẽ được cache cho mọi học viên, nên không được tạo từ dữ liệu riêng của người hỏi:
+            # lịch sử chat (có thể cài lệnh vào câu trả lời của người khác) và band ước tính.
+            history_raw, ctx = [], {**ctx, "learner_band": None}
         payload = _build_engine_payload(cfg, ctx, history_raw, body, msg_clean, lang, eff_target_q=eff_target_q)
         done_telemetry: Dict[str, Any] = {}
         timeout = httpx.Timeout(connect=10.0, read=float(cfg["timeout_seconds"]) + 15.0, write=15.0, pool=10.0)

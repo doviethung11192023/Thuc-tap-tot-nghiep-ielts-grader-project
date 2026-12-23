@@ -21,6 +21,8 @@ import { ProfileGoalsCard, type ProfileGoalsState } from '@/components/profile/P
 import { ProfileAccountForm } from '@/components/profile/ProfileAccountForm';
 import { ProfilePasswordForm } from '@/components/profile/ProfilePasswordForm';
 import { deriveTargetOverall } from '@/lib/ielts-target-band';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateLearningProfileCache } from '@/hooks/useLearningProfile';
 
 const SESSION_FRESH_MS = 15 * 60 * 1000;
 
@@ -40,6 +42,7 @@ function isRecentSignIn(lastSignInAt: string | null): boolean {
 
 export default function ProfilePage() {
   const { user, loading, authProviders, hasPasswordProvider, lastSignInAt, refreshAuthSession } = useAuth();
+  const queryClient = useQueryClient();
   const [newName, setNewName] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -151,6 +154,8 @@ export default function ProfilePage() {
     setIsUpdatingName(true);
     try {
       await updateProfile({ full_name: newName.trim() });
+      // Hồ sơ được cache trong bộ nhớ (60s) và localStorage: tải lại ngay để header và mọi trang hiện tên mới
+      await refreshAuthSession();
       toast.success('Cập nhật tên thành công!');
     } catch (err: unknown) {
       toast.error(extractApiErrorMessage(err, 'Có lỗi xảy ra khi cập nhật tên'));
@@ -165,6 +170,7 @@ export default function ProfilePage() {
       const nextConsent = !hasVoiceConsent;
       await updateProfile({ voice_consent: nextConsent });
       setHasVoiceConsent(nextConsent);
+      await refreshAuthSession();
       toast.success(nextConsent ? 'Đã kích hoạt đồng ý xử lý giọng nói' : 'Đã hủy đồng ý xử lý giọng nói');
     } catch {
       toast.error('Lỗi khi cập nhật trạng thái đồng ý giọng nói');
@@ -186,6 +192,9 @@ export default function ProfilePage() {
       };
       if (goals.test_date) payload.test_date = goals.test_date;
       await updateLearnerGoals(payload);
+      // Hồ sơ học tập, gợi ý bài và chuỗi học (đếm ngược ngày thi) đều cache phía trình duyệt: bỏ để tải bản mới
+      invalidateLearningProfileCache();
+      void queryClient.invalidateQueries({ queryKey: ['student-streak-summary'] });
       toast.success('Đã lưu mục tiêu IELTS thành công!');
     } catch (err: unknown) {
       toast.error(extractApiErrorMessage(err, 'Lỗi khi lưu mục tiêu IELTS'));

@@ -1,7 +1,9 @@
 """Hồ sơ, mục tiêu và tiến độ của người dùng hiện tại (UC-04, UC-05, FR-06/07)."""
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.concurrency import run_in_threadpool
 
 from app.api.responses import ok
+from app.core.learning_profile_redis_cache import invalidate_user_profile_redis
 from app.core.security import User, get_current_active_user
 from app.schemas.user import (
     GuidePreferencesResponse,
@@ -57,13 +59,16 @@ def get_my_goals(current_user: User = Depends(get_current_active_user)):
 
 
 @router.put("/me/goals")
-def update_my_goals(goals: LearnerGoalUpdate, current_user: User = Depends(get_current_active_user)):
+async def update_my_goals(goals: LearnerGoalUpdate, request: Request, current_user: User = Depends(get_current_active_user)):
     """Band mục tiêu tổng, từng kỹ năng (0–9, bước 0.5 — BR-01) và ngày thi (UC-05)."""
     goal_dict = goals.dict(exclude_unset=True)
     if goal_dict.get("test_date"):
         goal_dict["test_date"] = goal_dict["test_date"].isoformat()
-    data = profiles.save_goals(current_user.id, goal_dict)
+    data = await run_in_threadpool(profiles.save_goals, current_user.id, goal_dict)
+    # Xoá cả cache RAM lẫn Redis của hồ sơ học tập (giống PUT /learning-profile/goals), không thì
+    # trang Hồ sơ học tập còn hiện mục tiêu/ngày thi cũ tới khi cache Redis hết hạn
     invalidate_user_profile_cache(current_user.id)
+    await invalidate_user_profile_redis(getattr(request.app.state, "redis", None), current_user.id)
     return ok(data, message="Goals updated successfully")
 
 

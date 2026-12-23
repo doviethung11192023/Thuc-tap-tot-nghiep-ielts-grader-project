@@ -1,10 +1,20 @@
 import { useState, useEffect } from "react";
+import { getAccountEpoch, onAccountChange } from "@/lib/account-scoped-cache";
 import { getStudentExamCollections, getStudentExamCollectionDetail } from "@/services/student-test-practice";
 import type { ExamCollection } from "@/types/test-practice";
 
 const STORAGE_KEY = "moonlab_cache_collections";
 let memoryCollections: ExamCollection[] | null = null;
 const detailCache = new Map<string, ExamCollection>();
+
+// Bộ đề kèm tiến độ và band riêng của từng người, nên phải dọn cả bản trong sessionStorage
+onAccountChange(() => {
+  memoryCollections = null;
+  detailCache.clear();
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {}
+});
 
 function getInitialCollections(): ExamCollection[] {
   if (memoryCollections && memoryCollections.length > 0) {
@@ -35,9 +45,10 @@ export function useExamCollections() {
       setLoading(true);
     }
 
+    const epoch = getAccountEpoch();
     getStudentExamCollections()
       .then((data) => {
-        if (!mounted) return;
+        if (!mounted || epoch !== getAccountEpoch()) return;
         const valid = Array.isArray(data) ? data : [];
         memoryCollections = valid;
         if (typeof window !== "undefined") {
@@ -75,9 +86,10 @@ export function useExamCollectionDetail(setId: string) {
       setLoading(true);
     }
 
+    const epoch = getAccountEpoch();
     getStudentExamCollectionDetail(setId)
       .then((data) => {
-        if (!mounted) return;
+        if (!mounted || epoch !== getAccountEpoch()) return;
         if (data) {
           detailCache.set(setId, data);
           setCollection(data);

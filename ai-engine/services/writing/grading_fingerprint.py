@@ -17,9 +17,11 @@ from services.langfuse.prompt_registry import (
 )
 from settings.config import get_settings
 
-# Bump when code-owned grading rules change the bands, so cached results are graded again.
+# Bump when code-owned rules change the bands or the feedback, so cached results are graded again.
 # 2: Writing band ceilings (spec 009) and Task 2 always on the reference flow.
-_CODE_RULES_VERSION = 2
+# 3: annotations and comments containing the model's self-talk are removed.
+# 4: a single line break between paragraphs reaches the model as a paragraph break.
+_CODE_RULES_VERSION = 4
 
 
 def prompt_names_for(task: str) -> list[str]:

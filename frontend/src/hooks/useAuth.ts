@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
+import { setCurrentAccount } from "@/lib/account-scoped-cache";
 import { supabase } from "@/lib/supabase";
 import { useSiteGuideStore } from "@/stores/site-guide-store";
 import type { User } from "@/types";
@@ -180,6 +181,7 @@ function ensureAuthInitialized() {
     supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user) {
         localStorage.setItem("supabase_access_token", session.access_token);
+        setCurrentAccount(session.user.id); // sau khi lưu token, để dữ liệu tải lại dùng phiên mới
         syncSessionMeta(session.user);
         notifySubscribers();
         void fetchUserProfileOnce(
@@ -188,6 +190,7 @@ function ensureAuthInitialized() {
           event === "USER_UPDATED" || (event === "SIGNED_IN" && cachedAuthUser?.id !== session.user.id)
         );
       } else {
+        setCurrentAccount(null);
         cachedAuthUser = null;
         cachedProfileFetchedAt = 0;
         syncSessionMeta(null);
@@ -203,6 +206,7 @@ function ensureAuthInitialized() {
     initPromise = supabase.auth
       .getSession()
       .then(async ({ data: { session } }) => {
+        setCurrentAccount(session?.user?.id ?? null);
         if (session?.user) {
           localStorage.setItem("supabase_access_token", session.access_token);
           syncSessionMeta(session.user);
@@ -265,6 +269,7 @@ export function useAuth() {
 
   async function signOut() {
     await supabase.auth.signOut();
+    setCurrentAccount(null);
     cachedAuthUser = null;
     cachedProfileFetchedAt = 0;
     syncSessionMeta(null);

@@ -15,6 +15,7 @@ from schemas.answer_key import AnswerKey
 from services.langfuse.prompt_manager import PromptManager
 from services.llm.llm_client import strip_markdown_fence
 from services.llm.llm_evaluator import call_llm_json
+from services.llm.prompt_builder import as_data
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +127,7 @@ def _parse_extraction(raw_text: str) -> dict:
 
 async def check_key_points(essay: str, key: AnswerKey, prompt_manager: PromptManager) -> KeyPointCheck:
     """One LLM extraction call, then code judgement. Failures propagate: the caller decides."""
-    compiled = prompt_manager.get_keycheck_prompt(essay=essay, answer_key=_key_for_prompt(key))
+    compiled = prompt_manager.get_keycheck_prompt(essay=as_data(essay), answer_key=_key_for_prompt(key))
     extraction = await call_llm_json("keycheck", compiled, _parse_extraction, compiled.model)
     return judge(key, extraction)
 

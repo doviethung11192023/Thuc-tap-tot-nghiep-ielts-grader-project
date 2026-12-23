@@ -1,3 +1,4 @@
+import { getAccountEpoch, onAccountChange } from "@/lib/account-scoped-cache";
 import apiClient from "@/lib/api-client";
 import { invalidateLearningProfileCache } from "@/hooks/useLearningProfile";
 import { getLearningProfileOverview, getLearningProfileTestPractice } from "@/services/learning-profile";
@@ -38,6 +39,11 @@ export interface PracticeHistorySummaryData {
 let cachedSummary: PracticeHistorySummaryData | null = null;
 let lastFetchedTs = 0;
 const CACHE_TTL_MS = 15 * 1000; // 15 giây để dữ liệu bài làm mới nhất được phản ánh nhanh chóng
+
+onAccountChange(() => {
+  cachedSummary = null;
+  lastFetchedTs = 0;
+});
 
 export function invalidatePracticeHistoryCache(): void {
   cachedSummary = null;
@@ -106,6 +112,7 @@ export async function fetchPracticeHistoryData(force = false): Promise<PracticeH
     return cachedSummary;
   }
 
+  const epoch = getAccountEpoch();
   try {
     const [overviewData, practiceData, historyRes] = await Promise.all([
       getLearningProfileOverview().catch(() => null),
@@ -134,7 +141,7 @@ export async function fetchPracticeHistoryData(force = false): Promise<PracticeH
       loaded_count: rawItems.length,
     };
 
-    if (rawItems.length > 0 || historyRes) {
+    if (epoch === getAccountEpoch() && (rawItems.length > 0 || historyRes)) {
       cachedSummary = summary;
       lastFetchedTs = Date.now();
     }
@@ -150,6 +157,7 @@ export async function fetchMorePracticeHistoryPage(
   current: PracticeHistorySummaryData,
   page: number
 ): Promise<PracticeHistorySummaryData> {
+  const epoch = getAccountEpoch();
   const res = await apiClient.get<{ meta: { code: number }; data: { items: any[]; total: number } }>(
     `/api/v1/student/history?page=${page}&limit=50`
   );
@@ -160,7 +168,9 @@ export async function fetchMorePracticeHistoryPage(
     total_attempts: res?.data?.data?.total ?? current.total_attempts,
     loaded_count: current.loaded_count + rawItems.length,
   };
-  cachedSummary = next;
-  lastFetchedTs = Date.now();
+  if (epoch === getAccountEpoch()) {
+    cachedSummary = next;
+    lastFetchedTs = Date.now();
+  }
   return next;
 }
